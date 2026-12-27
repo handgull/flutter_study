@@ -1,0 +1,1601 @@
+{
+  "number": 12,
+  "title": "Gestire lo stato",
+  "part": "flutter",
+  "summary": "Dove mettere i dati che cambiano: setState per un widget solo, InheritedWidget e notifier quando servono a molti, state restoration quando il sistema chiude l'app.",
+  "lessons": [
+    {
+      "id": "12-01",
+      "title": "Che cos'è lo stato, e di chi è",
+      "goal": "Decidere se un dato è effimero o applicativo, e dove metterlo.",
+      "bookSections": [
+        "12.1",
+        "12.1.1",
+        "12.1.2"
+      ],
+      "bookPages": "400-403",
+      "steps": [
+        {
+          "title": "Non tocchi lo schermo, lo descrivi",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Arrivano i dati. Nello stile **imperativo** trovi l'etichetta, cambi il testo, nascondi la rotella. Prima o poi dimentichi un pezzo, e la rotella resta lì accanto al risultato.\n\nFlutter è **dichiarativo**. Descrivi l'interfaccia per lo stato di adesso. Quando lo stato cambia, la descrivi da capo.\n\nIn formula: interfaccia = f(stato)."
+            }
+          ],
+          "question": {
+            "question": "Un `Text` mostra \"3 messaggi\" e deve diventare \"4 messaggi\". Che cosa fai?",
+            "options": [
+              "Chiami `setText` sul `Text`",
+              "Cambi il campo `data` del `Text`",
+              "Cambi lo stato, e nasce un `Text` nuovo"
+            ],
+            "answer": 2,
+            "explanation": "I widget sono immutabili: non hanno metodi come `setText`. Lo stato è l'unica cosa che modifichi, e da lì si ridescrive tutto."
+          }
+        },
+        {
+          "title": "A ogni stato la sua schermata",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "L'autobus è in attesa, in arrivo o soppresso. Tre stati, tre schermate.\n\n\"Rotella **e** orario insieme\" non può capitare. Nessuno passa da una schermata all'altra a mano: si riparte sempre dallo stato."
+            },
+            {
+              "type": "code",
+              "title": "Lo switch sceglie la schermata",
+              "runtime": "flutter",
+              "code": "import 'package:material_ui/material_ui.dart';\n\nsealed class BusStatus {\n  const BusStatus();\n}\n\nclass Waiting extends BusStatus {\n  const Waiting();\n}\n\nclass Arriving extends BusStatus {\n  const Arriving(this.minutes);\n  final int minutes;\n}\n\nclass Cancelled extends BusStatus {\n  const Cancelled();\n}\n\nvoid main() => runApp(const MaterialApp(home: BusStop()));\n\nclass BusStop extends StatefulWidget {\n  const BusStop({super.key});\n\n  @override\n  State<BusStop> createState() => _BusStopState();\n}\n\nclass _BusStopState extends State<BusStop> {\n  static const history = [Waiting(), Arriving(4), Cancelled()];\n  int moment = 0;\n\n  @override\n  Widget build(BuildContext context) {\n    final BusStatus status = history[moment];\n    return Scaffold(\n      body: Center(\n        child: switch (status) {\n          Waiting() => const CircularProgressIndicator(),\n          Arriving(:final minutes) => Text('Arriva tra $minutes min'),\n          Cancelled() => const Text('Corsa soppressa'),\n        },\n      ),\n      floatingActionButton: FloatingActionButton(\n        onPressed: () => setState(\n          () => moment = (moment + 1) % history.length,\n        ),\n        child: const Icon(Icons.skip_next),\n      ),\n    );\n  }\n}\n",
+              "focus": "  Widget build(BuildContext context) {\n    final BusStatus status = history[moment];\n    return Scaffold(\n      body: Center(\n        child: switch (status) {\n          Waiting() => const CircularProgressIndicator(),\n          Arriving(:final minutes) => Text('Arriva tra $minutes min'),\n          Cancelled() => const Text('Corsa soppressa'),\n        },\n      ),"
+            },
+            {
+              "type": "note",
+              "text": "Premi **Prova** e tocca il pulsante: passi da uno stato all'altro."
+            }
+          ],
+          "question": {
+            "question": "Che cosa succede?",
+            "options": [
+              "Per `Cancelled` restituisce null",
+              "Non compila: manca il caso `Cancelled`",
+              "Per `Cancelled` lancia un errore a runtime"
+            ],
+            "answer": 1,
+            "explanation": "`BusStatus` è `sealed`, quindi il compilatore conosce tutti gli stati e pretende una schermata per ciascuno. Non ne dimentichi nessuno.",
+            "code": "sealed class BusStatus {}\n\nclass Waiting extends BusStatus {}\n\nclass Arriving extends BusStatus {}\n\nclass Cancelled extends BusStatus {}\n\nString describe(BusStatus status) => switch (status) {\n  Waiting() => 'In attesa',\n  Arriving() => 'In arrivo',\n};\n"
+          }
+        },
+        {
+          "title": "A chi serve questo dato?",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Lo **stato** è ogni dato che ti serve per ridisegnare l'interfaccia. Prima dello strumento, chiediti a chi serve."
+            },
+            {
+              "type": "table",
+              "headers": [
+                "",
+                "Effimero",
+                "Applicativo"
+              ],
+              "rows": [
+                [
+                  "A chi serve",
+                  "a un solo widget",
+                  "a più punti dell'app"
+                ],
+                [
+                  "Se la pagina si chiude",
+                  "può andare perso",
+                  "deve restare"
+                ],
+                [
+                  "Esempi",
+                  "scheda selezionata, avanzamento di un'animazione, pannello aperto",
+                  "utente collegato, carrello, preferenze"
+                ],
+                [
+                  "Dove vive",
+                  "nello `State` del widget",
+                  "in un oggetto più in alto nell'albero"
+                ],
+                [
+                  "Strumento di base",
+                  "`setState`",
+                  "`InheritedWidget` più un oggetto osservabile"
+                ]
+              ]
+            }
+          ],
+          "question": {
+            "question": "Quale di questi è, di norma, stato applicativo?",
+            "options": [
+              "La valuta scelta nelle impostazioni",
+              "Una risposta aperta in una pagina di FAQ",
+              "Il valore corrente di un'animazione"
+            ],
+            "answer": 0,
+            "explanation": "La valuta cambia ogni prezzo dell'app, e la devi ritrovare al prossimo avvio. Gli altri due interessano un solo widget, e perderli non fa danni."
+          }
+        },
+        {
+          "title": "Conta l'uso, non il dato",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Lo stesso dato può cambiare categoria. La scheda selezionata è effimera, finché una notifica non deve poterla cambiare da fuori."
+            },
+            {
+              "type": "details",
+              "title": "Posso usare un solo strumento per tutto?",
+              "text": "Tecnicamente sì. `setState` potrebbe reggere tutta l'app: pagheresti con parametri passati a mano da un widget all'altro. Un `InheritedWidget` potrebbe reggere anche un interruttore: pagheresti con codice inutile."
+            }
+          ],
+          "question": {
+            "question": "Il volume di un lettore sta nello `State` dello slider. Quando smette di essere effimero?",
+            "options": [
+              "Quando cambia molte volte al secondo",
+              "Quando anche la barra in alto lo deve mostrare",
+              "Quando diventa un `double`"
+            ],
+            "answer": 1,
+            "explanation": "Ora serve a due widget. Il tipo e la frequenza non contano, conta chi lo usa."
+          }
+        },
+        {
+          "title": "Parti semplice, sposta quando serve",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Comincia con `setState`. Un secondo widget ha bisogno del dato? **Spostalo** più in alto, sopra tutti e due. È un refactoring normale, non un errore di progetto.\n\nL'errore è **duplicare**: due copie dello stesso dato prima o poi si contraddicono."
+            }
+          ],
+          "question": {
+            "question": "Un filtro vive nella lista. Ora anche la barra in alto deve dire quanti filtri sono attivi. Che cosa fai?",
+            "options": [
+              "Sposti il filtro sopra entrambi",
+              "Metti una copia del filtro nella barra",
+              "Niente: un filtro è stato effimero"
+            ],
+            "answer": 0,
+            "explanation": "Un antenato comune, un dato solo. Con due copie basta dimenticare un aggiornamento, e barra e lista dicono cose diverse."
+          }
+        }
+      ],
+      "takeaways": [
+        "Non modifichi l'interfaccia: cambi lo stato e la descrivi di nuovo.",
+        "Effimero se serve a un solo widget. Applicativo se serve a più punti, o deve restare.",
+        "Comincia con `setState`, e sposta lo stato in alto quando un secondo widget lo chiede."
+      ],
+      "updates": [
+        {
+          "kind": "added",
+          "since": "Flutter 3.27",
+          "text": "Il libro si affida all’esperienza degli autori. Dalla fine del 2024 la documentazione ha una guida ufficiale all’architettura: interfaccia divisa in view e view model (MVVM), dati in repository e service. Nell’app di esempio che l’accompagna i view model sono `ChangeNotifier`, cioè gli strumenti di questo capitolo.",
+          "url": "https://docs.flutter.dev/app-architecture/guide"
+        }
+      ]
+    },
+    {
+      "id": "12-02",
+      "title": "setState, il più in basso possibile",
+      "goal": "Usare setState e ricostruire solo i widget che dipendono dal dato.",
+      "bookSections": [
+        "12.2",
+        "12.2.1"
+      ],
+      "bookPages": "403-408",
+      "steps": [
+        {
+          "title": "setState ridisegna da lì in giù",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "`setState` esegue subito la tua funzione, poi segna il widget: al prossimo frame va ricostruito. E con lui tutto ciò che ha **sotto**, tranne ciò che Flutter riconosce come identico a prima.\n\nQuindi conta **dove** sta lo stato. In cima alla pagina, ogni tocco rifà la pagina. In una foglia, rifà la foglia."
+            }
+          ],
+          "question": {
+            "question": "Una pagina ha una lunga lista e un orologio che cambia ogni secondo. Dove metti il `setState` dell'orologio?",
+            "options": [
+              "Nello `State` della pagina",
+              "In un widget `Clock` separato",
+              "In `main`, richiamando `runApp`"
+            ],
+            "answer": 1,
+            "explanation": "Solo l'orologio dipende dall'ora. Con lo stato nella pagina, ogni secondo rifaresti anche la lista."
+          }
+        },
+        {
+          "title": "Lo stato vive in chi lo usa",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Qui cambiano solo le porzioni. Perciò lo stato sta in `ServingsPicker`, non nella pagina, che ha un contenuto tutto `const`."
+            },
+            {
+              "type": "code",
+              "title": "Una ricetta, con le porzioni da scegliere",
+              "runtime": "flutter",
+              "code": "import 'package:material_ui/material_ui.dart';\n\nvoid main() => runApp(const MaterialApp(home: RecipePage()));\n\n// Nessuno stato: la pagina può essere const\nclass RecipePage extends StatelessWidget {\n  const RecipePage({super.key});\n\n  @override\n  Widget build(BuildContext context) {\n    debugPrint('RecipePage: build');\n    return const Scaffold(\n      body: Center(\n        child: Column(\n          mainAxisSize: .min,\n          children: [\n            Text('Risotto ai funghi'),\n            Text('Tempo: 35 minuti'),\n            ServingsPicker(),\n          ],\n        ),\n      ),\n    );\n  }\n}\n\nclass ServingsPicker extends StatefulWidget {\n  const ServingsPicker({super.key});\n\n  @override\n  State<ServingsPicker> createState() => _ServingsPickerState();\n}\n\nclass _ServingsPickerState extends State<ServingsPicker> {\n  int servings = 2;\n\n  @override\n  Widget build(BuildContext context) {\n    return Row(\n      mainAxisSize: .min,\n      children: [\n        IconButton(\n          tooltip: 'Una porzione in meno',\n          onPressed: servings == 1\n              ? null\n              : () => setState(() => servings--),\n          icon: const Icon(Icons.remove),\n        ),\n        Text('$servings porzioni, ${servings * 80} g di riso'),\n        IconButton(\n          tooltip: 'Una porzione in più',\n          onPressed: () => setState(() => servings++),\n          icon: const Icon(Icons.add),\n        ),\n      ],\n    );\n  }\n}\n",
+              "focus": "  @override\n  Widget build(BuildContext context) {\n    debugPrint('RecipePage: build');\n    return const Scaffold(\n      body: Center(\n        child: Column(\n          mainAxisSize: .min,\n          children: [\n            Text('Risotto ai funghi'),\n            Text('Tempo: 35 minuti'),\n            ServingsPicker(),\n          ],\n        ),\n      ),\n    );\n  }"
+            },
+            {
+              "type": "note",
+              "text": "Premi **Prova**, tocca \"+\" e guarda la console sotto il codice, nella scheda **Code**."
+            },
+            {
+              "type": "details",
+              "title": "Devo arrivare a ricostruire un widget solo?",
+              "text": "No. Dentro `ServingsPicker` si rifanno anche la `Row` e i bottoni: servono alla forma, e rifarli costa pochissimo."
+            }
+          ],
+          "question": {
+            "question": "Tocchi \"+\" cinque volte. Quante volte appare `RecipePage: build`?",
+            "options": [
+              "Sei",
+              "Cinque",
+              "Una"
+            ],
+            "answer": 2,
+            "explanation": "Solo all'avvio. La pagina non ha stato: i tocchi ricostruiscono `ServingsPicker`, che sta più in basso."
+          }
+        },
+        {
+          "title": "Il contenuto pesante passa da child",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "E se il widget con lo stato deve **avvolgere** qualcosa di pesante? Fattelo passare già pronto, in `child`.\n\nLo costruisce il genitore, che non si sta ricostruendo: `Spoiler(child: Ending('Era il gatto'))`. A ogni `setState` `widget.child` è la **stessa istanza**, e Flutter la salta."
+            },
+            {
+              "type": "code",
+              "title": "Uno spoiler che non rifà il finale",
+              "runtime": "flutter",
+              "code": "import 'package:material_ui/material_ui.dart';\n\nvoid main() {\n  runApp(\n    MaterialApp(\n      home: Scaffold(\n        body: Center(child: Spoiler(child: Ending('Era il gatto'))),\n      ),\n    ),\n  );\n}\n\nclass Spoiler extends StatefulWidget {\n  const Spoiler({super.key, required this.child});\n\n  final Widget child;\n\n  @override\n  State<Spoiler> createState() => _SpoilerState();\n}\n\nclass _SpoilerState extends State<Spoiler> {\n  bool hidden = true;\n\n  @override\n  Widget build(BuildContext context) {\n    return Column(\n      mainAxisSize: .min,\n      children: [\n        TextButton(\n          onPressed: () => setState(() => hidden = !hidden),\n          child: Text(hidden ? 'Mostra il finale' : 'Nascondi'),\n        ),\n        Opacity(opacity: hidden ? 0 : 1, child: widget.child),\n      ],\n    );\n  }\n}\n\nclass Ending extends StatelessWidget {\n  const Ending(this.text, {super.key});\n\n  final String text;\n\n  @override\n  Widget build(BuildContext context) {\n    debugPrint('Ending: build'); // una volta sola, e non è const\n    return Text(text);\n  }\n}\n",
+              "focus": "  @override\n  Widget build(BuildContext context) {\n    return Column(\n      mainAxisSize: .min,\n      children: [\n        TextButton(\n          onPressed: () => setState(() => hidden = !hidden),\n          child: Text(hidden ? 'Mostra il finale' : 'Nascondi'),\n        ),\n        Opacity(opacity: hidden ? 0 : 1, child: widget.child),\n      ],\n    );\n  }"
+            }
+          ],
+          "question": {
+            "question": "`Ending` non è `const`. Perché un tocco su \"Mostra il finale\" non lo ricostruisce?",
+            "options": [
+              "È la stessa istanza di prima",
+              "Ha opacità zero",
+              "I widget stateless non si ricostruiscono"
+            ],
+            "answer": 0,
+            "explanation": "L'ha creata il genitore, che è rimasto fermo. Un `Ending(…)` scritto dentro il `build` di `Spoiler` nascerebbe nuovo a ogni tocco, e verrebbe rifatto."
+          }
+        },
+        {
+          "title": "Prima await, poi setState",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "La funzione che dai a `setState` dev'essere **sincrona**. Prima aspetti il risultato, poi chiami `setState` con il valore già in mano.\n\nE non chiamarlo dentro `build`: chiederesti un nuovo build mentre ne stai facendo uno."
+            }
+          ],
+          "question": {
+            "question": "Che cosa non va in `load`?",
+            "options": [
+              "Niente: aspetta i dati e poi ricostruisce",
+              "Manca un `return` davanti ad `await`",
+              "`setState` riceve una funzione `async`"
+            ],
+            "answer": 2,
+            "explanation": "`setState` non aspetta: ricostruirebbe prima dell'arrivo dei dati, e in debug dà errore. Scrivi `final result = await answer;`, controlla `mounted`, poi `setState(() => title = result);`.",
+            "code": "class NewsState extends State<StatefulWidget> {\n  String title = '';\n\n  void load(Future<String> answer) {\n    setState(() async {\n      title = await answer;\n    });\n  }\n\n  @override\n  Widget build(BuildContext context) => Text(title);\n}\n"
+          }
+        }
+      ],
+      "takeaways": [
+        "Metti lo stato nel widget più piccolo che contiene tutti quelli che lo usano.",
+        "Un `child` ricevuto dal genitore non viene ricostruito, anche se non è `const`.",
+        "`setState` riceve una funzione sincrona, e non si chiama dentro `build`."
+      ],
+      "updates": [],
+      "exercise": {
+        "prompt": "Muovi lo slider: si ricostruisce tutta `PlayerPage`. Il contatore della copertina sale a ogni spostamento.\n\nSposta il volume in un widget `VolumeSlider`, con il suo stato. Lo slider si muove come prima, e la copertina resta a \"1 build\".",
+        "runtime": "flutter",
+        "starter": "import 'package:material_ui/material_ui.dart';\n\nint coverBuilds = 0;\n\nvoid main() => runApp(const MaterialApp(home: PlayerPage()));\n\nclass PlayerPage extends StatefulWidget {\n  const PlayerPage({super.key});\n\n  @override\n  State<PlayerPage> createState() => _PlayerPageState();\n}\n\nclass _PlayerPageState extends State<PlayerPage> {\n  double volume = 0.5;\n\n  @override\n  Widget build(BuildContext context) {\n    return Scaffold(\n      body: Column(\n        mainAxisAlignment: .center,\n        children: [\n          Cover(title: 'Album del giorno'),\n          Slider(\n            value: volume,\n            onChanged: (value) => setState(() => volume = value),\n          ),\n        ],\n      ),\n    );\n  }\n}\n\nclass Cover extends StatelessWidget {\n  const Cover({super.key, required this.title});\n\n  final String title;\n\n  @override\n  Widget build(BuildContext context) {\n    coverBuilds++;\n    return Text('$title: $coverBuilds build');\n  }\n}\n",
+        "solution": "import 'package:material_ui/material_ui.dart';\n\nint coverBuilds = 0;\n\nvoid main() => runApp(const MaterialApp(home: PlayerPage()));\n\nclass PlayerPage extends StatelessWidget {\n  const PlayerPage({super.key});\n\n  @override\n  Widget build(BuildContext context) {\n    return Scaffold(\n      body: Column(\n        mainAxisAlignment: .center,\n        children: [\n          Cover(title: 'Album del giorno'),\n          const VolumeSlider(),\n        ],\n      ),\n    );\n  }\n}\n\nclass VolumeSlider extends StatefulWidget {\n  const VolumeSlider({super.key});\n\n  @override\n  State<VolumeSlider> createState() => _VolumeSliderState();\n}\n\nclass _VolumeSliderState extends State<VolumeSlider> {\n  double volume = 0.5;\n\n  @override\n  Widget build(BuildContext context) {\n    return Slider(\n      value: volume,\n      onChanged: (value) => setState(() => volume = value),\n    );\n  }\n}\n\nclass Cover extends StatelessWidget {\n  const Cover({super.key, required this.title});\n\n  final String title;\n\n  @override\n  Widget build(BuildContext context) {\n    coverBuilds++;\n    return Text('$title: $coverBuilds build');\n  }\n}\n"
+      }
+    },
+    {
+      "id": "12-03",
+      "title": "InheritedWidget",
+      "goal": "Dare un dato a tutto un sottoalbero, senza passarlo di costruttore in costruttore.",
+      "bookSections": [
+        "12.3"
+      ],
+      "bookPages": "408-414",
+      "steps": [
+        {
+          "title": "Salta gli intermediari",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Chilometri o miglia? Lo sa la radice, serve a un'etichetta sei livelli più in basso. Passandolo di costruttore in costruttore, chi sta in mezzo porta un parametro che non gli interessa, e perde il `const`.\n\nUn `InheritedWidget` sta in alto e tiene il dato. Chi sta sotto glielo chiede con il `context`."
+            },
+            {
+              "type": "code",
+              "title": "In mezzo è tutto const",
+              "runtime": "flutter",
+              "code": "import 'package:material_ui/material_ui.dart';\n\nenum Units {\n  metric('km', 1),\n  imperial('mi', 0.621371);\n\n  const Units(this.symbol, this.factor);\n  final String symbol;\n  final double factor;\n\n  String format(double km) =>\n      '${(km * factor).toStringAsFixed(1)} $symbol';\n}\n\nclass UnitScope extends InheritedWidget {\n  const UnitScope({\n    super.key,\n    required this.units,\n    required super.child,\n  });\n\n  final Units units;\n\n  static Units of(BuildContext context) {\n    final scope = context\n        .dependOnInheritedWidgetOfExactType<UnitScope>();\n    assert(scope != null, 'Nessun UnitScope sopra questo widget');\n    return scope!.units;\n  }\n\n  @override\n  bool updateShouldNotify(UnitScope oldWidget) =>\n      units != oldWidget.units;\n}\n\nvoid main() => runApp(const MaterialApp(home: HikePage()));\n\nclass HikePage extends StatefulWidget {\n  const HikePage({super.key});\n\n  @override\n  State<HikePage> createState() => _HikePageState();\n}\n\nclass _HikePageState extends State<HikePage> {\n  Units units = .metric;\n\n  @override\n  Widget build(BuildContext context) {\n    return Scaffold(\n      body: UnitScope(units: units, child: const TrailSheet()),\n      floatingActionButton: FloatingActionButton(\n        onPressed: () => setState(\n          () => units = units == .metric ? .imperial : .metric,\n        ),\n        child: const Icon(Icons.straighten),\n      ),\n    );\n  }\n}\n\nclass TrailSheet extends StatelessWidget {\n  const TrailSheet({super.key});\n\n  @override\n  Widget build(BuildContext context) {\n    debugPrint('TrailSheet: build');\n    return const Column(\n      children: [Distance(km: 12.4), Distance(km: 3.8)],\n    );\n  }\n}\n\nclass Distance extends StatelessWidget {\n  const Distance({super.key, required this.km});\n\n  final double km;\n\n  @override\n  Widget build(BuildContext context) =>\n      Text(UnitScope.of(context).format(km));\n}\n",
+              "focus": "  Widget build(BuildContext context) {\n    debugPrint('TrailSheet: build');\n    return const Column(\n      children: [Distance(km: 12.4), Distance(km: 3.8)],\n    );\n  }\n}\n\nclass Distance extends StatelessWidget {\n  const Distance({super.key, required this.km});\n\n  final double km;\n\n  @override\n  Widget build(BuildContext context) =>\n      Text(UnitScope.of(context).format(km));"
+            },
+            {
+              "type": "note",
+              "text": "Premi **Prova** tocca il pulsante: in console `TrailSheet: build` si ripete?"
+            }
+          ],
+          "question": {
+            "question": "Passi da chilometri a miglia. Che cosa si ricostruisce?",
+            "options": [
+              "Le `Distance`, che hanno chiesto il dato",
+              "`TrailSheet` e tutto ciò che contiene",
+              "Niente: sono tutti `const`"
+            ],
+            "answer": 0,
+            "explanation": "Chi chiede il dato si **abbona**, e al cambio viene ricostruito. `TrailSheet` sta in mezzo ma non ha chiesto niente, quindi resta fermo."
+          }
+        },
+        {
+          "title": "of cerca e abbona",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Per convenzione la ricerca sta in un metodo statico, `of`. Dentro c'è `dependOnInheritedWidgetOfExactType`: trova il widget **e abbona** chi lo chiede."
+            },
+            {
+              "type": "code",
+              "title": "Il cuore di UnitScope",
+              "runtime": "flutter",
+              "code": "import 'package:material_ui/material_ui.dart';\n\nenum Units {\n  metric('km', 1),\n  imperial('mi', 0.621371);\n\n  const Units(this.symbol, this.factor);\n  final String symbol;\n  final double factor;\n\n  String format(double km) =>\n      '${(km * factor).toStringAsFixed(1)} $symbol';\n}\n\nclass UnitScope extends InheritedWidget {\n  const UnitScope({\n    super.key,\n    required this.units,\n    required super.child,\n  });\n\n  final Units units;\n\n  static Units of(BuildContext context) {\n    final scope = context\n        .dependOnInheritedWidgetOfExactType<UnitScope>();\n    assert(scope != null, 'Nessun UnitScope sopra questo widget');\n    return scope!.units;\n  }\n\n  @override\n  bool updateShouldNotify(UnitScope oldWidget) =>\n      units != oldWidget.units;\n}\n\nvoid main() => runApp(const MaterialApp(home: HikePage()));\n\nclass HikePage extends StatefulWidget {\n  const HikePage({super.key});\n\n  @override\n  State<HikePage> createState() => _HikePageState();\n}\n\nclass _HikePageState extends State<HikePage> {\n  Units units = .metric;\n\n  @override\n  Widget build(BuildContext context) {\n    return Scaffold(\n      body: UnitScope(units: units, child: const TrailSheet()),\n      floatingActionButton: FloatingActionButton(\n        onPressed: () => setState(\n          () => units = units == .metric ? .imperial : .metric,\n        ),\n        child: const Icon(Icons.straighten),\n      ),\n    );\n  }\n}\n\nclass TrailSheet extends StatelessWidget {\n  const TrailSheet({super.key});\n\n  @override\n  Widget build(BuildContext context) {\n    debugPrint('TrailSheet: build'); // non si ripete\n    return const Column(\n      children: [Distance(km: 12.4), Distance(km: 3.8)],\n    );\n  }\n}\n\nclass Distance extends StatelessWidget {\n  const Distance({super.key, required this.km});\n\n  final double km;\n\n  @override\n  Widget build(BuildContext context) =>\n      Text(UnitScope.of(context).format(km));\n}\n",
+              "focus": "  static Units of(BuildContext context) {\n    final scope = context\n        .dependOnInheritedWidgetOfExactType<UnitScope>();\n    assert(scope != null, 'Nessun UnitScope sopra questo widget');\n    return scope!.units;\n  }\n\n  @override\n  bool updateShouldNotify(UnitScope oldWidget) =>\n      units != oldWidget.units;"
+            },
+            {
+              "type": "details",
+              "title": "E se il dato manca, o non voglio abbonarmi?",
+              "text": "Se il dato può legittimamente mancare, aggiungi un `maybeOf` che restituisce un valore nullable.\n\nPer leggere **senza abbonarti** c'è `getInheritedWidgetOfExactType`."
+            }
+          ],
+          "question": {
+            "question": "Chi chiama `of` deve ricostruirsi quando il nome cambia. Che cosa va nel buco?",
+            "options": [
+              "`getInheritedWidgetOfExactType`",
+              "`dependOnInheritedWidgetOfExactType`",
+              "`findAncestorWidgetOfExactType`"
+            ],
+            "answer": 1,
+            "explanation": "Il nome lo dice: \"depend\", da ora dipendi da lui. Gli altri due leggono il valore una volta, e non ti avvisano più.",
+            "code": "class NameScope extends InheritedWidget {\n  const NameScope({required this.name, required super.child});\n  final String name;\n\n  static String of(BuildContext context) =>\n      context.___<NameScope>()!.name;\n\n  @override\n  bool updateShouldNotify(NameScope old) => name != old.name;\n}\n"
+          }
+        },
+        {
+          "title": "updateShouldNotify: chi va svegliato?",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Il genitore passa un `InheritedWidget` nuovo. `updateShouldNotify` lo confronta con il vecchio: se risponde `true`, gli abbonati si ricostruiscono.\n\nConfronta **tutti** i campi, uniti da `||`."
+            }
+          ],
+          "question": {
+            "question": "Cambi solo `decimals`. Che cosa mostrano i prezzi abbonati, che sono `const`?",
+            "options": [
+              "Il numero di decimali nuovo",
+              "Un errore in debug",
+              "Ancora i decimali di prima"
+            ],
+            "answer": 2,
+            "explanation": "Il dato nell'albero è nuovo, ma nessuno avvisa chi l'aveva letto: resta il vecchio, finché qualcos'altro non lo ricostruisce. Manca `|| decimals != old.decimals`: il bug tipico di un campo aggiunto dopo.",
+            "code": "class PriceScope extends InheritedWidget {\n  const PriceScope({\n    super.key,\n    required this.symbol,\n    required this.decimals,\n    required super.child,\n  });\n  final String symbol;\n  final int decimals;\n\n  @override\n  bool updateShouldNotify(PriceScope old) => symbol != old.symbol;\n}\n"
+          }
+        },
+        {
+          "title": "Vince il più vicino",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "La ricerca parte dal `context` e sale. Si ferma alla **prima** istanza che trova. Così puoi ridefinire il valore per una sola parte dell'app.\n\nLo usi già: `Theme.of` e `MediaQuery.sizeOf` sono fatti così."
+            },
+            {
+              "type": "details",
+              "title": "Salire tutto l'albero non è lento?",
+              "text": "No, costa O(1): lo stesso tempo a qualunque profondità. Ogni element conosce già gli `InheritedWidget` che ha sopra."
+            }
+          ],
+          "question": {
+            "question": "Che cosa si legge a schermo?",
+            "options": [
+              "`light`: vince il più alto",
+              "`dark`: vince il più vicino",
+              "Un errore: due `Theme` annidati"
+            ],
+            "answer": 1,
+            "explanation": "Salendo, il primo `Theme` che incontra è quello scuro. Con due `UnitScope`, uno metrico fuori e uno imperiale dentro, varrebbe quello imperiale.",
+            "code": "final card = Theme(\n  data: ThemeData.light(),\n  child: Theme(\n    data: ThemeData.dark(),\n    child: Builder(\n      builder: (context) => Text(Theme.of(context).brightness.name),\n    ),\n  ),\n);\n"
+          }
+        },
+        {
+          "title": "Deve stare sopra chi lo cerca",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Se crei `UnitScope` nello stesso `build` in cui chiami `of(context)`, non lo trovi: quel `context` sta più in alto. Un `assert` con un messaggio chiaro ti fa risparmiare tempo.\n\nAttento anche a `home`: le pagine aperte con il `Navigator` non stanno lì sotto. Un dato di tutta l'app va sopra `MaterialApp`."
+            }
+          ],
+          "question": {
+            "question": "`CartScope` avvolge la pagina in `home`. Apri una seconda pagina con `Navigator.push`, e lì `CartScope.of` fallisce. Perché?",
+            "options": [
+              "La seconda pagina non sta sotto `home`",
+              "Un `InheritedWidget` vale per una pagina sola",
+              "La seconda pagina va resa `const`"
+            ],
+            "answer": 0,
+            "explanation": "Il `Navigator` mette le pagine una accanto all'altra, sotto `MaterialApp`. Sposta `CartScope` sopra `MaterialApp`, e lo vedono tutte."
+          }
+        },
+        {
+          "title": "I calcoli vanno in didChangeDependencies",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "A volte dal dato ereditato ricavi un calcolo. In `build` lo rifaresti ogni volta. In `initState` Flutter ti ferma, in debug, con un errore.\n\nIl posto giusto è `didChangeDependencies`: parte all'inizio e quando cambia il dato ereditato, non a ogni `build`."
+            },
+            {
+              "type": "code",
+              "title": "Quanti pixel per questo schermo?",
+              "runtime": "flutter",
+              "code": "import 'package:material_ui/material_ui.dart';\n\nvoid main() => runApp(const MaterialApp(home: PhotoSizer()));\n\nclass PhotoSizer extends StatefulWidget {\n  const PhotoSizer({super.key});\n\n  @override\n  State<PhotoSizer> createState() => _PhotoSizerState();\n}\n\nclass _PhotoSizerState extends State<PhotoSizer> {\n  int pixels = 0;\n  int zoom = 1;\n\n  @override\n  void didChangeDependencies() {\n    super.didChangeDependencies();\n    // In initState questa riga darebbe errore\n    final density = MediaQuery.devicePixelRatioOf(context);\n    pixels = (200 * density).round();\n    debugPrint('Calcolo: $pixels pixel'); // non dopo setState\n  }\n\n  @override\n  Widget build(BuildContext context) {\n    return Scaffold(\n      body: Center(\n        child: TextButton(\n          onPressed: () => setState(() => zoom++),\n          child: Text('Foto da $pixels pixel, zoom $zoom'),\n        ),\n      ),\n    );\n  }\n}\n",
+              "focus": "  @override\n  void didChangeDependencies() {\n    super.didChangeDependencies();\n    // In initState questa riga darebbe errore\n    final density = MediaQuery.devicePixelRatioOf(context);\n    pixels = (200 * density).round();\n    debugPrint('Calcolo: $pixels pixel'); // non dopo setState\n  }"
+            }
+          ],
+          "question": {
+            "question": "Perché Flutter vieta `UnitScope.of(context)` in `initState`?",
+            "options": [
+              "Perché lì il `context` è ancora nullo",
+              "Perché `initState` è asincrono",
+              "Perché `initState` non riparte al cambio"
+            ],
+            "answer": 2,
+            "explanation": "Il `context` c'è già. Ma abbonarsi lì sarebbe una trappola: al cambio nessuno rifarebbe il calcolo, e resterebbe un valore vecchio."
+          }
+        }
+      ],
+      "takeaways": [
+        "Un `InheritedWidget` porta un dato a chi sta sotto, senza intermediari.",
+        "`dependOnInheritedWidgetOfExactType` legge e abbona: al cambio si ricostruisce solo chi ha chiesto.",
+        "`updateShouldNotify` confronta tutti i campi.",
+        "I calcoli su un dato ereditato vanno in `didChangeDependencies`."
+      ],
+      "updates": [],
+      "exercise": {
+        "prompt": "Completa `CurrencyScope`.\n\n- `of` trova la valuta più vicina e abbona chi la chiede.\n- `updateShouldNotify` sveglia gli abbonati solo se il simbolo è cambiato.\n\nA schermo: due prezzi in euro. Il bottone li passa a dollari, e poi di nuovo a euro.",
+        "runtime": "flutter",
+        "starter": "import 'package:material_ui/material_ui.dart';\n\nclass CurrencyScope extends InheritedWidget {\n  const CurrencyScope({\n    super.key,\n    required this.symbol,\n    required super.child,\n  });\n\n  final String symbol;\n\n  static String of(BuildContext context) {\n    return '?'; // cerca il CurrencyScope più vicino\n  }\n\n  @override\n  bool updateShouldNotify(CurrencyScope oldWidget) => false;\n}\n\nvoid main() => runApp(const MaterialApp(home: ShopPage()));\n\nclass ShopPage extends StatefulWidget {\n  const ShopPage({super.key});\n\n  @override\n  State<ShopPage> createState() => _ShopPageState();\n}\n\nclass _ShopPageState extends State<ShopPage> {\n  bool euro = true;\n\n  @override\n  Widget build(BuildContext context) {\n    return Scaffold(\n      body: CurrencyScope(\n        symbol: euro ? '€' : r'$',\n        child: const Column(children: [Price(12), Price(30)]),\n      ),\n      floatingActionButton: FloatingActionButton(\n        onPressed: () => setState(() => euro = !euro),\n        child: const Icon(Icons.currency_exchange),\n      ),\n    );\n  }\n}\n\nclass Price extends StatelessWidget {\n  const Price(this.amount, {super.key});\n\n  final int amount;\n\n  @override\n  Widget build(BuildContext context) =>\n      Text('$amount ${CurrencyScope.of(context)}');\n}\n",
+        "solution": "import 'package:material_ui/material_ui.dart';\n\nclass CurrencyScope extends InheritedWidget {\n  const CurrencyScope({\n    super.key,\n    required this.symbol,\n    required super.child,\n  });\n\n  final String symbol;\n\n  static String of(BuildContext context) {\n    final scope = context\n        .dependOnInheritedWidgetOfExactType<CurrencyScope>();\n    assert(scope != null, 'Nessun CurrencyScope sopra il widget');\n    return scope!.symbol;\n  }\n\n  @override\n  bool updateShouldNotify(CurrencyScope oldWidget) =>\n      symbol != oldWidget.symbol;\n}\n\nvoid main() => runApp(const MaterialApp(home: ShopPage()));\n\nclass ShopPage extends StatefulWidget {\n  const ShopPage({super.key});\n\n  @override\n  State<ShopPage> createState() => _ShopPageState();\n}\n\nclass _ShopPageState extends State<ShopPage> {\n  bool euro = true;\n\n  @override\n  Widget build(BuildContext context) {\n    return Scaffold(\n      body: CurrencyScope(\n        symbol: euro ? '€' : r'$',\n        child: const Column(children: [Price(12), Price(30)]),\n      ),\n      floatingActionButton: FloatingActionButton(\n        onPressed: () => setState(() => euro = !euro),\n        child: const Icon(Icons.currency_exchange),\n      ),\n    );\n  }\n}\n\nclass Price extends StatelessWidget {\n  const Price(this.amount, {super.key});\n\n  final int amount;\n\n  @override\n  Widget build(BuildContext context) =>\n      Text('$amount ${CurrencyScope.of(context)}');\n}\n"
+      }
+    },
+    {
+      "id": "12-04",
+      "title": "ChangeNotifier e ListenableBuilder",
+      "goal": "Condividere uno stato che cambia, e aggiornare solo i widget che lo mostrano.",
+      "bookSections": [
+        "12.3.1"
+      ],
+      "bookPages": "415-420",
+      "steps": [
+        {
+          "title": "Tre pezzi, un compito ciascuno",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Un `InheritedWidget` è immutabile. Per cambiare il dato, qualcuno più in alto deve chiamare `setState` e crearne uno nuovo. Se lo modificano in tanti è scomodo.\n\nLa soluzione classica divide il lavoro."
+            },
+            {
+              "type": "table",
+              "headers": [
+                "Pezzo",
+                "Compito"
+              ],
+              "rows": [
+                [
+                  "`ChangeNotifier`",
+                  "tiene i dati, li modifica, avvisa"
+                ],
+                [
+                  "`InheritedWidget`",
+                  "lo rende raggiungibile dal `context`"
+                ],
+                [
+                  "`ListenableBuilder`",
+                  "lo ascolta e ricostruisce il suo pezzetto"
+                ]
+              ]
+            }
+          ],
+          "question": {
+            "question": "Il carrello si modifica da cinque pagine diverse. Chi avvisa che è cambiato?",
+            "options": [
+              "L'`InheritedWidget` che lo contiene",
+              "La pagina, con `setState`",
+              "Il `ChangeNotifier` stesso"
+            ],
+            "answer": 2,
+            "explanation": "Chi tiene i dati sa quando cambiano. L'`InheritedWidget` fa solo da punto di consegna."
+          }
+        },
+        {
+          "title": "Chi modifica, avvisa",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "I dati sono **privati**, e da fuori li leggi con dei getter. Per cambiarli c'è un solo modo: il metodo `add`, che alla fine chiama `notifyListeners()`.\n\nCosì nessuno può modificare e dimenticarsi di avvisare."
+            },
+            {
+              "type": "code",
+              "title": "Un diario di escursioni",
+              "runtime": "flutter",
+              "code": "import 'package:material_ui/material_ui.dart';\n\nclass HikeLog extends ChangeNotifier {\n  final _hikes = <double>[];\n\n  int get count => _hikes.length;\n  double get total => _hikes.fold<double>(0, (a, b) => a + b);\n\n  void add(double km) {\n    _hikes.add(km);\n    notifyListeners();\n  }\n}\n\nclass HikeScope extends InheritedWidget {\n  const HikeScope({\n    super.key,\n    required this.log,\n    required super.child,\n  });\n\n  final HikeLog log;\n\n  static HikeLog of(BuildContext context) {\n    final scope = context\n        .dependOnInheritedWidgetOfExactType<HikeScope>();\n    assert(scope != null, 'Nessun HikeScope sopra questo widget');\n    return scope!.log;\n  }\n\n  @override\n  bool updateShouldNotify(HikeScope oldWidget) =>\n      log != oldWidget.log;\n}\n\nvoid main() => runApp(const HikeApp());\n\nclass HikeApp extends StatefulWidget {\n  const HikeApp({super.key});\n\n  @override\n  State<HikeApp> createState() => _HikeAppState();\n}\n\nclass _HikeAppState extends State<HikeApp> {\n  final log = HikeLog(); // chi lo crea...\n\n  @override\n  void dispose() {\n    log.dispose(); // ...lo chiude\n    super.dispose();\n  }\n\n  @override\n  Widget build(BuildContext context) {\n    return HikeScope(\n      log: log,\n      child: const MaterialApp(home: HikePage()),\n    );\n  }\n}\n\nclass HikePage extends StatelessWidget {\n  const HikePage({super.key});\n\n  @override\n  Widget build(BuildContext context) {\n    debugPrint('HikePage: build'); // una volta sola\n    return Scaffold(\n      appBar: AppBar(title: const TotalTitle()),\n      body: const Center(child: HikeCount()),\n      floatingActionButton: FloatingActionButton(\n        onPressed: () => HikeScope.of(context).add(7.5),\n        child: const Icon(Icons.add),\n      ),\n    );\n  }\n}\n\nclass TotalTitle extends StatelessWidget {\n  const TotalTitle({super.key});\n\n  @override\n  Widget build(BuildContext context) {\n    final log = HikeScope.of(context);\n    return ListenableBuilder(\n      listenable: log,\n      builder: (context, _) => Text('${log.total} km'),\n    );\n  }\n}\n\nclass HikeCount extends StatelessWidget {\n  const HikeCount({super.key});\n\n  @override\n  Widget build(BuildContext context) {\n    final log = HikeScope.of(context);\n    return ListenableBuilder(\n      listenable: log,\n      builder: (context, _) => Text('Escursioni: ${log.count}'),\n    );\n  }\n}\n",
+              "focus": "class HikeLog extends ChangeNotifier {\n  final _hikes = <double>[];\n\n  int get count => _hikes.length;\n  double get total => _hikes.fold<double>(0, (a, b) => a + b);\n\n  void add(double km) {\n    _hikes.add(km);\n    notifyListeners();\n  }\n}"
+            }
+          ],
+          "question": {
+            "question": "Aggiungi un'escursione, ma il titolo resta a 0 km. Che cosa manca?",
+            "options": [
+              "Un `setState` nella pagina",
+              "`notifyListeners()` in `add`",
+              "Un setter pubblico per `_total`"
+            ],
+            "answer": 1,
+            "explanation": "Il dato è cambiato, ma nessuno lo sa. Senza avviso il `ListenableBuilder` non riparte.",
+            "code": "class HikeLog extends ChangeNotifier {\n  double _total = 0;\n  double get total => _total;\n\n  void add(double km) {\n    _total += km;\n  }\n}\n"
+          }
+        },
+        {
+          "title": "Un piccolo builder ascolta",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Segui un tocco su \"+\". `add` cambia la lista e avvisa. I due `ListenableBuilder` rieseguono la loro funzione. Il resto non se ne accorge.\n\nIl bottone chiama `add` ma **non ascolta**: chi scrive non ha bisogno di ricostruirsi."
+            },
+            {
+              "type": "code",
+              "title": "Il titolo si aggiorna da solo",
+              "runtime": "flutter",
+              "code": "import 'package:material_ui/material_ui.dart';\n\nclass HikeLog extends ChangeNotifier {\n  final _hikes = <double>[];\n\n  int get count => _hikes.length;\n  double get total => _hikes.fold<double>(0, (a, b) => a + b);\n\n  void add(double km) {\n    _hikes.add(km);\n    notifyListeners();\n  }\n}\n\nclass HikeScope extends InheritedWidget {\n  const HikeScope({\n    super.key,\n    required this.log,\n    required super.child,\n  });\n\n  final HikeLog log;\n\n  static HikeLog of(BuildContext context) {\n    final scope = context\n        .dependOnInheritedWidgetOfExactType<HikeScope>();\n    assert(scope != null, 'Nessun HikeScope sopra questo widget');\n    return scope!.log;\n  }\n\n  @override\n  bool updateShouldNotify(HikeScope oldWidget) =>\n      log != oldWidget.log;\n}\n\nvoid main() => runApp(const HikeApp());\n\nclass HikeApp extends StatefulWidget {\n  const HikeApp({super.key});\n\n  @override\n  State<HikeApp> createState() => _HikeAppState();\n}\n\nclass _HikeAppState extends State<HikeApp> {\n  final log = HikeLog(); // chi lo crea...\n\n  @override\n  void dispose() {\n    log.dispose(); // ...lo chiude\n    super.dispose();\n  }\n\n  @override\n  Widget build(BuildContext context) {\n    return HikeScope(\n      log: log,\n      child: const MaterialApp(home: HikePage()),\n    );\n  }\n}\n\nclass HikePage extends StatelessWidget {\n  const HikePage({super.key});\n\n  @override\n  Widget build(BuildContext context) {\n    debugPrint('HikePage: build'); // una volta sola\n    return Scaffold(\n      appBar: AppBar(title: const TotalTitle()),\n      body: const Center(child: HikeCount()),\n      floatingActionButton: FloatingActionButton(\n        onPressed: () => HikeScope.of(context).add(7.5),\n        child: const Icon(Icons.add),\n      ),\n    );\n  }\n}\n\nclass TotalTitle extends StatelessWidget {\n  const TotalTitle({super.key});\n\n  @override\n  Widget build(BuildContext context) {\n    final log = HikeScope.of(context);\n    return ListenableBuilder(\n      listenable: log,\n      builder: (context, _) => Text('${log.total} km'),\n    );\n  }\n}\n\nclass HikeCount extends StatelessWidget {\n  const HikeCount({super.key});\n\n  @override\n  Widget build(BuildContext context) {\n    final log = HikeScope.of(context);\n    return ListenableBuilder(\n      listenable: log,\n      builder: (context, _) => Text('Escursioni: ${log.count}'),\n    );\n  }\n}\n",
+              "focus": "  @override\n  Widget build(BuildContext context) {\n    final log = HikeScope.of(context);\n    return ListenableBuilder(\n      listenable: log,\n      builder: (context, _) => Text('${log.total} km'),\n    );\n  }"
+            },
+            {
+              "type": "note",
+              "text": "Premi **Prova**: in console `HikePage: build` appare una volta sola."
+            },
+            {
+              "type": "details",
+              "title": "E updateShouldNotify?",
+              "text": "Qui risponde sempre `false`: l'oggetto `log` è sempre lo stesso, cambia ciò che ha dentro. Servirebbe solo se sostituissi l'intero `HikeLog` con un altro."
+            }
+          ],
+          "question": {
+            "question": "Tocchi il bottone, ma a schermo resta \"Escursioni: 0\". Perché?",
+            "options": [
+              "Nessuno ascolta: il `Text` non sta in un `ListenableBuilder`",
+              "Manca `notifyListeners()`",
+              "Il bottone deve chiamare `setState`"
+            ],
+            "answer": 0,
+            "explanation": "Il conto sale e `add` avvisa, ma non c'è nessun iscritto. Leggere `log.count` non basta per essere avvisati. Il bottone va bene così: scrive e basta.",
+            "code": "class HikeLog extends ChangeNotifier {\n  int count = 0;\n\n  void add() {\n    count++;\n    notifyListeners();\n  }\n}\n\nWidget page(HikeLog log) => TextButton(\n  onPressed: log.add,\n  child: Text('Escursioni: ${log.count}'),\n);\n"
+          }
+        },
+        {
+          "title": "Chi lo crea lo chiude",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Crea il notifier in un campo dello `State`, e chiudilo in `dispose`. **Mai dentro** `build`.\n\nUsarlo dopo `dispose` è un errore, che in debug viene segnalato."
+            },
+            {
+              "type": "code",
+              "title": "Nasce e muore con HikeApp",
+              "runtime": "flutter",
+              "code": "import 'package:material_ui/material_ui.dart';\n\nclass HikeLog extends ChangeNotifier {\n  final _hikes = <double>[];\n\n  int get count => _hikes.length;\n  double get total => _hikes.fold<double>(0, (a, b) => a + b);\n\n  void add(double km) {\n    _hikes.add(km);\n    notifyListeners();\n  }\n}\n\nclass HikeScope extends InheritedWidget {\n  const HikeScope({\n    super.key,\n    required this.log,\n    required super.child,\n  });\n\n  final HikeLog log;\n\n  static HikeLog of(BuildContext context) {\n    final scope = context\n        .dependOnInheritedWidgetOfExactType<HikeScope>();\n    assert(scope != null, 'Nessun HikeScope sopra questo widget');\n    return scope!.log;\n  }\n\n  @override\n  bool updateShouldNotify(HikeScope oldWidget) =>\n      log != oldWidget.log;\n}\n\nvoid main() => runApp(const HikeApp());\n\nclass HikeApp extends StatefulWidget {\n  const HikeApp({super.key});\n\n  @override\n  State<HikeApp> createState() => _HikeAppState();\n}\n\nclass _HikeAppState extends State<HikeApp> {\n  final log = HikeLog(); // chi lo crea...\n\n  @override\n  void dispose() {\n    log.dispose(); // ...lo chiude\n    super.dispose();\n  }\n\n  @override\n  Widget build(BuildContext context) {\n    return HikeScope(\n      log: log,\n      child: const MaterialApp(home: HikePage()),\n    );\n  }\n}\n\nclass HikePage extends StatelessWidget {\n  const HikePage({super.key});\n\n  @override\n  Widget build(BuildContext context) {\n    debugPrint('HikePage: build'); // una volta sola\n    return Scaffold(\n      appBar: AppBar(title: const TotalTitle()),\n      body: const Center(child: HikeCount()),\n      floatingActionButton: FloatingActionButton(\n        onPressed: () => HikeScope.of(context).add(7.5),\n        child: const Icon(Icons.add),\n      ),\n    );\n  }\n}\n\nclass TotalTitle extends StatelessWidget {\n  const TotalTitle({super.key});\n\n  @override\n  Widget build(BuildContext context) {\n    final log = HikeScope.of(context);\n    return ListenableBuilder(\n      listenable: log,\n      builder: (context, _) => Text('${log.total} km'),\n    );\n  }\n}\n\nclass HikeCount extends StatelessWidget {\n  const HikeCount({super.key});\n\n  @override\n  Widget build(BuildContext context) {\n    final log = HikeScope.of(context);\n    return ListenableBuilder(\n      listenable: log,\n      builder: (context, _) => Text('Escursioni: ${log.count}'),\n    );\n  }\n}\n",
+              "focus": "class _HikeAppState extends State<HikeApp> {\n  final log = HikeLog(); // chi lo crea...\n\n  @override\n  void dispose() {\n    log.dispose(); // ...lo chiude\n    super.dispose();\n  }\n\n  @override\n  Widget build(BuildContext context) {\n    return HikeScope(\n      log: log,\n      child: const MaterialApp(home: HikePage()),\n    );\n  }"
+            }
+          ],
+          "question": {
+            "question": "Aggiungi tre escursioni, poi la pagina si ricostruisce e il totale torna a 0. Perché?",
+            "options": [
+              "Manca `notifyListeners()`",
+              "`ListenableBuilder` ha perso il valore",
+              "`build` crea un `HikeLog` nuovo"
+            ],
+            "answer": 2,
+            "explanation": "A ogni `build` ne nasce uno vuoto, e i vecchi non vengono mai chiusi. In un campo dello `State` ce n'è uno solo.",
+            "code": "class HikeLog extends ChangeNotifier {\n  double total = 0;\n}\n\nclass HikePageState extends State<StatefulWidget> {\n  @override\n  Widget build(BuildContext context) {\n    final log = HikeLog();\n    return ListenableBuilder(\n      listenable: log,\n      builder: (context, _) => Text('${log.total} km'),\n    );\n  }\n}\n"
+          }
+        },
+        {
+          "title": "Funziona anche senza schermo",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "`ChangeNotifier` non dipende dai widget: lo provi in un normale unit test. Viene dal package `listen`, puro Dart, quindi lo usi anche fuori da Flutter.\n\n`addListener` iscrive una funzione, e a ogni avviso viene chiamata."
+            },
+            {
+              "type": "code",
+              "title": "Il serbatoio, in puro Dart",
+              "runtime": "none",
+              "code": "import 'package:listen/listen.dart';\n\nclass Tank extends ChangeNotifier {\n  int _liters = 40;\n  int get liters => _liters;\n\n  void use(int amount) {\n    _liters -= amount;\n    notifyListeners();\n  }\n}\n\nvoid main() {\n  final tank = Tank();\n  tank.addListener(() => print('Restano ${tank.liters} litri'));\n  tank.use(5); // Restano 35 litri\n  tank.dispose();\n}\n",
+              "focus": "class Tank extends ChangeNotifier {\n  int _liters = 40;\n  int get liters => _liters;\n\n  void use(int amount) {\n    _liters -= amount;\n    notifyListeners();\n  }\n}\n\nvoid main() {\n  final tank = Tank();\n  tank.addListener(() => print('Restano ${tank.liters} litri'));\n  tank.use(5); // Restano 35 litri\n  tank.dispose();\n}"
+            }
+          ],
+          "question": {
+            "question": "Quante volte stampa \"avviso\"?",
+            "options": [
+              "Una",
+              "Due",
+              "Nessuna: manca un widget che ascolta"
+            ],
+            "answer": 1,
+            "explanation": "Un avviso per ogni `use`. Non serve nessun widget: basta una funzione iscritta.",
+            "code": "class Tank extends ChangeNotifier {\n  int liters = 40;\n\n  void use(int amount) {\n    liters -= amount;\n    notifyListeners();\n  }\n}\n\nvoid run() => Tank()\n  ..addListener(() => debugPrint('avviso'))\n  ..use(5)\n  ..use(10);\n"
+          }
+        }
+      ],
+      "takeaways": [
+        "Il `ChangeNotifier` tiene lo stato, l'`InheritedWidget` lo consegna, il `ListenableBuilder` lo ascolta.",
+        "Campi privati, getter pubblici, e ogni metodo che modifica chiama `notifyListeners()`.",
+        "Chi crea il notifier lo chiude con `dispose`.",
+        "Chi deve solo chiamare un metodo non ascolta."
+      ],
+      "updates": [
+        {
+          "kind": "changed",
+          "since": "Flutter 3.50",
+          "text": "Nel libro `ChangeNotifier` e `Listenable` fanno parte della libreria foundation di Flutter. Ora il loro codice sta nel package `listen`, in puro Dart: Flutter lo riesporta, quindi gli import non cambiano, ma puoi usarli anche in un package o in un programma senza Flutter.",
+          "url": "https://github.com/flutter/flutter/pull/189111"
+        }
+      ],
+      "exercise": {
+        "prompt": "Per capire `ChangeNotifier`, scrivine uno. `Notifier` deve saper iscrivere, disiscrivere e avvisare tutti, nell'ordine di arrivo.\n\nAttento all'ultimo controllo: un listener può disiscriversi **mentre** viene avvisato, e gli altri devono ricevere l'avviso lo stesso.",
+        "runtime": "dart",
+        "starter": "class Notifier {\n  void addListener(void Function() listener) {\n    throw UnimplementedError('addListener');\n  }\n\n  void removeListener(void Function() listener) {\n    throw UnimplementedError('removeListener');\n  }\n\n  void notifyListeners() {\n    throw UnimplementedError('notifyListeners');\n  }\n}\n\nclass Thermostat extends Notifier {\n  int _degrees = 20;\n  int get degrees => _degrees;\n\n  set degrees(int value) {\n    if (value == _degrees) return;\n    _degrees = value;\n    notifyListeners();\n  }\n}\n\nvoid check(String what, Object actual, Object expected) {\n  if ('$actual' == '$expected') return;\n  throw StateError('$what: atteso $expected, ottenuto $actual');\n}\n\nvoid main() {\n  final thermostat = Thermostat();\n  final log = <String>[];\n  void display() => log.add('display ${thermostat.degrees}');\n  void boiler() => log.add('caldaia ${thermostat.degrees}');\n\n  thermostat\n    ..addListener(display)\n    ..addListener(boiler)\n    ..degrees = 22\n    ..degrees = 22; // stesso valore: nessun avviso\n  check('due iscritti', log, ['display 22', 'caldaia 22']);\n\n  log.clear();\n  thermostat\n    ..removeListener(display)\n    ..degrees = 18;\n  check('dopo la disiscrizione', log, ['caldaia 18']);\n\n  log.clear();\n  late void Function() once;\n  once = () {\n    log.add('una volta');\n    thermostat.removeListener(once);\n  };\n  thermostat\n    ..removeListener(boiler)\n    ..addListener(once)\n    ..addListener(display)\n    ..degrees = 25\n    ..degrees = 26;\n  check(\n    'un listener che si toglie da solo',\n    log,\n    ['una volta', 'display 25', 'display 26'],\n  );\n  print('✅ Hai scritto il cuore di ChangeNotifier');\n}\n",
+        "solution": "class Notifier {\n  final _listeners = <void Function()>[];\n\n  void addListener(void Function() listener) =>\n      _listeners.add(listener);\n\n  void removeListener(void Function() listener) =>\n      _listeners.remove(listener);\n\n  void notifyListeners() {\n    // Una copia: la lista vera può cambiare durante il giro\n    for (final listener in _listeners.toList()) {\n      listener();\n    }\n  }\n}\n\nclass Thermostat extends Notifier {\n  int _degrees = 20;\n  int get degrees => _degrees;\n\n  set degrees(int value) {\n    if (value == _degrees) return;\n    _degrees = value;\n    notifyListeners();\n  }\n}\n\nvoid check(String what, Object actual, Object expected) {\n  if ('$actual' == '$expected') return;\n  throw StateError('$what: atteso $expected, ottenuto $actual');\n}\n\nvoid main() {\n  final thermostat = Thermostat();\n  final log = <String>[];\n  void display() => log.add('display ${thermostat.degrees}');\n  void boiler() => log.add('caldaia ${thermostat.degrees}');\n\n  thermostat\n    ..addListener(display)\n    ..addListener(boiler)\n    ..degrees = 22\n    ..degrees = 22; // stesso valore: nessun avviso\n  check('due iscritti', log, ['display 22', 'caldaia 22']);\n\n  log.clear();\n  thermostat\n    ..removeListener(display)\n    ..degrees = 18;\n  check('dopo la disiscrizione', log, ['caldaia 18']);\n\n  log.clear();\n  late void Function() once;\n  once = () {\n    log.add('una volta');\n    thermostat.removeListener(once);\n  };\n  thermostat\n    ..removeListener(boiler)\n    ..addListener(once)\n    ..addListener(display)\n    ..degrees = 25\n    ..degrees = 26;\n  check(\n    'un listener che si toglie da solo',\n    log,\n    ['una volta', 'display 25', 'display 26'],\n  );\n  print('✅ Hai scritto il cuore di ChangeNotifier');\n}\n"
+      }
+    },
+    {
+      "id": "12-05",
+      "title": "Ricostruire il minimo",
+      "goal": "Limitare i rebuild con builder piccoli, child e notifier separati.",
+      "bookSections": [
+        "12.3.2"
+      ],
+      "bookPages": "420-424",
+      "steps": [
+        {
+          "title": "Il peso sta dentro il builder",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Trovare il notifier dal `context` costa O(1), cioè quasi niente. Avvisare costa quanto il numero di iscritti. Il peso vero è **ciò che ogni** `builder` **ricostruisce**.\n\nPrima regola: metti il builder più in basso che puoi, attorno al solo pezzo che cambia."
+            }
+          ],
+          "question": {
+            "question": "Cambia solo il numero nel titolo. Che cosa sposti?",
+            "options": [
+              "Il `ListenableBuilder`: attorno al solo `Text` dei voti",
+              "`votes`: dentro il `builder`",
+              "Niente: Flutter ricostruisce solo quel `Text`"
+            ],
+            "answer": 0,
+            "explanation": "Così com'è, a ogni avviso rifai lo `Scaffold`, la barra e la lista. Attorno al `Text`, rifai solo il `Text`.",
+            "code": "class Votes extends ChangeNotifier {\n  int count = 0;\n}\n\nWidget page(Votes votes) => ListenableBuilder(\n  listenable: votes,\n  builder: (context, _) => Scaffold(\n    appBar: AppBar(title: Text('Voti: ${votes.count}')),\n    body: ListView(children: [Text('Una lunga lista')]),\n  ),\n);\n"
+          }
+        },
+        {
+          "title": "Il pezzo fermo passa da child",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Una bussola: cambia la rotazione, che sta **fuori**. Il quadrante, complicato, sta dentro ed è sempre uguale.\n\nPassa il quadrante in `child`. `ListenableBuilder` lo riceve già costruito e lo riconsegna identico al `builder` a ogni giro. Flutter lo salta."
+            },
+            {
+              "type": "code",
+              "title": "Il quadrante gira, ma non si rifà",
+              "runtime": "flutter",
+              "code": "import 'dart:math';\n\nimport 'package:material_ui/material_ui.dart';\n\nclass Heading extends ChangeNotifier {\n  double _turns = 0;\n  double get turns => _turns;\n\n  void turnRight() {\n    _turns += 0.125;\n    notifyListeners();\n  }\n}\n\nvoid main() => runApp(const MaterialApp(home: CompassPage()));\n\nclass CompassPage extends StatefulWidget {\n  const CompassPage({super.key});\n\n  @override\n  State<CompassPage> createState() => _CompassPageState();\n}\n\nclass _CompassPageState extends State<CompassPage> {\n  final heading = Heading();\n\n  @override\n  void dispose() {\n    heading.dispose();\n    super.dispose();\n  }\n\n  @override\n  Widget build(BuildContext context) {\n    return Scaffold(\n      body: Center(\n        child: ListenableBuilder(\n          listenable: heading,\n          // Costruito una volta, poi riconsegnato al builder\n          child: CompassFace(color: Theme.of(context).primaryColor),\n          builder: (context, child) => Transform.rotate(\n            angle: heading.turns * 2 * pi,\n            child: child,\n          ),\n        ),\n      ),\n      floatingActionButton: FloatingActionButton(\n        onPressed: heading.turnRight,\n        child: const Icon(Icons.rotate_right),\n      ),\n    );\n  }\n}\n\nclass CompassFace extends StatelessWidget {\n  const CompassFace({super.key, required this.color});\n\n  final Color color;\n\n  @override\n  Widget build(BuildContext context) {\n    debugPrint('CompassFace: build'); // una volta sola\n    return Icon(Icons.navigation, size: 120, color: color);\n  }\n}\n",
+              "focus": "        child: ListenableBuilder(\n          listenable: heading,\n          // Costruito una volta, poi riconsegnato al builder\n          child: CompassFace(color: Theme.of(context).primaryColor),\n          builder: (context, child) => Transform.rotate(\n            angle: heading.turns * 2 * pi,\n            child: child,\n          ),\n        ),"
+            },
+            {
+              "type": "note",
+              "text": "Premi **Prova**: in console `CompassFace: build` appare una volta sola."
+            }
+          ],
+          "question": {
+            "question": "Il logo non si deve ricostruire a ogni avviso. Che cosa va nel buco?",
+            "options": [
+              "`FlutterLogo(size: 120)`",
+              "`this`",
+              "`child`"
+            ],
+            "answer": 2,
+            "explanation": "Dentro il `builder`, `child` è l'istanza già pronta. Flutter confronta le istanze, non i parametri: un `FlutterLogo` creato lì dentro sarebbe nuovo ogni volta.",
+            "code": "class Heading extends ChangeNotifier {\n  double turns = 0;\n}\n\nWidget compass(Heading heading) => ListenableBuilder(\n  listenable: heading,\n  child: FlutterLogo(size: 120),\n  builder: (context, child) => Transform.rotate(\n    angle: heading.turns * 2 * pi,\n    child: ___,\n  ),\n);\n"
+          }
+        },
+        {
+          "title": "Un notifier per argomento",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "`notifyListeners` non dice **che cosa** è cambiato: sveglia tutti gli iscritti. Con un notifier unico per l'app, cambi il volume e si ricostruisce il nome utente.\n\nDividi per argomento: sessione, carrello, impostazioni."
+            }
+          ],
+          "question": {
+            "question": "Muovi il volume. Chi si ricostruisce?",
+            "options": [
+              "Solo chi legge `volume`",
+              "Tutti quelli che ascoltano `AppState`",
+              "Nessuno: i campi sono due"
+            ],
+            "answer": 1,
+            "explanation": "Anche chi mostra solo l'utente. Con un notifier per il volume e uno per la sessione, ognuno ascolta solo il suo argomento.",
+            "code": "class AppState extends ChangeNotifier {\n  double volume = 0.5;\n  String user = 'Giada';\n\n  void setVolume(double value) {\n    volume = value;\n    notifyListeners();\n  }\n}\n"
+          }
+        },
+        {
+          "title": "Ne servono due? Uniscili",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Il totale dipende dal carrello **e** dallo sconto. Non servono due builder uno dentro l'altro: `Listenable.merge` unisce più notifier in uno solo da ascoltare."
+            },
+            {
+              "type": "code",
+              "title": "Il totale ascolta entrambi",
+              "runtime": "flutter",
+              "code": "import 'package:material_ui/material_ui.dart';\n\nclass Cart extends ChangeNotifier {\n  int cents = 1500;\n  void addCoffee() {\n    cents += 120;\n    notifyListeners();\n  }\n}\n\nclass Coupon extends ChangeNotifier {\n  int percent = 0;\n  void apply() {\n    percent = 10;\n    notifyListeners();\n  }\n}\n\nclass ShopScope extends InheritedWidget {\n  const ShopScope({\n    super.key,\n    required this.cart,\n    required this.coupon,\n    required super.child,\n  });\n\n  final Cart cart;\n  final Coupon coupon;\n\n  @override\n  bool updateShouldNotify(ShopScope oldWidget) =>\n      cart != oldWidget.cart || coupon != oldWidget.coupon;\n}\n\nextension ShopContext on BuildContext {\n  ShopScope get _shop =>\n      dependOnInheritedWidgetOfExactType<ShopScope>()!;\n  Cart get cart => _shop.cart;\n  Coupon get coupon => _shop.coupon;\n}\n\nfinal _cart = Cart();\nfinal _coupon = Coupon();\n\nvoid main() {\n  runApp(\n    ShopScope(\n      cart: _cart,\n      coupon: _coupon,\n      child: const MaterialApp(home: Scaffold(body: Checkout())),\n    ),\n  );\n}\n\nclass Checkout extends StatelessWidget {\n  const Checkout({super.key});\n\n  @override\n  Widget build(BuildContext context) {\n    final Cart cart = context.cart;\n    final Coupon coupon = context.coupon;\n    return Column(\n      children: [\n        ListenableBuilder(\n          listenable: Listenable.merge([cart, coupon]),\n          builder: (context, _) {\n            final cents = cart.cents * (100 - coupon.percent) / 100;\n            return Text('${(cents / 100).toStringAsFixed(2)} €');\n          },\n        ),\n        TextButton(\n          onPressed: cart.addCoffee,\n          child: const Text('Aggiungi un caffè'),\n        ),\n        TextButton(\n          onPressed: coupon.apply,\n          child: const Text('Applica lo sconto'),\n        ),\n      ],\n    );\n  }\n}\n",
+              "focus": "        ListenableBuilder(\n          listenable: Listenable.merge([cart, coupon]),\n          builder: (context, _) {\n            final cents = cart.cents * (100 - coupon.percent) / 100;\n            return Text('${(cents / 100).toStringAsFixed(2)} €');\n          },\n        ),"
+            }
+          ],
+          "question": {
+            "question": "Il totale si deve aggiornare se cambia il carrello o lo sconto. Che cosa va nel buco?",
+            "options": [
+              "`Listenable.merge([cart, coupon])`",
+              "`[cart, coupon]`",
+              "`cart`"
+            ],
+            "answer": 0,
+            "explanation": "`listenable` vuole un solo oggetto, non una lista. Con `cart` da solo lo sconto non aggiornerebbe il totale.",
+            "code": "class Cart extends ChangeNotifier {\n  int cents = 1500;\n}\n\nclass Coupon extends ChangeNotifier {\n  int cents = 200;\n}\n\nWidget total(Cart cart, Coupon coupon) => ListenableBuilder(\n  listenable: ___,\n  builder: (context, _) => Text('${cart.cents - coupon.cents} cent'),\n);\n"
+          }
+        },
+        {
+          "title": "Un'estensione accorcia, non accelera",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Stanco di scrivere `ShopScope.of(context).cart`? Un'estensione su `BuildContext` lo riduce a `context.cart`.\n\nÈ solo comodità: sotto c'è la stessa ricerca."
+            },
+            {
+              "type": "code",
+              "title": "context.cart e context.coupon",
+              "runtime": "flutter",
+              "code": "import 'package:material_ui/material_ui.dart';\n\nclass Cart extends ChangeNotifier {\n  int cents = 1500;\n  void addCoffee() {\n    cents += 120;\n    notifyListeners();\n  }\n}\n\nclass Coupon extends ChangeNotifier {\n  int percent = 0;\n  void apply() {\n    percent = 10;\n    notifyListeners();\n  }\n}\n\nclass ShopScope extends InheritedWidget {\n  const ShopScope({\n    super.key,\n    required this.cart,\n    required this.coupon,\n    required super.child,\n  });\n\n  final Cart cart;\n  final Coupon coupon;\n\n  @override\n  bool updateShouldNotify(ShopScope oldWidget) =>\n      cart != oldWidget.cart || coupon != oldWidget.coupon;\n}\n\nextension ShopContext on BuildContext {\n  ShopScope get _shop =>\n      dependOnInheritedWidgetOfExactType<ShopScope>()!;\n  Cart get cart => _shop.cart;\n  Coupon get coupon => _shop.coupon;\n}\n\nfinal _cart = Cart();\nfinal _coupon = Coupon();\n\nvoid main() {\n  runApp(\n    ShopScope(\n      cart: _cart,\n      coupon: _coupon,\n      child: const MaterialApp(home: Scaffold(body: Checkout())),\n    ),\n  );\n}\n\nclass Checkout extends StatelessWidget {\n  const Checkout({super.key});\n\n  @override\n  Widget build(BuildContext context) {\n    final Cart cart = context.cart;\n    final Coupon coupon = context.coupon;\n    return Column(\n      children: [\n        ListenableBuilder(\n          listenable: Listenable.merge([cart, coupon]),\n          builder: (context, _) {\n            final cents = cart.cents * (100 - coupon.percent) / 100;\n            return Text('${(cents / 100).toStringAsFixed(2)} €');\n          },\n        ),\n        TextButton(\n          onPressed: cart.addCoffee,\n          child: const Text('Aggiungi un caffè'),\n        ),\n        TextButton(\n          onPressed: coupon.apply,\n          child: const Text('Applica lo sconto'),\n        ),\n      ],\n    );\n  }\n}\n",
+              "focus": "extension ShopContext on BuildContext {\n  ShopScope get _shop =>\n      dependOnInheritedWidgetOfExactType<ShopScope>()!;\n  Cart get cart => _shop.cart;\n  Coupon get coupon => _shop.coupon;\n}"
+            }
+          ],
+          "question": {
+            "question": "Che cosa guadagna l'app con `context.cart`?",
+            "options": [
+              "Non risale più l'albero",
+              "Non si abbona al dato",
+              "Niente: è più corto da leggere"
+            ],
+            "answer": 2,
+            "explanation": "L'estensione chiama lo stesso metodo di prima. Il vantaggio è per chi legge il codice."
+          }
+        },
+        {
+          "title": "setState o notifier?",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Con un builder piccolo e con `setState` in un widget piccolo ricostruisci la stessa quantità di roba: nessuno dei due è \"più veloce\".\n\nScegli in base a **chi deve vedere il dato**."
+            },
+            {
+              "type": "details",
+              "title": "E setState in alto, ben fatto?",
+              "text": "Potresti ottenere lo stesso risultato, ma solo passando parametri e tenendo da parte dei widget a mano. È codice che invecchia male."
+            }
+          ],
+          "question": {
+            "question": "Un pannello si apre e si chiude, e a nessun altro interessa. Che cosa usi?",
+            "options": [
+              "Un `ChangeNotifier`, che è più veloce",
+              "`setState`, dentro il pannello",
+              "Un `ChangeNotifier` in un `InheritedWidget`"
+            ],
+            "answer": 1,
+            "explanation": "Il dato serve a un widget solo. Un notifier darebbe la stessa velocità, con più codice."
+          }
+        }
+      ],
+      "takeaways": [
+        "Nel `builder` va solo ciò che dipende dal notifier. Il resto passa da `child`.",
+        "Un notifier per argomento, e `Listenable.merge` quando ne servono due.",
+        "Tra `setState` e notifier decide chi deve vedere il dato, non la velocità."
+      ],
+      "updates": [],
+      "exercise": {
+        "prompt": "Il bottone fa avanzare i secondi, e a ogni tocco si ricostruisce anche `Poster`, che dai secondi non dipende.\n\nUsa il parametro `child` di `ListenableBuilder`. Deve restare \"Locandina: 1 build\", mentre lo sfondo continua a cambiare colore.",
+        "runtime": "flutter",
+        "starter": "import 'package:material_ui/material_ui.dart';\n\nint posterBuilds = 0;\n\nclass Seconds extends ChangeNotifier {\n  int value = 0;\n\n  void tick() {\n    value++;\n    notifyListeners();\n  }\n}\n\nfinal seconds = Seconds();\n\nvoid main() => runApp(const MaterialApp(home: CinemaPage()));\n\nclass CinemaPage extends StatelessWidget {\n  const CinemaPage({super.key});\n\n  @override\n  Widget build(BuildContext context) {\n    return Scaffold(\n      body: Center(\n        child: ListenableBuilder(\n          listenable: seconds,\n          builder: (context, child) => Container(\n            padding: const EdgeInsets.all(16),\n            color: seconds.value.isEven ? Colors.amber : Colors.cyan,\n            child: Poster(title: 'Locandina'),\n          ),\n        ),\n      ),\n      floatingActionButton: FloatingActionButton(\n        onPressed: seconds.tick,\n        child: const Icon(Icons.timer),\n      ),\n    );\n  }\n}\n\nclass Poster extends StatelessWidget {\n  const Poster({super.key, required this.title});\n\n  final String title;\n\n  @override\n  Widget build(BuildContext context) {\n    posterBuilds++;\n    return Text('$title: $posterBuilds build');\n  }\n}\n",
+        "solution": "import 'package:material_ui/material_ui.dart';\n\nint posterBuilds = 0;\n\nclass Seconds extends ChangeNotifier {\n  int value = 0;\n\n  void tick() {\n    value++;\n    notifyListeners();\n  }\n}\n\nfinal seconds = Seconds();\n\nvoid main() => runApp(const MaterialApp(home: CinemaPage()));\n\nclass CinemaPage extends StatelessWidget {\n  const CinemaPage({super.key});\n\n  @override\n  Widget build(BuildContext context) {\n    return Scaffold(\n      body: Center(\n        child: ListenableBuilder(\n          listenable: seconds,\n          builder: (context, child) => Container(\n            padding: const EdgeInsets.all(16),\n            color: seconds.value.isEven ? Colors.amber : Colors.cyan,\n            child: child,\n          ),\n          child: Poster(title: 'Locandina'),\n        ),\n      ),\n      floatingActionButton: FloatingActionButton(\n        onPressed: seconds.tick,\n        child: const Icon(Icons.timer),\n      ),\n    );\n  }\n}\n\nclass Poster extends StatelessWidget {\n  const Poster({super.key, required this.title});\n\n  final String title;\n\n  @override\n  Widget build(BuildContext context) {\n    posterBuilds++;\n    return Text('$title: $posterBuilds build');\n  }\n}\n"
+      }
+    },
+    {
+      "id": "12-06",
+      "title": "ValueNotifier",
+      "goal": "Osservare un singolo valore senza scrivere una classe, e senza cadere nella trappola delle liste.",
+      "bookSections": [
+        "12.3.3"
+      ],
+      "bookPages": "424-426",
+      "steps": [
+        {
+          "title": "Un valore solo, già pronto",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Devi condividere un solo valore. Scrivere un `ChangeNotifier` con campo privato, getter, setter e confronto è sempre lo stesso copia e incolla.\n\n`ValueNotifier<T>` è quella classe già fatta: assegni `value`, e lui avvisa. Il suo builder, `ValueListenableBuilder`, ti consegna direttamente il valore. Ha anche lui il parametro `child`."
+            },
+            {
+              "type": "code",
+              "title": "Una ricerca, un valore osservato",
+              "runtime": "flutter",
+              "code": "import 'package:material_ui/material_ui.dart';\n\nconst peaks = ['Marmolada', 'Antelao', 'Civetta', 'Pelmo', 'Cimone'];\n\nvoid main() => runApp(const MaterialApp(home: PeakSearch()));\n\nclass PeakSearch extends StatefulWidget {\n  const PeakSearch({super.key});\n\n  @override\n  State<PeakSearch> createState() => _PeakSearchState();\n}\n\nclass _PeakSearchState extends State<PeakSearch> {\n  final query = ValueNotifier('');\n\n  @override\n  void dispose() {\n    query.dispose();\n    super.dispose();\n  }\n\n  @override\n  Widget build(BuildContext context) {\n    return Scaffold(\n      body: Column(\n        children: [\n          TextField(\n            decoration: const InputDecoration(labelText: 'Cerca'),\n            onChanged: (text) => query.value = text.toLowerCase(),\n          ),\n          ValueListenableBuilder(\n            valueListenable: query,\n            builder: (context, text, _) => Column(\n              children: [\n                for (final peak in peaks)\n                  if (peak.toLowerCase().contains(text)) Text(peak),\n              ],\n            ),\n          ),\n        ],\n      ),\n    );\n  }\n}\n",
+              "focus": "          TextField(\n            decoration: const InputDecoration(labelText: 'Cerca'),\n            onChanged: (text) => query.value = text.toLowerCase(),\n          ),\n          ValueListenableBuilder(\n            valueListenable: query,\n            builder: (context, text, _) => Column(\n              children: [\n                for (final peak in peaks)\n                  if (peak.toLowerCase().contains(text)) Text(peak),\n              ],\n            ),\n          ),"
+            }
+          ],
+          "question": {
+            "question": "Il tocco accende e spegne il tema scuro, e chi ascolta si aggiorna. Che cosa va nel buco?",
+            "options": [
+              "`dark = ValueNotifier(true)`",
+              "`dark.value = !dark.value`",
+              "`dark.addListener(toggle)`"
+            ],
+            "answer": 1,
+            "explanation": "L'avviso parte dall'assegnazione a `value`. Un `ValueNotifier` nuovo non avrebbe iscritti, e qui non compila: `dark` è `final`.",
+            "code": "final dark = ValueNotifier(false);\n\nvoid toggle() {\n  ___;\n}\n"
+          }
+        },
+        {
+          "title": "Avvisa solo se è diverso",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Il valore nuovo viene confrontato con il vecchio, con `==`. Se sono uguali non succede niente: nessun avviso, nessun rebuild."
+            }
+          ],
+          "question": {
+            "question": "Quante volte stampa \"cambiato\"?",
+            "options": [
+              "Tre",
+              "Una",
+              "Due"
+            ],
+            "answer": 2,
+            "explanation": "Da 1 a 2 avvisa. Da 2 a 2 no, perché il valore è uguale. Da 2 a 3 avvisa di nuovo.",
+            "code": "void run() {\n  final page = ValueNotifier(1);\n  page.addListener(() => debugPrint('cambiato'));\n\n  page.value = 2;\n  page.value = 2;\n  page.value = 3;\n}\n"
+          }
+        },
+        {
+          "title": "La trappola delle liste",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Con una lista è facile sbagliare: `tags.value.add('neve')` la modifica **dall'interno**. Non assegna niente, quindi nessuno viene avvisato.\n\nTratta il valore come **immutabile**, e assegna una copia nuova: `tags.value = [...tags.value, 'neve']`."
+            }
+          ],
+          "question": {
+            "question": "Quante volte stampa \"cambiato\"?",
+            "options": [
+              "Nessuna",
+              "Una",
+              "Due"
+            ],
+            "answer": 0,
+            "explanation": "`add` non passa dal setter. L'assegnazione ci passa, ma la lista è la stessa di prima, quindi è uguale.",
+            "code": "void run() {\n  final numbers = ValueNotifier([1, 2]);\n  numbers.addListener(() => debugPrint('cambiato'));\n\n  numbers.value.add(3);\n  numbers.value = numbers.value;\n}\n"
+          }
+        },
+        {
+          "title": "Due o tre campi? Un record",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Adulti e bambini vanno insieme. Un **record** li tiene in un valore solo, ed è comodo: si confronta per **contenuto**. Per cambiarlo ne assegni uno nuovo."
+            },
+            {
+              "type": "code",
+              "title": "Chi viene a cena?",
+              "runtime": "flutter",
+              "code": "import 'package:material_ui/material_ui.dart';\n\ntypedef Party = ({int adults, int children});\n\nfinal party = ValueNotifier<Party>((adults: 2, children: 0));\n\nvoid main() {\n  runApp(\n    const MaterialApp(\n      home: Scaffold(body: Center(child: PartyPicker())),\n    ),\n  );\n}\n\nclass PartyPicker extends StatelessWidget {\n  const PartyPicker({super.key});\n\n  @override\n  Widget build(BuildContext context) {\n    return ValueListenableBuilder(\n      valueListenable: party,\n      builder: (context, value, _) => Column(\n        mainAxisSize: .min,\n        children: [\n          Text('Adulti ${value.adults}, bambini ${value.children}'),\n          TextButton(\n            onPressed: () => party.value = (\n              adults: value.adults,\n              children: value.children + 1,\n            ),\n            child: const Text('Un bambino in più'),\n          ),\n        ],\n      ),\n    );\n  }\n}\n",
+              "focus": "    return ValueListenableBuilder(\n      valueListenable: party,\n      builder: (context, value, _) => Column(\n        mainAxisSize: .min,\n        children: [\n          Text('Adulti ${value.adults}, bambini ${value.children}'),\n          TextButton(\n            onPressed: () => party.value = (\n              adults: value.adults,\n              children: value.children + 1,\n            ),\n            child: const Text('Un bambino in più'),\n          ),\n        ],\n      ),\n    );"
+            }
+          ],
+          "question": {
+            "question": "Che cosa stampa?",
+            "options": [
+              "`true / true`",
+              "`false / false`",
+              "`true / false`"
+            ],
+            "answer": 2,
+            "explanation": "Due record con gli stessi campi sono uguali. Due liste no, anche con lo stesso contenuto: conta che siano la stessa lista.",
+            "code": "void main() {\n  final before = (adults: 2, children: 1);\n  final after = (adults: 2, children: 1);\n  print(before == after);\n\n  print([2, 1] == [2, 1]);\n}\n"
+          }
+        },
+        {
+          "title": "Fai leggere, non modificare",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Un `ValueNotifier` **è** un `ChangeNotifier`: lo condividi allo stesso modo, con un `InheritedWidget`. Però chi lo riceve può anche assegnare `value`.\n\nSe deve solo leggere e ascoltare, esponilo come `ValueListenable<T>`."
+            }
+          ],
+          "question": {
+            "question": "Che cosa succede?",
+            "options": [
+              "Il tema cambia, e chi ascolta si aggiorna",
+              "Non compila: lì `value` si può solo leggere",
+              "Il tema cambia, ma nessuno viene avvisato"
+            ],
+            "answer": 1,
+            "explanation": "L'oggetto dietro è lo stesso, ma con il tipo `ValueListenable` il setter non si vede. Solo chi ha `_mode` può scrivere.",
+            "code": "final _mode = ValueNotifier(ThemeMode.light);\n\nValueListenable<ThemeMode> get mode => _mode;\n\nvoid goDark() {\n  mode.value = ThemeMode.dark;\n}\n"
+          }
+        },
+        {
+          "title": "ValueNotifier o ChangeNotifier?",
+          "blocks": [
+            {
+              "type": "table",
+              "headers": [
+                "",
+                "`ValueNotifier`",
+                "`ChangeNotifier`"
+              ],
+              "rows": [
+                [
+                  "Quanti dati",
+                  "uno",
+                  "più di uno, legati fra loro"
+                ],
+                [
+                  "Chi avvisa",
+                  "l'assegnazione a `value`",
+                  "tu, con `notifyListeners()`"
+                ],
+                [
+                  "Valore uguale al precedente",
+                  "nessun avviso",
+                  "decidi tu"
+                ],
+                [
+                  "Chi può modificare",
+                  "chiunque abbia il notifier",
+                  "solo i metodi che offri"
+                ],
+                [
+                  "Builder",
+                  "`ValueListenableBuilder`",
+                  "`ListenableBuilder`"
+                ]
+              ]
+            },
+            {
+              "type": "note",
+              "text": "Hai quattro `ValueNotifier` che cambiano sempre insieme? Erano campi dello stesso stato: raccoglili in un `ChangeNotifier`, o in un solo valore immutabile."
+            }
+          ],
+          "question": {
+            "question": "Quando conviene passare a un `ChangeNotifier`?",
+            "options": [
+              "Più dati cambiano insieme, con delle regole",
+              "Gli ascoltatori sono più di uno",
+              "Serve un `InheritedWidget`"
+            ],
+            "answer": 0,
+            "explanation": "Con i tuoi metodi aggiorni più campi e avvisi una volta sola. Più ascoltatori e `InheritedWidget` vanno bene con entrambi."
+          }
+        }
+      ],
+      "takeaways": [
+        "`ValueNotifier` per un valore solo, `ChangeNotifier` per più dati con le loro regole.",
+        "L'avviso parte solo se il valore nuovo è diverso secondo `==`.",
+        "Non modificare liste e mappe sul posto: assegna una copia nuova."
+      ],
+      "updates": [],
+      "exercise": {
+        "prompt": "Il bottone aggiunge etichette, ma a schermo non compare nulla: la lista viene modificata sul posto, e il `ValueNotifier` non se ne accorge.\n\nCorreggi `addTag`. A ogni tocco deve comparire un'etichetta in più.",
+        "runtime": "flutter",
+        "starter": "import 'package:material_ui/material_ui.dart';\n\nconst available = ['lago', 'bosco', 'neve', 'ferrata', 'rifugio'];\n\nfinal tags = ValueNotifier<List<String>>([]);\n\nvoid addTag() {\n  if (tags.value.length == available.length) return;\n  tags.value.add(available[tags.value.length]);\n}\n\nvoid main() => runApp(const MaterialApp(home: TagPage()));\n\nclass TagPage extends StatelessWidget {\n  const TagPage({super.key});\n\n  @override\n  Widget build(BuildContext context) {\n    return Scaffold(\n      body: ValueListenableBuilder(\n        valueListenable: tags,\n        builder: (context, value, _) => Wrap(\n          spacing: 8,\n          children: [for (final tag in value) Chip(label: Text(tag))],\n        ),\n      ),\n      floatingActionButton: const FloatingActionButton(\n        onPressed: addTag,\n        child: Icon(Icons.new_label),\n      ),\n    );\n  }\n}\n",
+        "solution": "import 'package:material_ui/material_ui.dart';\n\nconst available = ['lago', 'bosco', 'neve', 'ferrata', 'rifugio'];\n\nfinal tags = ValueNotifier<List<String>>([]);\n\nvoid addTag() {\n  if (tags.value.length == available.length) return;\n  tags.value = [...tags.value, available[tags.value.length]];\n}\n\nvoid main() => runApp(const MaterialApp(home: TagPage()));\n\nclass TagPage extends StatelessWidget {\n  const TagPage({super.key});\n\n  @override\n  Widget build(BuildContext context) {\n    return Scaffold(\n      body: ValueListenableBuilder(\n        valueListenable: tags,\n        builder: (context, value, _) => Wrap(\n          spacing: 8,\n          children: [for (final tag in value) Chip(label: Text(tag))],\n        ),\n      ),\n      floatingActionButton: const FloatingActionButton(\n        onPressed: addTag,\n        child: Icon(Icons.new_label),\n      ),\n    );\n  }\n}\n"
+      }
+    },
+    {
+      "id": "12-07",
+      "title": "Le alternative",
+      "goal": "Riconoscere le altre soluzioni, nel framework e su pub.dev, e capire quando servono.",
+      "bookSections": [
+        "12.3.4"
+      ],
+      "bookPages": "426",
+      "steps": [
+        {
+          "title": "InheritedNotifier: consegna e ascolta",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "`InheritedNotifier` fonde due pezzi: consegna il notifier **e** lo ascolta. Chi lo legge dal `context` viene ricostruito a ogni avviso, senza `ListenableBuilder`.\n\nScrivi meno codice. In cambio si aggiorna un pezzo più grande: tutto il widget che ha letto il dato."
+            },
+            {
+              "type": "code",
+              "title": "Voti, senza builder",
+              "runtime": "flutter",
+              "code": "import 'package:material_ui/material_ui.dart';\n\nclass Votes extends ChangeNotifier {\n  int _count = 0;\n  int get count => _count;\n\n  void add() {\n    _count++;\n    notifyListeners();\n  }\n}\n\nclass VotesScope extends InheritedNotifier<Votes> {\n  const VotesScope({\n    super.key,\n    required Votes votes,\n    required super.child,\n  }) : super(notifier: votes);\n\n  static Votes of(BuildContext context) => context\n      .dependOnInheritedWidgetOfExactType<VotesScope>()!\n      .notifier!;\n\n  // Legge senza abbonarsi: per chi deve solo votare\n  static Votes read(BuildContext context) => context\n      .getInheritedWidgetOfExactType<VotesScope>()!\n      .notifier!;\n}\n\nvoid main() {\n  runApp(\n    VotesScope(\n      votes: Votes(),\n      child: const MaterialApp(\n        home: Scaffold(\n          body: Center(\n            child: Column(\n              mainAxisSize: .min,\n              children: [VoteCount(), VoteButton()],\n            ),\n          ),\n        ),\n      ),\n    ),\n  );\n}\n\nclass VoteCount extends StatelessWidget {\n  const VoteCount({super.key});\n\n  @override\n  Widget build(BuildContext context) =>\n      Text('Voti: ${VotesScope.of(context).count}');\n}\n\nclass VoteButton extends StatelessWidget {\n  const VoteButton({super.key});\n\n  @override\n  Widget build(BuildContext context) {\n    return FilledButton(\n      onPressed: () => VotesScope.read(context).add(),\n      child: const Text('Vota'),\n    );\n  }\n}\n",
+              "focus": "class VotesScope extends InheritedNotifier<Votes> {\n  const VotesScope({\n    super.key,\n    required Votes votes,\n    required super.child,\n  }) : super(notifier: votes);\n\n  static Votes of(BuildContext context) => context\n      .dependOnInheritedWidgetOfExactType<VotesScope>()!\n      .notifier!;\n\n  // Legge senza abbonarsi: per chi deve solo votare\n  static Votes read(BuildContext context) => context\n      .getInheritedWidgetOfExactType<VotesScope>()!\n      .notifier!;\n}"
+            },
+            {
+              "type": "note",
+              "text": "Premi **Prova** e vota: si aggiorna solo il numero."
+            }
+          ],
+          "question": {
+            "question": "Con `VotesScope`, chi si ricostruisce a ogni voto?",
+            "options": [
+              "Tutto ciò che sta sotto `VotesScope`",
+              "Nessuno: manca un `ListenableBuilder`",
+              "Chi ha chiamato `VotesScope.of` in `build`"
+            ],
+            "answer": 2,
+            "explanation": "Il notifier avvisa lo scope, e lo scope avvisa gli abbonati. `Scaffold` e `Column` non hanno letto niente, e restano fermi."
+          }
+        },
+        {
+          "title": "Chi vota non deve ascoltare",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Il bottone \"Vota\" chiama `add`, e il numero non lo mostra. Se si abbonasse, si ricostruirebbe a ogni voto per niente.\n\nPer lui c'è `read`: usa `getInheritedWidgetOfExactType`, che legge **senza abbonare**."
+            },
+            {
+              "type": "code",
+              "title": "Il bottone legge e basta",
+              "runtime": "flutter",
+              "code": "import 'package:material_ui/material_ui.dart';\n\nclass Votes extends ChangeNotifier {\n  int _count = 0;\n  int get count => _count;\n\n  void add() {\n    _count++;\n    notifyListeners();\n  }\n}\n\nclass VotesScope extends InheritedNotifier<Votes> {\n  const VotesScope({\n    super.key,\n    required Votes votes,\n    required super.child,\n  }) : super(notifier: votes);\n\n  static Votes of(BuildContext context) => context\n      .dependOnInheritedWidgetOfExactType<VotesScope>()!\n      .notifier!;\n\n  // Legge senza abbonarsi: per chi deve solo votare\n  static Votes read(BuildContext context) => context\n      .getInheritedWidgetOfExactType<VotesScope>()!\n      .notifier!;\n}\n\nvoid main() {\n  runApp(\n    VotesScope(\n      votes: Votes(),\n      child: const MaterialApp(\n        home: Scaffold(\n          body: Center(\n            child: Column(\n              mainAxisSize: .min,\n              children: [VoteCount(), VoteButton()],\n            ),\n          ),\n        ),\n      ),\n    ),\n  );\n}\n\nclass VoteCount extends StatelessWidget {\n  const VoteCount({super.key});\n\n  @override\n  Widget build(BuildContext context) =>\n      Text('Voti: ${VotesScope.of(context).count}');\n}\n\nclass VoteButton extends StatelessWidget {\n  const VoteButton({super.key});\n\n  @override\n  Widget build(BuildContext context) {\n    return FilledButton(\n      onPressed: () => VotesScope.read(context).add(),\n      child: const Text('Vota'),\n    );\n  }\n}\n",
+              "focus": "  @override\n  Widget build(BuildContext context) {\n    return FilledButton(\n      onPressed: () => VotesScope.read(context).add(),\n      child: const Text('Vota'),\n    );\n  }"
+            }
+          ],
+          "question": {
+            "question": "Un nuovo widget, `VoteTotal`, deve mostrare sempre il numero giusto. Quale metodo gli serve?",
+            "options": [
+              "`VotesScope.of`: si abbona",
+              "`VotesScope.read`: costa meno",
+              "Uno qualsiasi: leggono lo stesso oggetto"
+            ],
+            "answer": 0,
+            "explanation": "Mostra il dato, quindi deve sapere quando cambia. Con `read` resterebbe fermo al numero letto la prima volta."
+          }
+        },
+        {
+          "title": "InheritedModel: abbonati a un pezzo",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "`MediaQuery` contiene tante cose: dimensioni, tastiera, tema del sistema. Se ti serve solo la larghezza, perché ricostruirti quando si apre la tastiera?\n\n`InheritedModel` ti fa abbonare a **un aspetto solo**. `MediaQuery` è fatto così."
+            }
+          ],
+          "question": {
+            "question": "Ti serve solo la larghezza dello schermo. Che cosa va nel buco?",
+            "options": [
+              "`MediaQuery.of(context).size`",
+              "`MediaQuery.sizeOf(context)`",
+              "`MediaQuery.of(context)`"
+            ],
+            "answer": 1,
+            "explanation": "`sizeOf` ti abbona alle sole dimensioni. Con `of` ti abboni a tutto, e il widget si ricostruisce anche per cambiamenti che non usa.",
+            "code": "Widget columns(BuildContext context) {\n  final size = ___;\n  return Text(size.width > 600 ? 'Due colonne' : 'Una');\n}\n"
+          }
+        },
+        {
+          "title": "I dati arrivano già come stream?",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Un socket o un database ti danno già uno stream. Non travasarlo in un notifier: `StreamBuilder` si iscrive, si disiscrive e ricostruisce a ogni evento.\n\nLo stream però va creato **fuori da** `build`, come campo dello `State`."
+            },
+            {
+              "type": "code",
+              "title": "Un termometro che trasmette",
+              "runtime": "flutter",
+              "code": "import 'dart:async';\n\nimport 'package:material_ui/material_ui.dart';\n\nvoid main() => runApp(const MaterialApp(home: Thermometer()));\n\nclass Thermometer extends StatefulWidget {\n  const Thermometer({super.key});\n\n  @override\n  State<Thermometer> createState() => _ThermometerState();\n}\n\nclass _ThermometerState extends State<Thermometer> {\n  // Un campo, non una variabile di build\n  final Stream<double> readings = Stream.periodic(\n    const Duration(seconds: 1),\n    (n) => 18 + n % 5 / 2,\n  );\n\n  @override\n  Widget build(BuildContext context) {\n    return Scaffold(\n      body: Center(\n        child: StreamBuilder(\n          stream: readings,\n          builder: (context, snapshot) => switch (snapshot) {\n            AsyncSnapshot(hasError: true) => const Text('Guasto'),\n            AsyncSnapshot(:final data?) => Text('$data °C'),\n            _ => const Text('In attesa'),\n          },\n        ),\n      ),\n    );\n  }\n}\n",
+              "focus": "  // Un campo, non una variabile di build\n  final Stream<double> readings = Stream.periodic(\n    const Duration(seconds: 1),\n    (n) => 18 + n % 5 / 2,\n  );\n\n  @override\n  Widget build(BuildContext context) {\n    return Scaffold(\n      body: Center(\n        child: StreamBuilder(\n          stream: readings,\n          builder: (context, snapshot) => switch (snapshot) {\n            AsyncSnapshot(hasError: true) => const Text('Guasto'),\n            AsyncSnapshot(:final data?) => Text('$data °C'),\n            _ => const Text('In attesa'),"
+            }
+          ],
+          "question": {
+            "question": "Che cosa succede a ogni rebuild?",
+            "options": [
+              "Niente: lo stream è equivalente",
+              "Un errore: lo stream è già ascoltato",
+              "Si chiude lo stream e se ne apre un altro"
+            ],
+            "answer": 2,
+            "explanation": "`prices()` dà uno stream diverso ogni volta. `StreamBuilder` lascia il vecchio, si iscrive al nuovo, e `connectionState` torna a `waiting`.",
+            "code": "Stream<double> prices() => Stream.periodic(\n  const Duration(seconds: 1),\n  (tick) => 10 + tick / 2,\n);\n\nclass PriceTag extends StatelessWidget {\n  const PriceTag({super.key});\n\n  @override\n  Widget build(BuildContext context) => StreamBuilder(\n    stream: prices(),\n    builder: (context, snapshot) => Text('${snapshot.data} €'),\n  );\n}\n"
+          }
+        },
+        {
+          "title": "I package: stesse idee, meno codice",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Su pub.dev trovi le idee di questo capitolo, con meno codice ripetitivo. I primi tre sono tra i più usati, il quarto parte da un'idea diversa."
+            },
+            {
+              "type": "table",
+              "headers": [
+                "Package",
+                "L'idea",
+                "Ha senso se"
+              ],
+              "rows": [
+                [
+                  "`provider`",
+                  "un involucro attorno a `InheritedWidget`: crea e chiude gli oggetti per te",
+                  "ti basta ciò che hai visto, con meno codice"
+                ],
+                [
+                  "`flutter_riverpod`",
+                  "oggetti condivisi, detti provider, raggiungibili senza `context`, con caricamento ed errore già gestiti",
+                  "lo stato è soprattutto asincrono"
+                ],
+                [
+                  "`flutter_bloc`",
+                  "classi `Cubit` o `Bloc` che emettono stati, letti da `BlocBuilder`",
+                  "vuoi passaggi di stato espliciti e uniformi nel team"
+                ],
+                [
+                  "`signals`",
+                  "valori reattivi: chi li legge si iscrive da solo",
+                  "hai molti valori derivati l'uno dall'altro"
+                ]
+              ]
+            }
+          ],
+          "question": {
+            "question": "Quasi tutto lo stato della tua app arriva dalla rete, e scrivi ovunque caricamento ed errore a mano. Da quale parti?",
+            "options": [
+              "`flutter_riverpod`",
+              "`signals`",
+              "`provider`"
+            ],
+            "answer": 0,
+            "explanation": "Caricamento ed errore li gestisce già lui. `provider` toglie codice attorno a `InheritedWidget`, `signals` aiuta con i valori derivati: problemi diversi dal tuo."
+          }
+        },
+        {
+          "title": "Serve davvero un package?",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Con gli strumenti integrati si fanno app complete. Aggiungi un package quando il codice ripetuto **pesa**, non per abitudine. Non esiste una scelta giusta in assoluto.\n\nScelto uno, usalo ovunque: due sistemi nella stessa app costano più di uno imperfetto."
+            }
+          ],
+          "question": {
+            "question": "L'app usa già `provider` dappertutto. Per una pagina nuova un collega propone `flutter_bloc`. Che cosa rispondi?",
+            "options": [
+              "Sì: ogni pagina usa lo strumento migliore",
+              "No: restiamo su `provider` anche qui",
+              "Sì, ma solo se la pagina è piccola"
+            ],
+            "answer": 1,
+            "explanation": "Chi legge il codice dovrebbe conoscere due sistemi. Si cambia per tutta l'app, o non si cambia."
+          }
+        }
+      ],
+      "takeaways": [
+        "`InheritedNotifier` toglie il builder, `InheritedModel` abbona a un aspetto solo.",
+        "I dati arrivano come stream? `StreamBuilder`, con lo stream creato fuori da `build`.",
+        "I package tolgono codice ripetitivo: le idee sotto sono quelle di questo capitolo."
+      ],
+      "updates": [
+        {
+          "kind": "changed",
+          "since": "Agosto 2025",
+          "text": "Il libro rimanda a una pagina con un elenco di package. La pagina esiste ancora, ma non ne consiglia più nessuno in particolare: descrive `setState`, `ValueNotifier`, `InheritedNotifier`, `InheritedWidget` e `InheritedModel`, e per il resto rimanda al topic `state-management` di pub.dev.",
+          "url": "https://docs.flutter.dev/data-and-backend/state-mgmt/options"
+        }
+      ],
+      "exercise": {
+        "prompt": "`LikesScope` è un `InheritedWidget`. Il numero non si aggiorna, perché nessuno ascolta `Likes`.\n\nTrasformalo in un `InheritedNotifier<Likes>`. Non aggiungere builder, e non toccare `LikesLabel`. A ogni tocco il numero deve salire.",
+        "runtime": "flutter",
+        "starter": "import 'package:material_ui/material_ui.dart';\n\nclass Likes extends ChangeNotifier {\n  int count = 0;\n\n  void add() {\n    count++;\n    notifyListeners();\n  }\n}\n\nclass LikesScope extends InheritedWidget {\n  const LikesScope({\n    super.key,\n    required this.likes,\n    required super.child,\n  });\n\n  final Likes likes;\n\n  static Likes of(BuildContext context) => context\n      .dependOnInheritedWidgetOfExactType<LikesScope>()!\n      .likes;\n\n  @override\n  bool updateShouldNotify(LikesScope oldWidget) =>\n      likes != oldWidget.likes;\n}\n\nfinal likes = Likes();\n\nvoid main() {\n  runApp(\n    LikesScope(\n      likes: likes,\n      child: MaterialApp(\n        home: Scaffold(\n          body: const Center(child: LikesLabel()),\n          floatingActionButton: FloatingActionButton(\n            onPressed: likes.add,\n            child: const Icon(Icons.thumb_up),\n          ),\n        ),\n      ),\n    ),\n  );\n}\n\nclass LikesLabel extends StatelessWidget {\n  const LikesLabel({super.key});\n\n  @override\n  Widget build(BuildContext context) =>\n      Text('Mi piace: ${LikesScope.of(context).count}');\n}\n",
+        "solution": "import 'package:material_ui/material_ui.dart';\n\nclass Likes extends ChangeNotifier {\n  int count = 0;\n\n  void add() {\n    count++;\n    notifyListeners();\n  }\n}\n\nclass LikesScope extends InheritedNotifier<Likes> {\n  const LikesScope({\n    super.key,\n    required Likes likes,\n    required super.child,\n  }) : super(notifier: likes);\n\n  static Likes of(BuildContext context) => context\n      .dependOnInheritedWidgetOfExactType<LikesScope>()!\n      .notifier!;\n}\n\nfinal likes = Likes();\n\nvoid main() {\n  runApp(\n    LikesScope(\n      likes: likes,\n      child: MaterialApp(\n        home: Scaffold(\n          body: const Center(child: LikesLabel()),\n          floatingActionButton: FloatingActionButton(\n            onPressed: likes.add,\n            child: const Icon(Icons.thumb_up),\n          ),\n        ),\n      ),\n    ),\n  );\n}\n\nclass LikesLabel extends StatelessWidget {\n  const LikesLabel({super.key});\n\n  @override\n  Widget build(BuildContext context) =>\n      Text('Mi piace: ${LikesScope.of(context).count}');\n}\n"
+      }
+    },
+    {
+      "id": "12-08",
+      "title": "Approfondimento: ritrovare l'app com'era",
+      "goal": "Far ritrovare all'utente l'app com'era quando il sistema l'ha chiusa.",
+      "bookSections": [
+        "12.D1",
+        "12.D1.1"
+      ],
+      "bookPages": "426-431",
+      "steps": [
+        {
+          "title": "Torni, e il modulo è vuoto",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Compili un modulo, arriva una telefonata. Il telefono ha bisogno di memoria e **chiude la tua app**, ma la lascia tra le recenti. Credi di tornarci: in realtà riparte da zero.\n\nIl rimedio è la **state restoration**. L'app consegna pochi dati ad Android o iOS, e al riavvio li riceve indietro."
+            }
+          ],
+          "question": {
+            "question": "Flutter consegna i dati a ogni modifica, a fine frame. Perché non aspetta la chiusura?",
+            "options": [
+              "Per risparmiare memoria",
+              "Perché alla chiusura non c'è più tempo",
+              "Perché il sistema accetta solo dati piccoli"
+            ],
+            "answer": 1,
+            "explanation": "Quando il sistema chiude il processo non puoi più fare niente. I dati devono essere già al sicuro."
+          }
+        },
+        {
+          "title": "Di base è spenta: accendila",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Servono due nomi:\n\n- `restorationScopeId` su `MaterialApp` o `CupertinoApp`: crea il contenitore dei dati\n- `restorationId` sui widget che sanno già salvarsi\n\nLo sanno fare `TextField` (il testo), `ListView` (lo scorrimento) e `Scaffold` (il drawer aperto)."
+            }
+          ],
+          "question": {
+            "question": "Il campo sa salvarsi, ma manca il contenitore. Che cosa va nel buco?",
+            "options": [
+              "`restorationId`",
+              "`key`",
+              "`restorationScopeId`"
+            ],
+            "answer": 2,
+            "explanation": "Lo scope sta sull'app e crea il contenitore. `restorationId` sta sui singoli widget, che ci scrivono dentro.",
+            "code": "const app = MaterialApp(\n  ___: 'app',\n  home: Scaffold(\n    body: TextField(restorationId: 'notes'),\n  ),\n);\n"
+          }
+        },
+        {
+          "title": "I tuoi campi diventano Restorable",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Un `int` nello `State` non si salva da solo. Servono tre mosse:\n\n- aggiungi `RestorationMixin` allo `State`\n- cambia i tipi: `RestorableInt` al posto di `int`\n- registra ogni valore in `restoreState`, con un id\n\nCome ogni notifier, poi li chiudi in `dispose`."
+            },
+            {
+              "type": "code",
+              "title": "Un ordine che resta compilato",
+              "runtime": "flutter",
+              "code": "import 'package:material_ui/material_ui.dart';\n\nvoid main() {\n  runApp(\n    const MaterialApp(\n      restorationScopeId: 'app',\n      home: Scaffold(body: OrderForm()),\n    ),\n  );\n}\n\nclass OrderForm extends StatefulWidget {\n  const OrderForm({super.key});\n\n  @override\n  State<OrderForm> createState() => _OrderFormState();\n}\n\nclass _OrderFormState extends State<OrderForm>\n    with RestorationMixin {\n  final boxes = RestorableInt(1);\n  final express = RestorableBool(false);\n\n  @override\n  String get restorationId => 'order_form';\n\n  @override\n  void restoreState(\n    RestorationBucket? oldBucket,\n    bool initialRestore,\n  ) {\n    registerForRestoration(boxes, 'boxes');\n    registerForRestoration(express, 'express');\n  }\n\n  @override\n  void dispose() {\n    boxes.dispose();\n    express.dispose();\n    super.dispose();\n  }\n\n  @override\n  Widget build(BuildContext context) {\n    return Column(\n      children: [\n        const TextField(\n          restorationId: 'notes', // si salva da solo\n          decoration: InputDecoration(labelText: 'Note'),\n        ),\n        SwitchListTile(\n          title: const Text('Consegna espressa'),\n          value: express.value,\n          onChanged: (on) => setState(() => express.value = on),\n        ),\n        TextButton(\n          onPressed: () => setState(() => boxes.value++),\n          child: Text('Scatole: ${boxes.value}'),\n        ),\n      ],\n    );\n  }\n}\n",
+              "focus": "class _OrderFormState extends State<OrderForm>\n    with RestorationMixin {\n  final boxes = RestorableInt(1);\n  final express = RestorableBool(false);\n\n  @override\n  String get restorationId => 'order_form';\n\n  @override\n  void restoreState(\n    RestorationBucket? oldBucket,\n    bool initialRestore,\n  ) {\n    registerForRestoration(boxes, 'boxes');\n    registerForRestoration(express, 'express');\n  }"
+            },
+            {
+              "type": "details",
+              "title": "Quali tipi ci sono?",
+              "text": "Nel framework: `RestorableInt`, `RestorableDouble`, `RestorableNum`, `RestorableBool`, `RestorableString`, `RestorableDateTime`, `RestorableEnum` e `RestorableTextEditingController`. Molti hanno anche una versione nullable, con una `N` finale. `RestorableTimeOfDay` sta in `material_ui`.\n\nSono tutti dei `ChangeNotifier`, quindi puoi anche ascoltarli."
+            }
+          ],
+          "question": {
+            "question": "Hai aggiunto il mixin e registrato i valori, ma non si ripristina nulla. E nessun errore. Che cosa controlli per primo?",
+            "options": [
+              "`restorationScopeId` su `MaterialApp`",
+              "Che i valori siano `late`",
+              "Un `setState` in `restoreState`"
+            ],
+            "answer": 0,
+            "explanation": "Senza lo scope non c'è un contenitore dove scrivere. Il mixin resta inattivo in silenzio: i valori funzionano, ma nessuno li salva."
+          }
+        },
+        {
+          "title": "Il valore arriva in restoreState",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Flutter chiama `restoreState` subito dopo `initState`, e di nuovo se arrivano dati nuovi.\n\nAlla registrazione decide da dove parte il valore: dai dati salvati, se sotto quell'id c'è qualcosa, altrimenti dal default. **Prima** `value` non si può leggere."
+            }
+          ],
+          "question": {
+            "question": "In debug compare un errore. Perché?",
+            "options": [
+              "`RestorableInt` è asincrono",
+              "`boxes` non è ancora registrato",
+              "Dopo un ripristino `initState` non parte"
+            ],
+            "answer": 1,
+            "explanation": "La registrazione avviene in `restoreState`, che arriva subito dopo. Ciò che dipende da quel valore mettilo lì.",
+            "code": "mixin BoxesStart on State<StatefulWidget> {\n  final boxes = RestorableInt(1);\n\n  @override\n  void initState() {\n    super.initState();\n    debugPrint('Scatole: ${boxes.value}');\n  }\n}\n"
+          }
+        },
+        {
+          "title": "Id unici, e sempre gli stessi",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Un id deve essere unico **dentro il suo contenitore**, e non cambiare tra una versione e l'altra dell'app.\n\nSono tanti? Raccoglili come costanti in un file solo: un doppione salta all'occhio."
+            }
+          ],
+          "question": {
+            "question": "Nella versione 2 rinomini l'id `boxes` in `box_count`. L'utente aveva 5 scatole salvate con la versione 1. Che cosa vede?",
+            "options": [
+              "5: conta il tipo, non il nome",
+              "Un errore: id sconosciuto",
+              "1, il valore di default"
+            ],
+            "answer": 2,
+            "explanation": "Sotto `box_count` non c'è niente, quindi si parte dal default. Il 5 è rimasto sotto il nome vecchio."
+          }
+        },
+        {
+          "title": "Anche le pagine vanno ripristinate",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "`Navigator.push` non salva la pagina aperta. Usa `restorablePush` o `restorablePushNamed`.\n\nSenza, l'utente si ritrova sulla home, e ciò che aveva scritto nelle altre pagine è perso."
+            },
+            {
+              "type": "details",
+              "title": "E con go_router?",
+              "text": "Dai un `restorationScopeId` anche al router, e un `restorationId` alle pagine create con `pageBuilder`."
+            }
+          ],
+          "question": {
+            "question": "L'utente è sulla terza pagina, aperta con `Navigator.push`. Il sistema chiude l'app, lui la riapre. Dove si trova?",
+            "options": [
+              "Sulla home",
+              "Sulla terza pagina, con i campi compilati",
+              "Sulla terza pagina, con i campi vuoti"
+            ],
+            "answer": 0,
+            "explanation": "`push` riceve un oggetto che non si può salvare. `restorablePush` riceve una funzione statica, che il `Navigator` può richiamare per ricreare la pagina."
+          }
+        }
+      ],
+      "takeaways": [
+        "Il sistema può chiudere un'app in background: la state restoration la fa ripartire da dov'era.",
+        "`restorationScopeId` sull'app, `restorationId` su ogni widget che si salva da solo.",
+        "Nei tuoi `State`: `RestorationMixin`, valori `Restorable…` e `registerForRestoration` in `restoreState`.",
+        "Le pagine si aprono con `restorablePush`."
+      ],
+      "updates": [],
+      "exercise": {
+        "prompt": "Nel browser nessuno chiude l'app per te, quindi qui c'è un finto telefono: il bottone in basso la termina, e poi la riapre.\n\nSfoglia fino a pagina 4, chiudi, riapri: sei di nuovo a pagina 1. Rendi ripristinabile `_ReaderState`, senza toccare il resto. Alla riapertura devi leggere ancora \"Pagina 4\".",
+        "runtime": "flutter",
+        "starter": "import 'dart:typed_data';\n\nimport 'package:flutter/services.dart';\nimport 'package:material_ui/material_ui.dart';\n\nvoid main() => runApp(const MaterialApp(home: Phone()));\n\nclass Reader extends StatefulWidget {\n  const Reader({super.key});\n\n  @override\n  State<Reader> createState() => _ReaderState();\n}\n\nclass _ReaderState extends State<Reader> {\n  int page = 1;\n\n  @override\n  Widget build(BuildContext context) {\n    return TextButton(\n      onPressed: () => setState(() => page++),\n      child: Text('Pagina $page'),\n    );\n  }\n}\n\n/// Fa la parte del telefono: conserva i dati mentre l'app è chiusa.\nclass FakeOs extends RestorationManager {\n  Uint8List? saved;\n  bool appRunning = false;\n\n  @override\n  void initChannels() {} // nessun contatto con la piattaforma vera\n\n  @override\n  Future<void> sendToEngine(Uint8List encodedData) async {\n    if (appRunning) saved = encodedData;\n  }\n\n  void launch() {\n    appRunning = true;\n    handleRestorationUpdateFromEngine(enabled: true, data: saved);\n  }\n}\n\nclass Phone extends StatefulWidget {\n  const Phone({super.key});\n\n  @override\n  State<Phone> createState() => _PhoneState();\n}\n\nclass _PhoneState extends State<Phone> {\n  final os = FakeOs()..launch();\n\n  @override\n  void dispose() {\n    os.dispose();\n    super.dispose();\n  }\n\n  void toggle() {\n    setState(() {\n      os.appRunning ? os.appRunning = false : os.launch();\n    });\n  }\n\n  @override\n  Widget build(BuildContext context) {\n    return Scaffold(\n      body: Center(\n        child: FutureBuilder(\n          future: os.rootBucket,\n          builder: (context, root) => os.appRunning\n              ? UnmanagedRestorationScope(\n                  bucket: root.data,\n                  child: const Reader(),\n                )\n              : const Text('App chiusa dal sistema'),\n        ),\n      ),\n      floatingActionButton: FloatingActionButton(\n        onPressed: toggle,\n        child: const Icon(Icons.power_settings_new),\n      ),\n    );\n  }\n}\n",
+        "solution": "import 'dart:typed_data';\n\nimport 'package:flutter/services.dart';\nimport 'package:material_ui/material_ui.dart';\n\nvoid main() => runApp(const MaterialApp(home: Phone()));\n\nclass Reader extends StatefulWidget {\n  const Reader({super.key});\n\n  @override\n  State<Reader> createState() => _ReaderState();\n}\n\nclass _ReaderState extends State<Reader> with RestorationMixin {\n  final page = RestorableInt(1);\n\n  @override\n  String get restorationId => 'reader';\n\n  @override\n  void restoreState(\n    RestorationBucket? oldBucket,\n    bool initialRestore,\n  ) {\n    registerForRestoration(page, 'page');\n  }\n\n  @override\n  void dispose() {\n    page.dispose();\n    super.dispose();\n  }\n\n  @override\n  Widget build(BuildContext context) {\n    return TextButton(\n      onPressed: () => setState(() => page.value++),\n      child: Text('Pagina ${page.value}'),\n    );\n  }\n}\n\n/// Fa la parte del telefono: conserva i dati mentre l'app è chiusa.\nclass FakeOs extends RestorationManager {\n  Uint8List? saved;\n  bool appRunning = false;\n\n  @override\n  void initChannels() {} // nessun contatto con la piattaforma vera\n\n  @override\n  Future<void> sendToEngine(Uint8List encodedData) async {\n    if (appRunning) saved = encodedData;\n  }\n\n  void launch() {\n    appRunning = true;\n    handleRestorationUpdateFromEngine(enabled: true, data: saved);\n  }\n}\n\nclass Phone extends StatefulWidget {\n  const Phone({super.key});\n\n  @override\n  State<Phone> createState() => _PhoneState();\n}\n\nclass _PhoneState extends State<Phone> {\n  final os = FakeOs()..launch();\n\n  @override\n  void dispose() {\n    os.dispose();\n    super.dispose();\n  }\n\n  void toggle() {\n    setState(() {\n      os.appRunning ? os.appRunning = false : os.launch();\n    });\n  }\n\n  @override\n  Widget build(BuildContext context) {\n    return Scaffold(\n      body: Center(\n        child: FutureBuilder(\n          future: os.rootBucket,\n          builder: (context, root) => os.appRunning\n              ? UnmanagedRestorationScope(\n                  bucket: root.data,\n                  child: const Reader(),\n                )\n              : const Text('App chiusa dal sistema'),\n        ),\n      ),\n      floatingActionButton: FloatingActionButton(\n        onPressed: toggle,\n        child: const Icon(Icons.power_settings_new),\n      ),\n    );\n  }\n}\n"
+      }
+    },
+    {
+      "id": "12-09",
+      "title": "State restoration: tipi tuoi, limiti, prove",
+      "goal": "Salvare un tipo tuo, decidere che cosa non salvare e provare il ripristino.",
+      "bookSections": [
+        "12.D1.1",
+        "12.D1.2"
+      ],
+      "bookPages": "429-432",
+      "steps": [
+        {
+          "title": "Un tipo tuo va tradotto",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Il sistema accetta solo tipi semplici: numeri, stringhe, booleani, `null`, liste, mappe e dati binari. Un `Set` di filtri non è tra questi.\n\nScrivi una sottoclasse di `RestorableValue<T>`, con quattro metodi: il valore iniziale, che cosa fare quando cambia, la traduzione in uscita e quella in entrata."
+            },
+            {
+              "type": "code",
+              "title": "Un insieme di filtri ripristinabile",
+              "runtime": "flutter",
+              "code": "import 'package:material_ui/material_ui.dart';\n\nclass RestorableFilters extends RestorableValue<Set<String>> {\n  @override\n  Set<String> createDefaultValue() => const {};\n\n  // Un avviso, e il mixin salva il nuovo valore\n  @override\n  void didUpdateValue(Set<String>? oldValue) => notifyListeners();\n\n  // Una lista nuova: chi la riceve non deve vederla cambiare\n  @override\n  Object toPrimitives() => value.toList();\n\n  @override\n  Set<String> fromPrimitives(Object? data) =>\n      (data! as List<Object?>).cast<String>().toSet();\n}\n\nvoid main() {\n  runApp(\n    const MaterialApp(\n      restorationScopeId: 'app',\n      home: Scaffold(body: FilterBar()),\n    ),\n  );\n}\n\nclass FilterBar extends StatefulWidget {\n  const FilterBar({super.key});\n\n  @override\n  State<FilterBar> createState() => _FilterBarState();\n}\n\nclass _FilterBarState extends State<FilterBar>\n    with RestorationMixin {\n  final filters = RestorableFilters();\n\n  @override\n  String get restorationId => 'filter_bar';\n\n  @override\n  void restoreState(\n    RestorationBucket? oldBucket,\n    bool initialRestore,\n  ) {\n    registerForRestoration(filters, 'filters');\n  }\n\n  @override\n  void dispose() {\n    filters.dispose();\n    super.dispose();\n  }\n\n  void toggle(String name, bool on) {\n    setState(() {\n      filters.value = on\n          ? {...filters.value, name}\n          : filters.value.difference({name});\n    });\n  }\n\n  @override\n  Widget build(BuildContext context) {\n    return Wrap(\n      spacing: 8,\n      children: [\n        for (final name in const ['Facile', 'Lago', 'Rifugio'])\n          FilterChip(\n            label: Text(name),\n            selected: filters.value.contains(name),\n            onSelected: (on) => toggle(name, on),\n          ),\n      ],\n    );\n  }\n}\n",
+              "focus": "class RestorableFilters extends RestorableValue<Set<String>> {\n  @override\n  Set<String> createDefaultValue() => const {};\n\n  // Un avviso, e il mixin salva il nuovo valore\n  @override\n  void didUpdateValue(Set<String>? oldValue) => notifyListeners();\n\n  // Una lista nuova: chi la riceve non deve vederla cambiare\n  @override\n  Object toPrimitives() => value.toList();\n\n  @override\n  Set<String> fromPrimitives(Object? data) =>\n      (data! as List<Object?>).cast<String>().toSet();\n}"
+            },
+            {
+              "type": "details",
+              "title": "Chi decide quali tipi vanno bene?",
+              "text": "Lo `StandardMessageCodec`: è lui che impacchetta i dati per il viaggio fino al sistema operativo."
+            }
+          ],
+          "question": {
+            "question": "Che cosa va nel buco?",
+            "options": [
+              "`value`",
+              "`value.toList()`",
+              "`value.iterator`"
+            ],
+            "answer": 1,
+            "explanation": "Una lista è tra i tipi accettati, un `Set` no. Al ritorno `fromPrimitives` fa la strada inversa, con `toSet()`.",
+            "code": "abstract class RestorableTags extends RestorableValue<Set<String>> {\n  @override\n  Object toPrimitives() => ___;\n\n  @override\n  Set<String> fromPrimitives(Object? data) =>\n      (data! as List<Object?>).cast<String>().toSet();\n}\n"
+          }
+        },
+        {
+          "title": "Assegna, non modificare",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Il salvataggio parte dal **setter** di `value`: chiama `didUpdateValue`, che avvisa con `notifyListeners`, e il mixin salva.\n\nÈ la stessa trappola di `ValueNotifier`: se modifichi l'insieme sul posto, nessuno se ne accorge."
+            },
+            {
+              "type": "code",
+              "title": "Un filtro in più, un insieme nuovo",
+              "runtime": "flutter",
+              "code": "import 'package:material_ui/material_ui.dart';\n\nclass RestorableFilters extends RestorableValue<Set<String>> {\n  @override\n  Set<String> createDefaultValue() => const {};\n\n  // Un avviso, e il mixin salva il nuovo valore\n  @override\n  void didUpdateValue(Set<String>? oldValue) => notifyListeners();\n\n  // Una lista nuova: chi la riceve non deve vederla cambiare\n  @override\n  Object toPrimitives() => value.toList();\n\n  @override\n  Set<String> fromPrimitives(Object? data) =>\n      (data! as List<Object?>).cast<String>().toSet();\n}\n\nvoid main() {\n  runApp(\n    const MaterialApp(\n      restorationScopeId: 'app',\n      home: Scaffold(body: FilterBar()),\n    ),\n  );\n}\n\nclass FilterBar extends StatefulWidget {\n  const FilterBar({super.key});\n\n  @override\n  State<FilterBar> createState() => _FilterBarState();\n}\n\nclass _FilterBarState extends State<FilterBar>\n    with RestorationMixin {\n  final filters = RestorableFilters();\n\n  @override\n  String get restorationId => 'filter_bar';\n\n  @override\n  void restoreState(\n    RestorationBucket? oldBucket,\n    bool initialRestore,\n  ) {\n    registerForRestoration(filters, 'filters');\n  }\n\n  @override\n  void dispose() {\n    filters.dispose();\n    super.dispose();\n  }\n\n  void toggle(String name, bool on) {\n    setState(() {\n      filters.value = on\n          ? {...filters.value, name}\n          : filters.value.difference({name});\n    });\n  }\n\n  @override\n  Widget build(BuildContext context) {\n    return Wrap(\n      spacing: 8,\n      children: [\n        for (final name in const ['Facile', 'Lago', 'Rifugio'])\n          FilterChip(\n            label: Text(name),\n            selected: filters.value.contains(name),\n            onSelected: (on) => toggle(name, on),\n          ),\n      ],\n    );\n  }\n}\n",
+              "focus": "  void toggle(String name, bool on) {\n    setState(() {\n      filters.value = on\n          ? {...filters.value, name}\n          : filters.value.difference({name});\n    });\n  }"
+            }
+          ],
+          "question": {
+            "question": "Il `Set` è modificabile. Tocchi \"Lago\", poi il sistema chiude l'app. Alla riapertura che cosa trovi?",
+            "options": [
+              "\"Lago\" è attivo",
+              "L'app va in crash all'avvio",
+              "\"Lago\" non è attivo"
+            ],
+            "answer": 2,
+            "explanation": "`add` non passa dal setter, quindi non viene salvato nulla. Scrivi `filters.value = {...filters.value, name}`.",
+            "code": "void toggle(RestorableValue<Set<String>> filters, String name) {\n  filters.value.add(name);\n}\n"
+          }
+        },
+        {
+          "title": "Un promemoria, non un archivio",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Metti il meno possibile. Android accetta circa **1 MB** in tutto: oltre, l'app va in crash."
+            },
+            {
+              "type": "table",
+              "headers": [
+                "Dato",
+                "Dove"
+              ],
+              "rows": [
+                [
+                  "testo non inviato, scheda attiva, posizione di uno scroll",
+                  "state restoration"
+                ],
+                [
+                  "id del prodotto aperto",
+                  "state restoration"
+                ],
+                [
+                  "il prodotto intero, i risultati di una ricerca",
+                  "li richiedi di nuovo, a partire dall'id"
+                ],
+                [
+                  "preferenze, bozze, carrello",
+                  "disco o server"
+                ],
+                [
+                  "password e token",
+                  "archiviazione sicura, mai qui"
+                ]
+              ]
+            },
+            {
+              "type": "details",
+              "title": "Com'è fatto il contenitore?",
+              "text": "È un albero di `RestorationBucket`. Ogni scope, e ogni `State` con il mixin, prende un contenitore figlio e ci scrive coppie id e valore. Ecco perché basta che un id sia unico nel suo contenitore."
+            }
+          ],
+          "question": {
+            "question": "Una pagina mostra un articolo scaricato dal server. Che cosa salvi?",
+            "options": [
+              "L'id dell'articolo",
+              "L'articolo in JSON",
+              "L'articolo e le immagini, se stanno in 1 MB"
+            ],
+            "answer": 0,
+            "explanation": "Lo spazio è poco e lo divide tutta l'app. Con l'id richiedi il resto, che nel frattempo potrebbe essere cambiato."
+          }
+        },
+        {
+          "title": "Se chiude l'utente, si perde",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "La restoration copre la chiusura decisa dal **sistema**. Se è l'utente a chiudere l'app dalle recenti, si aspetta di ripartire da zero, e i dati vengono scartati.\n\nCiò che deve restare va su disco o su un server."
+            }
+          ],
+          "question": {
+            "question": "Il carrello deve esserci ancora domani, anche se l'utente chiude l'app dalle recenti. Basta la state restoration?",
+            "options": [
+              "Sì, finché l'app è installata",
+              "No: salvalo su disco o sul server",
+              "Sì, con un `RestorableValue` tuo"
+            ],
+            "answer": 1,
+            "explanation": "Quei dati sono temporanei, qualunque tipo usi. Il carrello è un dato dell'utente, non un dettaglio della schermata."
+          }
+        },
+        {
+          "title": "Provala con un widget test",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "È il modo più rapido. `restartAndRestore` smonta l'albero, butta lo stato in memoria e ricostruisce dai dati salvati."
+            },
+            {
+              "type": "code",
+              "title": "Chiudere e riaprire l'app in un test",
+              "runtime": "none",
+              "code": "import 'package:flutter_test/flutter_test.dart';\nimport 'package:material_ui/material_ui.dart';\n\nvoid main() {\n  testWidgets('la scelta sopravvive alla chiusura', (tester) async {\n    await tester.pumpWidget(\n      const MaterialApp(\n        restorationScopeId: 'app',\n        home: SizePicker(),\n      ),\n    );\n    await tester.tap(find.text('Taglia 40'));\n    await tester.pump();\n    expect(find.text('Taglia 41'), findsOneWidget);\n\n    await tester.restartAndRestore();\n    expect(find.text('Taglia 41'), findsOneWidget);\n  });\n}\n\nclass SizePicker extends StatefulWidget {\n  const SizePicker({super.key});\n\n  @override\n  State<SizePicker> createState() => _SizePickerState();\n}\n\nclass _SizePickerState extends State<SizePicker>\n    with RestorationMixin {\n  final size = RestorableInt(40);\n\n  @override\n  String get restorationId => 'size_picker';\n\n  @override\n  void restoreState(\n    RestorationBucket? oldBucket,\n    bool initialRestore,\n  ) {\n    registerForRestoration(size, 'size');\n  }\n\n  @override\n  void dispose() {\n    size.dispose();\n    super.dispose();\n  }\n\n  @override\n  Widget build(BuildContext context) {\n    return TextButton(\n      onPressed: () => setState(() => size.value++),\n      child: Text('Taglia ${size.value}'),\n    );\n  }\n}\n",
+              "focus": "  testWidgets('la scelta sopravvive alla chiusura', (tester) async {\n    await tester.pumpWidget(\n      const MaterialApp(\n        restorationScopeId: 'app',\n        home: SizePicker(),\n      ),\n    );\n    await tester.tap(find.text('Taglia 40'));\n    await tester.pump();\n    expect(find.text('Taglia 41'), findsOneWidget);\n\n    await tester.restartAndRestore();\n    expect(find.text('Taglia 41'), findsOneWidget);\n  });"
+            }
+          ],
+          "question": {
+            "question": "Il test deve simulare la chiusura e la riapertura. Che cosa va nel buco?",
+            "options": [
+              "`pumpAndSettle()`",
+              "`pumpWidget(const SizedBox())`",
+              "`restartAndRestore()`"
+            ],
+            "answer": 2,
+            "explanation": "`pumpAndSettle` aspetta solo la fine delle animazioni. `pumpWidget` smonta l'app, ma non la fa ripartire dai dati salvati.",
+            "code": "import 'package:flutter_test/flutter_test.dart';\n\nFuture<void> check(WidgetTester tester) async {\n  await tester.tap(find.text('Taglia 40'));\n  await tester.pump();\n\n  await tester.___;\n  expect(find.text('Taglia 41'), findsOneWidget);\n}\n"
+          }
+        },
+        {
+          "title": "Poi provala su un telefono",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Prima fai una **compilazione completa**. Le modifiche arrivate con hot reload e hot restart non restano sul telefono: al riavvio ripartirebbe il codice vecchio.\n\nSu iOS c'è un passo che si dimentica: il **Restoration ID** nello storyboard. Senza, il codice Dart è giusto e non si ripristina niente."
+            },
+            {
+              "type": "details",
+              "title": "La prova su Android",
+              "text": "- Nelle opzioni sviluppatore attiva \"Non conservare attività\".\n- Cambia lo stato, metti l'app in background e torna.\n- Alla fine disattiva l'opzione."
+            },
+            {
+              "type": "details",
+              "title": "La prova su iOS",
+              "text": "- In Xcode apri `Main.storyboard`, seleziona il Flutter View Controller e assegnagli un **Restoration ID**.\n- Lancia da Xcode, in profile o release.\n- Cambia lo stato e vai alla home.\n- Ferma l'app da Xcode, e riaprila dal telefono."
+            },
+            {
+              "type": "details",
+              "title": "E su web e desktop?",
+              "text": "Nella versione 3.50 di Flutter solo gli engine di Android e iOS conservano questi dati. Altrove il codice funziona, semplicemente senza ripristino."
+            }
+          ],
+          "question": {
+            "question": "Su Android la restoration funziona. Su iPhone, con lo stesso codice, no. Che cosa controlli per primo?",
+            "options": [
+              "Il Restoration ID nello storyboard",
+              "Il limite di 1 MB",
+              "Che i valori siano nullable"
+            ],
+            "answer": 0,
+            "explanation": "Il codice Dart è lo stesso, quindi manca qualcosa nel progetto iOS. È il passo che si dimentica più spesso."
+          }
+        }
+      ],
+      "takeaways": [
+        "Un tipo tuo si ripristina con una sottoclasse di `RestorableValue`, che lo traduce in tipi semplici.",
+        "Salva id e piccoli pezzi di interfaccia: su Android il limite è circa 1 MB.",
+        "Prova con `restartAndRestore`, poi su un telefono dopo una compilazione completa.",
+        "Su iOS serve anche un Restoration ID nello storyboard."
+      ],
+      "updates": []
+    }
+  ]
+}

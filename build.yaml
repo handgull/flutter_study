@@ -1,0 +1,13 @@
+targets:
+  $default:
+    sources:
+      - lib/**
+      - test/**
+      - $package$
+    builders:
+      json_serializable:
+        options:
+          include_if_null: false
+          explicit_to_json: true
+          # The lessons are written by hand: a typo must fail their test.
+          disallow_unrecognized_keys: true

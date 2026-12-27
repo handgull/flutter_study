@@ -1,0 +1,1919 @@
+{
+  "number": 15,
+  "title": "Internazionalizzazione e accessibilità",
+  "part": "flutter",
+  "summary": "Un'app per chi parla un'altra lingua e per chi non usa gli occhi o le mani come te: testi tradotti, numeri e date nel formato giusto, contrasto, dimensioni e screen reader.",
+  "lessons": [
+    {
+      "id": "15-01",
+      "title": "Quale lingua parla la tua app",
+      "goal": "Preparare un'app a più lingue e prevedere quale verrà scelta.",
+      "bookSections": [
+        "15.1"
+      ],
+      "bookPages": "529-531",
+      "steps": [
+        {
+          "title": "Tradurre i testi non basta",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Porti la tua app negli Stati Uniti. I testi sono tradotti, ma il prezzo `1.234` ora vale poco più di uno.\n\nDa un paese all'altro cambiano anche:\n\n- il separatore dei decimali e la valuta\n- l'ordine di giorno e mese\n- l'orologio, a 12 o 24 ore\n- il verso di lettura\n- a volte le immagini, e perfino le funzioni disponibili"
+            }
+          ],
+          "question": {
+            "question": "Un'app americana mostra `03/04/2026`. Che giorno legge un italiano?",
+            "options": [
+              "Il 4 marzo",
+              "Il 3 aprile",
+              "Nessuno: la data non è valida"
+            ],
+            "answer": 1,
+            "explanation": "Per l'app è il 4 marzo: negli Stati Uniti il mese viene prima. L'italiano legge il 3 aprile e si presenta un mese dopo. Non c'era nemmeno una parola da tradurre."
+          }
+        },
+        {
+          "title": "Prepari una volta, traduci tante volte",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Sono due lavori diversi. I nomi si abbreviano contando le lettere in mezzo:\n\n- **internazionalizzazione** (i18n): togli dal codice testi e formati fissi. Si fa una volta.\n- **localizzazione** (l10n): aggiungi una lingua a un'app già pronta. Si ripete per ogni lingua."
+            },
+            {
+              "type": "details",
+              "title": "Vale la pena con una lingua sola?",
+              "text": "Sì. Se prepari l'app dal primo giorno costa poco. Se lo fai dopo, devi rincorrere centinaia di stringhe sparse nei widget."
+            }
+          ],
+          "question": {
+            "question": "Sposti in un file tutti i testi scritti nei widget. Non traduci ancora niente. Che lavoro è?",
+            "options": [
+              "i18n: prepari l'app",
+              "l10n: aggiungi una lingua",
+              "Nessuno dei due, finché manca la traduzione"
+            ],
+            "answer": 0,
+            "explanation": "Hai reso l'app adattabile, ed è la parte che si fa una volta sola. Quando scriverai il file in tedesco farai l10n."
+          }
+        },
+        {
+          "title": "Una lingua è un Locale",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Una lingua si descrive con un `Locale`: un codice lingua e, se serve, un paese.\n\nIl paese conta. `Locale('fr', 'CH')` e `Locale('fr', 'CA')` parlano entrambi francese, ma scrivono prezzi e date in modo diverso."
+            },
+            {
+              "type": "details",
+              "title": "E se cambia l'alfabeto?",
+              "text": "Al posto del paese puoi indicare un sistema di scrittura. Il cinese tradizionale è `Locale.fromSubtags(languageCode: 'zh', scriptCode: 'Hant')`."
+            }
+          ],
+          "question": {
+            "question": "Vuoi l'inglese del Canada. Che cosa va nel buco?",
+            "options": [
+              "`'en_CA'`",
+              "`'CA', 'en'`",
+              "`'en', 'CA'`"
+            ],
+            "answer": 2,
+            "explanation": "Prima la lingua, poi il paese, in due argomenti separati. `'en_CA'` sarebbe preso tutto come codice lingua.",
+            "code": "const lingua = Locale(___);\n"
+          }
+        },
+        {
+          "title": "Due liste da dare a MaterialApp",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "- `supportedLocales`: le lingue che hai davvero tradotto.\n- `localizationsDelegates`: le **fabbriche** dei testi. Ognuna riceve un `Locale` e produce i testi di una libreria in quella lingua.\n\n`GlobalMaterialLocalizations.delegates` copre i widget di Material e Cupertino, e imposta il verso di lettura."
+            },
+            {
+              "type": "code",
+              "title": "Lo stesso widget in tre lingue",
+              "runtime": "flutter",
+              "code": "import 'package:material_ui/material_ui.dart';\n\nvoid main() => runApp(const LingueApp());\n\nclass LingueApp extends StatelessWidget {\n  const LingueApp({super.key});\n\n  static const _lingue = [\n    Locale('it'),\n    Locale('en', 'US'),\n    Locale('ar'),\n  ];\n\n  @override\n  Widget build(BuildContext context) => MaterialApp(\n    localizationsDelegates: GlobalMaterialLocalizations.delegates,\n    supportedLocales: _lingue,\n    home: Scaffold(\n      body: ListView(\n        padding: const EdgeInsets.all(16),\n        children: [\n          for (final lingua in _lingue)\n            // Builder dà un context che sta sotto la MaterialApp.\n            Builder(\n              builder: (context) => Localizations.override(\n                context: context,\n                // Cambia lingua solo a questo pezzo di albero.\n                locale: lingua,\n                child: const Scheda(),\n              ),\n            ),\n        ],\n      ),\n    ),\n  );\n}\n\nclass Scheda extends StatelessWidget {\n  const Scheda({super.key});\n\n  @override\n  Widget build(BuildContext context) {\n    final testi = MaterialLocalizations.of(context);\n    return Card(\n      child: ListTile(\n        leading: const Icon(Icons.event),\n        title: Text(testi.formatFullDate(DateTime(2026, 3, 9))),\n        subtitle: Text(testi.cancelButtonLabel),\n        trailing: Text(testi.formatDecimal(12500)),\n      ),\n    );\n  }\n}\n",
+              "focus": "  static const _lingue = [\n    Locale('it'),\n    Locale('en', 'US'),\n    Locale('ar'),\n  ];\n\n  @override\n  Widget build(BuildContext context) => MaterialApp(\n    localizationsDelegates: GlobalMaterialLocalizations.delegates,\n    supportedLocales: _lingue,"
+            },
+            {
+              "type": "note",
+              "text": "Premi **Prova**: la stessa scheda in tre lingue."
+            }
+          ],
+          "question": {
+            "question": "In quest'app italiana i mesi del calendario sono in inglese. Che cosa manca?",
+            "options": [
+              "Una traduzione dei mesi scritta da te",
+              "I delegate, e `Locale('it')` tra le lingue supportate",
+              "Niente: Material parla solo inglese"
+            ],
+            "answer": 1,
+            "explanation": "Senza le due liste i widget di Material parlano solo inglese. Le traduzioni esistono già: basta chiederle.",
+            "code": "final app = MaterialApp(\n  home: CalendarDatePicker(\n    initialDate: DateTime(2026, 3, 9),\n    firstDate: DateTime(2026),\n    lastDate: DateTime(2027),\n    onDateChanged: (giorno) {},\n  ),\n);\n"
+          }
+        },
+        {
+          "title": "Conta la lingua, poi il paese",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Il telefono ha una lista di lingue preferite. Flutter la scorre in ordine e, per ognuna, cerca in `supportedLocales`:\n\n- la stessa lingua con lo stesso paese\n- altrimenti, la stessa lingua con un altro paese\n\nDi solito vince la prima che trova."
+            },
+            {
+              "type": "details",
+              "title": "E se nessuna lingua coincide?",
+              "text": "Flutter prova con il solo paese. Con `it_IT` in elenco, un telefono in `de_IT` (tedesco, in Italia) apre l'app in italiano.\n\nSe fallisce anche questo, usa il primo elemento della lista. Lo vedi nel prossimo passo.\n\nVuoi una regola tua? Scrivila in `localeResolutionCallback`."
+            }
+          ],
+          "question": {
+            "question": "Il telefono è in `it_CH`, l'app supporta `en` e `it_IT`. In che lingua si apre?",
+            "options": [
+              "In italiano",
+              "In inglese: il paese non coincide",
+              "Lo chiede all'utente"
+            ],
+            "answer": 0,
+            "explanation": "`it_CH` non c'è, ma la lingua `it` sì, e basta quella. Il paese diverso non è un ostacolo."
+          }
+        },
+        {
+          "title": "Il primo della lista è il ripiego",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Nessuna corrispondenza? Vince il **primo** elemento di `supportedLocales`.\n\nAl primo posto metti quindi la lingua da mostrare a chi non ha la sua. Spesso è l'inglese."
+            },
+            {
+              "type": "note",
+              "text": "Su iOS ripeti l'elenco in Xcode, in Project > Info > Localizations. L'App Store lo usa per dire quali lingue parla la tua app."
+            }
+          ],
+          "question": {
+            "question": "Il telefono è in giapponese. L'app dichiara `supportedLocales: [Locale('en'), Locale('it')]`. Che cosa succede?",
+            "options": [
+              "I widget di Material si vedono in giapponese",
+              "Va in errore: lingua non supportata",
+              "Si apre tutta in inglese"
+            ],
+            "answer": 2,
+            "explanation": "Niente corrisponde, quindi vince il primo elemento. Anche i widget di Material seguono la lingua scelta per l'app, non quella del telefono."
+          }
+        },
+        {
+          "title": "Pensa a inizio e fine",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Nell'esempio di prima, la scheda in arabo ha l'icona a destra. L'ha spostata il delegate, cambiando la `Directionality`, cioè il verso di lettura.\n\nFunziona da sé se nei layout scrivi **inizio e fine** invece di sinistra e destra:\n\n- `EdgeInsetsDirectional.only(start: 16)`\n- `AlignmentDirectional.centerStart`\n- `PositionedDirectional`"
+            }
+          ],
+          "question": {
+            "question": "Il margine deve stare a sinistra in italiano e a destra in arabo. Che cosa va nel buco?",
+            "options": [
+              "`EdgeInsets.only(left: 16)`",
+              "`EdgeInsetsDirectional.only(start: 16)`",
+              "`EdgeInsets.only(right: 16)`"
+            ],
+            "answer": 1,
+            "explanation": "`start` è la sinistra in italiano e la destra in arabo o ebraico. Con `left` il margine resterebbe dal lato sbagliato.",
+            "code": "const voce = Padding(\n  padding: ___,\n  child: Text('Impostazioni'),\n);\n"
+          }
+        }
+      ],
+      "takeaways": [
+        "i18n è preparare l'app, una volta. l10n è aggiungere una lingua, ogni volta.",
+        "`supportedLocales` dice quali lingue hai, i delegate producono i testi.",
+        "Senza corrispondenze vince il primo elemento di `supportedLocales`.",
+        "Scrivi start ed end, non left e right: arabo ed ebraico vengono gratis."
+      ],
+      "updates": [
+        {
+          "kind": "changed",
+          "since": "Flutter 3.50",
+          "text": "Il libro importa i delegate da `flutter_localizations` e li elenca uno per uno. Oggi quelli di Material e Cupertino vivono in `material_ui` e `cupertino_ui`, e `GlobalMaterialLocalizations.delegates` li contiene tutti. Le copie rimaste in `flutter_localizations` sono deprecate: se importi l'intera libreria accanto a `material_ui`, usare una di quelle classi dà l'errore `ambiguous_import`.",
+          "url": "https://docs.flutter.dev/release/breaking-changes/material-ui-and-cupertino-ui"
+        }
+      ],
+      "exercise": {
+        "prompt": "Scrivi `risolvi`, la scelta di Flutter in piccolo. Riceve la lingua del telefono (`it_CH`) e la lista di quelle supportate. Restituisce:\n\n- quella uguale, se c'è\n- altrimenti la prima con la stessa lingua\n- altrimenti la prima della lista",
+        "runtime": "dart",
+        "starter": "String risolvi(String dispositivo, List<String> supportate) {\n  // 1. uguale  2. stessa lingua  3. la prima della lista\n  throw UnimplementedError();\n}\n\nvoid main() {\n  _verifica('it_IT', 'it_IT');\n  _verifica('pt_PT', 'pt_PT');\n  _verifica('it_CH', 'it_IT');\n  _verifica('en_GB', 'en');\n  _verifica('ja_JP', 'en');\n  print('✅ Ogni utente trova la sua lingua');\n}\n\nvoid _verifica(String dispositivo, String atteso) {\n  const supportate = ['en', 'it_IT', 'pt_BR', 'pt_PT'];\n  final scelta = risolvi(dispositivo, supportate);\n  if (scelta != atteso) {\n    throw StateError('$dispositivo: atteso $atteso, non $scelta');\n  }\n}\n",
+        "solution": "String risolvi(String dispositivo, List<String> supportate) {\n  if (supportate.contains(dispositivo)) return dispositivo;\n  final lingua = dispositivo.split('_').first;\n  return supportate.firstWhere(\n    (supportata) => supportata.split('_').first == lingua,\n    orElse: () => supportate.first,\n  );\n}\n\nvoid main() {\n  _verifica('it_IT', 'it_IT');\n  _verifica('pt_PT', 'pt_PT');\n  _verifica('it_CH', 'it_IT');\n  _verifica('en_GB', 'en');\n  _verifica('ja_JP', 'en');\n  print('✅ Ogni utente trova la sua lingua');\n}\n\nvoid _verifica(String dispositivo, String atteso) {\n  const supportate = ['en', 'it_IT', 'pt_BR', 'pt_PT'];\n  final scelta = risolvi(dispositivo, supportate);\n  if (scelta != atteso) {\n    throw StateError('$dispositivo: atteso $atteso, non $scelta');\n  }\n}\n"
+      }
+    },
+    {
+      "id": "15-02",
+      "title": "Stringhe tradotte con gen-l10n",
+      "goal": "Tradurre i testi della tua app con i file ARB e il codice generato.",
+      "bookSections": [
+        "15.1.1"
+      ],
+      "bookPages": "532-535",
+      "steps": [
+        {
+          "title": "I tuoi testi vanno in un file",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "I delegate di Flutter traducono \"Annulla\" e i nomi dei mesi. I **tuoi** testi no.\n\nScrivili in un file per lingua. Lo strumento `gen-l10n`, incluso nell'SDK, ne ricava la classe Dart `AppLocalizations`, con un membro per messaggio.\n\nIl file si chiama **ARB**: è JSON. La chiave con la `@` descrive il messaggio con lo stesso nome."
+            },
+            {
+              "type": "code",
+              "title": "lib/l10n/app_en.arb",
+              "language": "json",
+              "code": "{\n  \"basketTitle\": \"Your basket\",\n  \"@basketTitle\": {\n    \"description\": \"Title of the page before the checkout\"\n  },\n  \"checkout\": \"Pay now\"\n}\n"
+            },
+            {
+              "type": "details",
+              "title": "Perché non una mappa di stringhe in Dart?",
+              "text": "Con la classe generata, sbagliare il nome di un messaggio è un errore di compilazione.\n\nE i file ARB (Application Resource Bundle) li mandi a chi traduce, senza mostrargli il codice."
+            }
+          ],
+          "question": {
+            "question": "Chi traduce non capisce dove compare \"Pay now\". Dove glielo spieghi?",
+            "options": [
+              "In un commento nel codice generato",
+              "Nel testo stesso: \"Pay now (button)\"",
+              "In `@checkout`, con una `description`"
+            ],
+            "answer": 2,
+            "explanation": "Le chiavi con `@` sono i metadati del messaggio: chi traduce le legge, l'utente no. Un commento nel codice generato sparirebbe alla prima rigenerazione."
+          }
+        },
+        {
+          "title": "Un file per lingua, uno fa da modello",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Il codice della lingua sta in fondo al nome: `app_en.arb`, `app_it.arb`.\n\nUno dei due è il **template**, il modello. Decide quali messaggi esistono, e dà il suo testo quando un'altra lingua non ha ancora tradotto."
+            },
+            {
+              "type": "code",
+              "title": "lib/l10n/app_it.arb",
+              "language": "json",
+              "code": "{\n  \"basketTitle\": \"Il tuo carrello\",\n  \"checkout\": \"Paga ora\"\n}\n"
+            }
+          ],
+          "question": {
+            "question": "Il template è `app_en.arb`. Aggiungi lì un messaggio e dimentichi `app_it.arb`. Che cosa vede un italiano?",
+            "options": [
+              "Il testo inglese",
+              "Il nome della chiave",
+              "Una stringa vuota"
+            ],
+            "answer": 0,
+            "explanation": "Il testo del template copre il buco, e lo strumento ti dice quanti messaggi mancano. Con `untranslated-messages-file` li scrive in un file."
+          }
+        },
+        {
+          "title": "Accendi lo strumento nel pubspec",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Servono due pacchetti e una riga in fondo, `generate: true`. Senza quella, il codice non viene generato."
+            },
+            {
+              "type": "code",
+              "title": "pubspec.yaml",
+              "language": "yaml",
+              "code": "dependencies:\n  flutter_localizations:\n    sdk: flutter\n  intl: any # la versione la decide flutter_localizations\n\nflutter:\n  generate: true\n"
+            },
+            {
+              "type": "details",
+              "title": "Perché intl senza versione?",
+              "text": "La versione di `intl` la decide `flutter_localizations`, e cambia con l'SDK. Con `any` la tua segue sempre la sua."
+            }
+          ],
+          "question": {
+            "question": "I file ARB ci sono, ma la classe `AppLocalizations` non nasce. Che cosa controlli per primo?",
+            "options": [
+              "Che gli ARB siano elencati tra gli `assets`",
+              "Che ci sia `generate: true` sotto `flutter`",
+              "Che `intl` abbia una versione fissa"
+            ],
+            "answer": 1,
+            "explanation": "È l'interruttore dello strumento. Gli ARB non sono asset: servono solo a produrre codice, l'app non li legge."
+          }
+        },
+        {
+          "title": "Di' dove stanno i file",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Il secondo file di configurazione è `l10n.yaml`. Dice la cartella degli ARB, qual è il template e come si chiama il file generato.\n\nCon `nullable-getter: false`, `AppLocalizations.of(context)` non è nullable."
+            },
+            {
+              "type": "code",
+              "title": "l10n.yaml, nella radice del progetto",
+              "language": "yaml",
+              "code": "arb-dir: lib/l10n\ntemplate-arb-file: app_en.arb\noutput-localization-file: app_localizations.dart\nnullable-getter: false\n"
+            }
+          ],
+          "question": {
+            "question": "Hai tolto `nullable-getter: false`, e la classe generata è questa. Compila?",
+            "options": [
+              "Sì, ma `checkout` diventa `null` se manca la traduzione",
+              "Sì: è solo un'opzione di stile",
+              "Non compila: `of` può dare `null`, serve un `!`"
+            ],
+            "answer": 2,
+            "explanation": "Senza quella riga `of` restituisce un `AppLocalizations?`, e devi scrivere `AppLocalizations.of(context)!` a ogni uso.",
+            "code": "abstract class AppLocalizations {\n  String get checkout;\n\n  static AppLocalizations? of(BuildContext context) =>\n      Localizations.of(context, AppLocalizations);\n}\n\nWidget paga(BuildContext context) =>\n    Text(AppLocalizations.of(context).checkout);\n"
+          }
+        },
+        {
+          "title": "Il codice nasce da solo",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Nasce a ogni `flutter pub get` o `flutter run`. Con `flutter gen-l10n` lo rigeneri senza avviare l'app.\n\nLo trovi in `lib/l10n`, accanto agli ARB. Contiene i testi e le due liste da dare a `MaterialApp`, compresi i delegate di Material."
+            },
+            {
+              "type": "code",
+              "title": "lib/main.dart",
+              "language": "dart-fragment",
+              "code": "import 'package:material_ui/material_ui.dart';\n\nimport 'l10n/app_localizations.dart';\n\nextension Traduzioni on BuildContext {\n  AppLocalizations get l10n => AppLocalizations.of(this);\n}\n\nvoid main() => runApp(\n  const MaterialApp(\n    localizationsDelegates: AppLocalizations.localizationsDelegates,\n    supportedLocales: AppLocalizations.supportedLocales,\n    home: Carrello(),\n  ),\n);\n\nclass Carrello extends StatelessWidget {\n  const Carrello({super.key});\n\n  @override\n  Widget build(BuildContext context) => Scaffold(\n    appBar: AppBar(title: Text(context.l10n.basketTitle)),\n    body: Center(\n      child: FilledButton(\n        onPressed: () {},\n        child: Text(context.l10n.checkout),\n      ),\n    ),\n  );\n}\n",
+              "focus": "void main() => runApp(\n  const MaterialApp(\n    localizationsDelegates: AppLocalizations.localizationsDelegates,\n    supportedLocales: AppLocalizations.supportedLocales,\n    home: Carrello(),\n  ),\n);\n\nclass Carrello extends StatelessWidget {\n  const Carrello({super.key});\n\n  @override\n  Widget build(BuildContext context) => Scaffold(\n    appBar: AppBar(title: Text(context.l10n.basketTitle)),"
+            },
+            {
+              "type": "note",
+              "text": "`context.l10n` è una scorciatoia per `AppLocalizations.of(context)`: un'extension scritta a mano, in cima al file."
+            },
+            {
+              "type": "details",
+              "title": "Che cosa c'è nel file generato?",
+              "text": "Una classe astratta, più una sottoclasse per lingua. Leggilo pure."
+            }
+          ],
+          "question": {
+            "question": "Trovi un refuso e lo correggi in `app_localizations_it.dart`. Che cosa succede?",
+            "options": [
+              "È il modo giusto: quel file contiene i testi",
+              "Al prossimo `flutter run` il refuso torna",
+              "Il progetto non compila più"
+            ],
+            "answer": 1,
+            "explanation": "Quel file viene riscritto a ogni generazione, e perdi le modifiche. Si corregge l'ARB."
+          }
+        },
+        {
+          "title": "Il context deve stare sotto MaterialApp",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "`AppLocalizations.of` risale l'albero. I testi li mette lì la `MaterialApp`, quindi chi li cerca deve starle **sotto**.\n\nE il titolo dell'app, che si scrive sulla `MaterialApp` stessa? Usa `onGenerateTitle`: riceve un `context` già buono."
+            }
+          ],
+          "question": {
+            "question": "Il titolo dell'app deve essere tradotto. Che cosa va nel buco?",
+            "options": [
+              "`title`",
+              "`onGenerateTitle`",
+              "`onGenerateRoute`"
+            ],
+            "answer": 1,
+            "explanation": "`onGenerateTitle` riceve un `context` che sta sotto la `MaterialApp`, dove i testi ci sono. `title` vuole una stringa pronta, e lì i testi non esistono ancora.",
+            "code": "String titolo(BuildContext context) =>\n    MaterialLocalizations.of(context).searchFieldLabel;\n\nfinal app = MaterialApp(\n  ___: titolo,\n  home: const Text('Benvenuto'),\n);\n"
+          }
+        },
+        {
+          "title": "Il template non è il ripiego",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "A chi ha una lingua che non supporti va il primo elemento di `supportedLocales`. Lo strumento scrive quella lista in ordine **alfabetico**: il template non c'entra.\n\nPer mettere l'inglese in testa aggiungi a `l10n.yaml`: `preferred-supported-locales: [en]`."
+            }
+          ],
+          "question": {
+            "question": "Il template è `app_en.arb`. Ci sono anche `app_de.arb` e `app_it.arb`, e nessuna altra opzione. Il telefono è in giapponese. Che lingua si vede?",
+            "options": [
+              "Inglese, la lingua del template",
+              "Italiano, l'ultima aggiunta",
+              "Tedesco, la prima in ordine alfabetico"
+            ],
+            "answer": 2,
+            "explanation": "La lista generata è `de`, `en`, `it`, e vince il primo. Il template riempie solo i messaggi mancanti."
+          }
+        }
+      ],
+      "takeaways": [
+        "Un file ARB per lingua: `gen-l10n` li trasforma nella classe `AppLocalizations`.",
+        "Il template decide quali messaggi esistono e copre quelli non tradotti.",
+        "La lingua di ripiego è la prima di `supportedLocales`, in ordine alfabetico se non dici altro.",
+        "Il codice generato in `lib/l10n` si importa, non si modifica."
+      ],
+      "updates": [
+        {
+          "kind": "removed",
+          "since": "Flutter 3.32",
+          "text": "Nel libro il codice generato si importa da `package:flutter_gen`, un pacchetto finto creato dallo strumento. Non esiste più: i file si generano in `lib/`, accanto agli ARB, e `generate: true` è obbligatorio. Togli `synthetic-package` da `l10n.yaml`: impostarlo a `true` è un errore.",
+          "url": "https://docs.flutter.dev/release/breaking-changes/flutter-generate-i10n-source"
+        },
+        {
+          "kind": "changed",
+          "since": "Flutter 3.50.2",
+          "text": "`AppLocalizations.localizationsDelegates` ora usa i delegate di `material_ui` o `cupertino_ui` se li trova nel `pubspec.yaml`. Con la 3.50.0 e la 3.50.1 usava ancora quelli deprecati e le lingue diverse dall'inglese non funzionavano: dopo l'aggiornamento rigenera i file.",
+          "url": "https://docs.flutter.dev/release/breaking-changes/material-ui-and-cupertino-ui#apps-that-use-gen-l10n"
+        },
+        {
+          "kind": "changed",
+          "since": "Flutter 3.22",
+          "text": "Il libro fissa `intl: ^0.18.0`, che oggi non si risolve: `flutter_localizations` vuole la 0.19 dalla 3.22, e `^0.20.3` nella 3.50. Con `intl: any`, come suggerisce la guida ufficiale, la versione segue sempre quella dell'SDK.",
+          "url": "https://github.com/flutter/flutter/blob/3.22.0/packages/flutter_localizations/pubspec.yaml"
+        }
+      ]
+    },
+    {
+      "id": "15-03",
+      "title": "Cambiare lingua mentre l'app gira",
+      "goal": "Dare all'utente un selettore di lingua, compresa la voce «come il sistema».",
+      "bookSections": [
+        "15.1.1.1"
+      ],
+      "bookPages": "535-538",
+      "steps": [
+        {
+          "title": "Di solito decide il telefono",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Se l'utente cambia lingua nelle impostazioni del telefono, la tua app si aggiorna da sola.\n\nMa chi vive tra due lingue può volerne una diversa solo per te. Allora usi `MaterialApp.locale`:\n\n- `null`: segue il sistema\n- un valore: ignora la lingua del telefono"
+            }
+          ],
+          "question": {
+            "question": "La lingua scelta è un `Locale?`, con il punto di domanda. A che cosa serve il `null`?",
+            "options": [
+              "A evitare un errore al primo frame",
+              "A dire \"nessuna traduzione disponibile\"",
+              "A tornare alla lingua del sistema"
+            ],
+            "answer": 2,
+            "explanation": "`null` vuol dire \"usa la lingua del dispositivo\". Senza, chi sceglie una lingua non potrebbe più tornare indietro."
+          }
+        },
+        {
+          "title": "La scelta sta sopra MaterialApp",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "È la `MaterialApp` a ricevere `locale`. Quando la scelta cambia, deve ricostruirsi **lei**.\n\nQuindi il valore vive più in alto. Qui basta un `ValueNotifier<Locale?>`, ascoltato sopra la `MaterialApp`."
+            },
+            {
+              "type": "code",
+              "title": "Un selettore con tre voci",
+              "runtime": "flutter",
+              "code": "import 'package:material_ui/material_ui.dart';\n\nvoid main() => runApp(const NegozioApp());\n\nclass NegozioApp extends StatefulWidget {\n  const NegozioApp({super.key});\n\n  @override\n  State<NegozioApp> createState() => _NegozioAppState();\n}\n\nclass _NegozioAppState extends State<NegozioApp> {\n  // null: la lingua del sistema.\n  final _lingua = ValueNotifier<Locale?>(null);\n\n  @override\n  void dispose() {\n    _lingua.dispose();\n    super.dispose();\n  }\n\n  @override\n  Widget build(BuildContext context) => ValueListenableBuilder(\n    valueListenable: _lingua,\n    builder: (context, lingua, home) => MaterialApp(\n      locale: lingua,\n      localizationsDelegates: GlobalMaterialLocalizations.delegates,\n      supportedLocales: const [Locale('en'), Locale('it')],\n      home: home,\n    ),\n    child: Impostazioni(lingua: _lingua),\n  );\n}\n\nclass Impostazioni extends StatelessWidget {\n  const Impostazioni({super.key, required this.lingua});\n\n  final ValueNotifier<Locale?> lingua;\n\n  @override\n  Widget build(BuildContext context) {\n    final testi = MaterialLocalizations.of(context);\n    return Scaffold(\n      appBar: AppBar(\n        title: Text('Locale: ${Localizations.localeOf(context)}'),\n      ),\n      body: ListView(\n        padding: const EdgeInsets.all(16),\n        children: [\n          Text(testi.formatFullDate(DateTime(2026, 3, 9))),\n          const SizedBox(height: 16),\n          SegmentedButton<Locale?>(\n            segments: const [\n              ButtonSegment(value: null, label: Text('Auto')),\n              ButtonSegment(value: Locale('en'), label: Text('EN')),\n              ButtonSegment(value: Locale('it'), label: Text('IT')),\n            ],\n            selected: {lingua.value},\n            onSelectionChanged: (s) => lingua.value = s.single,\n          ),\n        ],\n      ),\n    );\n  }\n}\n",
+              "focus": "  @override\n  Widget build(BuildContext context) => ValueListenableBuilder(\n    valueListenable: _lingua,\n    builder: (context, lingua, home) => MaterialApp(\n      locale: lingua,\n      localizationsDelegates: GlobalMaterialLocalizations.delegates,\n      supportedLocales: const [Locale('en'), Locale('it')],\n      home: home,\n    ),\n    child: Impostazioni(lingua: _lingua),\n  );"
+            },
+            {
+              "type": "note",
+              "text": "Premi **Prova** e cambia lingua: segui la data e il titolo."
+            },
+            {
+              "type": "details",
+              "title": "Come ci arriva una schermata lontana?",
+              "text": "Qui il notifier passa dal costruttore. In un'app vera il selettore sta in fondo alle impostazioni: esponi il notifier con un `InheritedWidget`, o con lo strumento di gestione dello stato che già usi."
+            }
+          ],
+          "question": {
+            "question": "Metti il notifier e chi lo ascolta dentro la schermata delle impostazioni. Che cosa succede quando scegli \"IT\"?",
+            "options": [
+              "L'app resta com'è: la `MaterialApp` non si ricostruisce",
+              "L'app passa in italiano: la `MaterialApp` lo trova da sola",
+              "Cambia lingua solo la schermata delle impostazioni"
+            ],
+            "answer": 0,
+            "explanation": "La `MaterialApp` sta più in alto e non sa niente di quel notifier. Chi lo ascolta deve starle sopra."
+          }
+        },
+        {
+          "title": "Chi legge la lingua si aggiorna",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "`Impostazioni` è passata come `child`: è sempre la stessa istanza. Eppure si aggiorna. Perché?\n\n`MaterialLocalizations.of` e `Localizations.localeOf` creano una **dipendenza**, come `Theme.of`. Quando la lingua cambia, chi dipende viene ricostruito.\n\nIl posto giusto per chiamarle è `build` o `didChangeDependencies`."
+            }
+          ],
+          "question": {
+            "question": "Che cosa succede quando nasce questo `State`?",
+            "options": [
+              "Funziona, e `lingua` si aggiorna da sola",
+              "In debug va in errore",
+              "`lingua` vale sempre `null`"
+            ],
+            "answer": 1,
+            "explanation": "`initState` è troppo presto per dipendere da un widget ereditato. In `didChangeDependencies` funziona, e il metodo riparte a ogni cambio di lingua.",
+            "code": "class DataState extends State<StatefulWidget> {\n  late Locale lingua;\n\n  @override\n  void initState() {\n    super.initState();\n    lingua = Localizations.localeOf(context);\n  }\n\n  @override\n  Widget build(BuildContext context) => Text('$lingua');\n}\n"
+          }
+        },
+        {
+          "title": "Ricorda la scelta al prossimo avvio",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Salva due stringhe: codice lingua e codice paese. All'avvio, prima di `runApp`, ci ricostruisci il `Locale`.\n\nSe l'utente torna su \"Auto\", cancella il valore salvato."
+            },
+            {
+              "type": "details",
+              "title": "Non basta una stringa sola?",
+              "text": "`toLanguageTag()` la produce: `it-CH`. Ma `Locale` non ha un metodo che la rilegga, quindi dovresti spezzarla tu."
+            }
+          ],
+          "question": {
+            "question": "Rileggi la scelta salvata. Che cosa va nel buco?",
+            "options": [
+              "`Locale(lingua, paese)`",
+              "`Locale('$lingua-$paese')`",
+              "`Locale(paese, lingua)`"
+            ],
+            "answer": 0,
+            "explanation": "Prima la lingua, poi il paese, che può mancare. Senza niente di salvato la funzione dà `null`: l'app segue il sistema.",
+            "code": "Locale? leggiScelta(String? lingua, String? paese) =>\n    lingua == null ? null : ___;\n"
+          }
+        },
+        {
+          "title": "Un'altra lingua solo per un pezzo",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "L'app è in italiano, ma il cliente è inglese e vuoi l'anteprima della sua ricevuta.\n\n`Localizations.override` cambia la lingua solo a ciò che avvolge. Il resto della pagina non se ne accorge."
+            }
+          ],
+          "question": {
+            "question": "L'anteprima deve uscire in inglese. Che cosa va nel buco?",
+            "options": [
+              "`MaterialApp`",
+              "`Locale`",
+              "`Localizations.override`"
+            ],
+            "answer": 2,
+            "explanation": "Cambia lingua a un sottoalbero solo. Con `MaterialApp.locale` la cambieresti a tutta l'app.",
+            "code": "Widget anteprima(BuildContext context, Widget ricevuta) =>\n    ___(\n      context: context,\n      locale: const Locale('en'),\n      child: ricevuta,\n    );\n"
+          }
+        }
+      ],
+      "takeaways": [
+        "`MaterialApp.locale` a `null` segue il sistema, con un valore lo ignora.",
+        "La lingua scelta è stato che vive sopra la `MaterialApp`.",
+        "`Localizations.localeOf(context)` crea una dipendenza: chi lo usa in `build` si aggiorna."
+      ],
+      "updates": [
+        {
+          "kind": "added",
+          "since": "Flutter 3.38",
+          "text": "Cambiare `MaterialApp.locale`, o usare `Localizations.override`, ora cambia anche la voce con cui lo screen reader legge i testi. Prima restava quella di sistema, a meno di indicare `TextSpan.locale`.",
+          "url": "https://docs.flutter.dev/ui/accessibility/assistive-technologies"
+        }
+      ],
+      "exercise": {
+        "prompt": "Questa app parte in inglese e sa passare solo all'italiano. Aggiungi:\n\n- la voce \"AR\", per l'arabo\n- la voce \"Auto\", che torna alla lingua del sistema\n\nCon \"AR\" devi vedere la data in arabo e la freccia \"indietro\" a destra.",
+        "runtime": "flutter",
+        "starter": "import 'package:material_ui/material_ui.dart';\n\nfinal lingua = ValueNotifier<Locale>(const Locale('en'));\n\nvoid main() => runApp(const DiarioApp());\n\nclass DiarioApp extends StatelessWidget {\n  const DiarioApp({super.key});\n\n  @override\n  Widget build(BuildContext context) => ValueListenableBuilder(\n    valueListenable: lingua,\n    builder: (context, scelta, _) => MaterialApp(\n      locale: scelta,\n      localizationsDelegates: GlobalMaterialLocalizations.delegates,\n      supportedLocales: const [Locale('en'), Locale('it')],\n      home: const Diario(),\n    ),\n  );\n}\n\nclass Diario extends StatelessWidget {\n  const Diario({super.key});\n\n  @override\n  Widget build(BuildContext context) {\n    final testi = MaterialLocalizations.of(context);\n    return Scaffold(\n      appBar: AppBar(leading: const Icon(Icons.arrow_back)),\n      body: Column(\n        children: [\n          Text(testi.formatFullDate(DateTime(2026, 3, 9))),\n          TextButton(\n            onPressed: () => lingua.value = const Locale('it'),\n            child: const Text('IT'),\n          ),\n        ],\n      ),\n    );\n  }\n}\n",
+        "solution": "import 'package:material_ui/material_ui.dart';\n\nfinal lingua = ValueNotifier<Locale?>(null);\n\nvoid main() => runApp(const DiarioApp());\n\nclass DiarioApp extends StatelessWidget {\n  const DiarioApp({super.key});\n\n  @override\n  Widget build(BuildContext context) => ValueListenableBuilder(\n    valueListenable: lingua,\n    builder: (context, scelta, _) => MaterialApp(\n      locale: scelta,\n      localizationsDelegates: GlobalMaterialLocalizations.delegates,\n      supportedLocales: const [\n        Locale('en'),\n        Locale('it'),\n        Locale('ar'),\n      ],\n      home: const Diario(),\n    ),\n  );\n}\n\nclass Diario extends StatelessWidget {\n  const Diario({super.key});\n\n  static const _voci = {\n    'Auto': null,\n    'EN': Locale('en'),\n    'IT': Locale('it'),\n    'AR': Locale('ar'),\n  };\n\n  @override\n  Widget build(BuildContext context) {\n    final testi = MaterialLocalizations.of(context);\n    return Scaffold(\n      appBar: AppBar(leading: const Icon(Icons.arrow_back)),\n      body: Column(\n        children: [\n          Text(testi.formatFullDate(DateTime(2026, 3, 9))),\n          for (final MapEntry(:key, :value) in _voci.entries)\n            TextButton(\n              onPressed: () => lingua.value = value,\n              child: Text(key),\n            ),\n        ],\n      ),\n    );\n  }\n}\n"
+      }
+    },
+    {
+      "id": "15-04",
+      "title": "Un delegate scritto a mano",
+      "goal": "Capire cosa genera gen-l10n e saperne fare a meno quando serve.",
+      "bookSections": [
+        "15.1.1.2"
+      ],
+      "bookPages": "538-539",
+      "steps": [
+        {
+          "title": "Sotto gen-l10n non c'è magia",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Ci sono due pezzi: una classe con i testi, e un `LocalizationsDelegate` che la crea nella lingua giusta.\n\nPuoi scriverli a mano. Conviene in pochi casi:\n\n- un pacchetto con cinque messaggi suoi\n- testi che arrivano dal server\n\nIn un'app normale resta con lo strumento."
+            }
+          ],
+          "question": {
+            "question": "La tua app ha 300 messaggi e un traduttore esterno. Delegate a mano o `gen-l10n`?",
+            "options": [
+              "A mano: hai più controllo",
+              "`gen-l10n`: al traduttore mandi i file ARB",
+              "È uguale: il risultato è lo stesso"
+            ],
+            "answer": 1,
+            "explanation": "Un file ARB si manda a chi traduce, una classe Dart no. Il codice generato fa lo stesso lavoro di quello scritto a mano."
+          }
+        },
+        {
+          "title": "Chi dimentica un testo non compila",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "L'idea più ovvia è una mappa: lingua, poi chiave. Ma una chiave dimenticata si scopre solo sul telefono di un utente.\n\nMeglio una classe astratta con un membro per messaggio, e una sottoclasse per lingua."
+            },
+            {
+              "type": "code",
+              "title": "Un membro per messaggio",
+              "code": "abstract class Testi {\n  String get titolo;\n  String letti(int libri);\n}\n\nclass TestiIt extends Testi {\n  @override\n  String get titolo => 'Diario di lettura';\n\n  @override\n  String letti(int libri) =>\n      libri == 1 ? 'Un libro letto' : '$libri libri letti';\n}\n"
+            }
+          ],
+          "question": {
+            "question": "Aggiungi `condividi` e dimentichi l'inglese. Che cosa succede?",
+            "options": [
+              "Compila: in inglese si vedrà una stringa vuota",
+              "Compila, ma dà errore quando apri la schermata",
+              "Non compila: a `TestiEn` manca `condividi`"
+            ],
+            "answer": 2,
+            "explanation": "Una classe concreta deve avere tutti i membri astratti. Con una mappa l'errore sarebbe saltato fuori in esecuzione, e solo in quella lingua.",
+            "code": "abstract class Testi {\n  String get titolo;\n  String get condividi;\n}\n\nclass TestiEn extends Testi {\n  @override\n  String get titolo => 'Reading journal';\n}\n"
+          }
+        },
+        {
+          "title": "Il delegate risponde a tre domande",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "- `isSupported`: conosci questa lingua?\n- `load`: allora dammi i testi.\n- `shouldReload`: se la `MaterialApp` si ricostruisce, li ricarico? Quasi sempre no."
+            },
+            {
+              "type": "code",
+              "title": "Il delegate",
+              "runtime": "flutter",
+              "code": "import 'package:flutter/foundation.dart';\nimport 'package:material_ui/material_ui.dart';\n\n/// Un membro per messaggio: ogni lingua li deve avere tutti.\nabstract class Testi {\n  const Testi();\n\n  static const LocalizationsDelegate<Testi> delegate =\n      _TestiDelegate();\n\n  static Testi of(BuildContext context) =>\n      Localizations.of<Testi>(context, Testi)!;\n\n  String get titolo;\n  String letti(int libri);\n}\n\nclass TestiIt extends Testi {\n  const TestiIt();\n\n  @override\n  String get titolo => 'Diario di lettura';\n\n  @override\n  String letti(int libri) =>\n      libri == 1 ? 'Un libro letto' : '$libri libri letti';\n}\n\nclass TestiEn extends Testi {\n  const TestiEn();\n\n  @override\n  String get titolo => 'Reading journal';\n\n  @override\n  String letti(int libri) =>\n      libri == 1 ? 'One book read' : '$libri books read';\n}\n\nclass _TestiDelegate extends LocalizationsDelegate<Testi> {\n  const _TestiDelegate();\n\n  @override\n  bool isSupported(Locale locale) =>\n      const {'it', 'en'}.contains(locale.languageCode);\n\n  @override\n  Future<Testi> load(Locale locale) => SynchronousFuture<Testi>(\n    switch (locale.languageCode) {\n      'it' => const TestiIt(),\n      _ => const TestiEn(),\n    },\n  );\n\n  @override\n  bool shouldReload(_TestiDelegate old) => false;\n}\n\nvoid main() => runApp(\n  const MaterialApp(\n    locale: Locale('it'), // prova con 'en'\n    supportedLocales: [Locale('en'), Locale('it')],\n    localizationsDelegates: [\n      Testi.delegate,\n      ...GlobalMaterialLocalizations.delegates,\n    ],\n    home: Diario(),\n  ),\n);\n\nclass Diario extends StatelessWidget {\n  const Diario({super.key});\n\n  @override\n  Widget build(BuildContext context) {\n    final testi = Testi.of(context);\n    return Scaffold(\n      appBar: AppBar(title: Text(testi.titolo)),\n      body: Center(child: Text(testi.letti(12))),\n    );\n  }\n}\n",
+              "focus": "  @override\n  bool isSupported(Locale locale) =>\n      const {'it', 'en'}.contains(locale.languageCode);\n\n  @override\n  Future<Testi> load(Locale locale) => SynchronousFuture<Testi>(\n    switch (locale.languageCode) {\n      'it' => const TestiIt(),\n      _ => const TestiEn(),\n    },\n  );\n\n  @override\n  bool shouldReload(_TestiDelegate old) => false;"
+            },
+            {
+              "type": "note",
+              "text": "`SynchronousFuture` è un `Future` già completo, per testi che hai già in memoria."
+            }
+          ],
+          "question": {
+            "question": "`isSupported` deve dire sì per italiano e inglese. Che cosa va nel buco?",
+            "options": [
+              "`lingua.languageCode`",
+              "`lingua`",
+              "`lingua.countryCode`"
+            ],
+            "answer": 0,
+            "explanation": "Nell'insieme ci sono stringhe, quindi serve il codice lingua. Con `lingua` compila lo stesso, ma confronti un `Locale` con delle stringhe: è sempre `false`.",
+            "code": "bool isSupported(Locale lingua) =>\n    const {'it', 'en'}.contains(___);\n"
+          }
+        },
+        {
+          "title": "Mettilo accanto agli altri delegate",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Il tuo delegate va in `localizationsDelegates`, insieme a quelli di Flutter. `supportedLocales` e `isSupported` devono dire la stessa cosa."
+            },
+            {
+              "type": "code",
+              "title": "Registrarlo nell'app",
+              "runtime": "flutter",
+              "code": "import 'package:flutter/foundation.dart';\nimport 'package:material_ui/material_ui.dart';\n\n/// Un membro per messaggio: ogni lingua li deve avere tutti.\nabstract class Testi {\n  const Testi();\n\n  static const LocalizationsDelegate<Testi> delegate =\n      _TestiDelegate();\n\n  static Testi of(BuildContext context) =>\n      Localizations.of<Testi>(context, Testi)!;\n\n  String get titolo;\n  String letti(int libri);\n}\n\nclass TestiIt extends Testi {\n  const TestiIt();\n\n  @override\n  String get titolo => 'Diario di lettura';\n\n  @override\n  String letti(int libri) =>\n      libri == 1 ? 'Un libro letto' : '$libri libri letti';\n}\n\nclass TestiEn extends Testi {\n  const TestiEn();\n\n  @override\n  String get titolo => 'Reading journal';\n\n  @override\n  String letti(int libri) =>\n      libri == 1 ? 'One book read' : '$libri books read';\n}\n\nclass _TestiDelegate extends LocalizationsDelegate<Testi> {\n  const _TestiDelegate();\n\n  @override\n  bool isSupported(Locale locale) =>\n      const {'it', 'en'}.contains(locale.languageCode);\n\n  @override\n  Future<Testi> load(Locale locale) => SynchronousFuture<Testi>(\n    switch (locale.languageCode) {\n      'it' => const TestiIt(),\n      _ => const TestiEn(),\n    },\n  );\n\n  @override\n  bool shouldReload(_TestiDelegate old) => false;\n}\n\nvoid main() => runApp(\n  const MaterialApp(\n    locale: Locale('it'), // prova con 'en'\n    supportedLocales: [Locale('en'), Locale('it')],\n    localizationsDelegates: [\n      Testi.delegate,\n      ...GlobalMaterialLocalizations.delegates,\n    ],\n    home: Diario(),\n  ),\n);\n\nclass Diario extends StatelessWidget {\n  const Diario({super.key});\n\n  @override\n  Widget build(BuildContext context) {\n    final testi = Testi.of(context);\n    return Scaffold(\n      appBar: AppBar(title: Text(testi.titolo)),\n      body: Center(child: Text(testi.letti(12))),\n    );\n  }\n}\n",
+              "focus": "void main() => runApp(\n  const MaterialApp(\n    locale: Locale('it'), // prova con 'en'\n    supportedLocales: [Locale('en'), Locale('it')],\n    localizationsDelegates: [\n      Testi.delegate,\n      ...GlobalMaterialLocalizations.delegates,\n    ],\n    home: Diario(),\n  ),\n);"
+            },
+            {
+              "type": "note",
+              "text": "Premi **Prova** e metti `Locale('en')` in `locale`."
+            },
+            {
+              "type": "details",
+              "title": "Perché Testi.of scrive il tipo due volte?",
+              "text": "`Localizations` tiene una tabella con un oggetto per tipo. Così ogni pacchetto porta i suoi testi, senza pestare i piedi agli altri.\n\nIn `Localizations.of<Testi>(context, Testi)` il primo `Testi` serve al compilatore. Il secondo serve a cercare nella tabella."
+            }
+          ],
+          "question": {
+            "question": "Aggiungi `Locale('fr')` a `supportedLocales`, ma non a `isSupported`. Il telefono è in francese. Che cosa fa `Testi.of(context)`?",
+            "options": [
+              "Restituisce i testi inglesi",
+              "Fallisce: per il francese nessuno ha caricato un `Testi`",
+              "Chiama comunque `load` con `fr`"
+            ],
+            "answer": 1,
+            "explanation": "L'app sceglie il francese, il delegate viene saltato e la ricerca dà `null`: il `!` dentro `of` fallisce. In debug un avviso in console te lo segnala."
+          }
+        },
+        {
+          "title": "Se load è lento, l'app aspetta",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "`load` restituisce un `Future`: i testi possono arrivare da un file o dalla rete.\n\n- All'avvio, Flutter **rimanda il primo frame** finché non sono pronti.\n- A un cambio di lingua, resta quella vecchia finché la nuova non è pronta.\n\nI testi sono già in memoria? Usa `SynchronousFuture`: si completa subito."
+            }
+          ],
+          "question": {
+            "question": "`load` scarica i testi dalla rete e ci mette tre secondi. Che cosa vede l'utente all'avvio?",
+            "options": [
+              "La splash screen, per tre secondi",
+              "Le chiavi al posto dei testi",
+              "L'app in inglese, che poi cambia lingua"
+            ],
+            "answer": 0,
+            "explanation": "Flutter non disegna finché i testi non ci sono. Con testi di rete, `load` dovrebbe dare subito una copia salvata, da aggiornare in un altro momento."
+          }
+        }
+      ],
+      "takeaways": [
+        "Un delegate dice se conosce una lingua, carica i testi e decide se ricaricarli.",
+        "Classe astratta più una sottoclasse per lingua: una traduzione mancante non compila.",
+        "Il primo frame aspetta `load`: con testi in memoria usa `SynchronousFuture`.",
+        "In un'app normale usa `gen-l10n`."
+      ]
+    },
+    {
+      "id": "15-05",
+      "title": "Numeri, prezzi e date con intl",
+      "goal": "Scrivere e leggere numeri, prezzi e date come vuole ogni lingua.",
+      "bookSections": [
+        "15.1.2",
+        "15.1.2.1",
+        "15.1.2.2"
+      ],
+      "bookPages": "540-542",
+      "steps": [
+        {
+          "title": "Un numero si scrive in tanti modi",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "In Italia `1.234` è milleduecentotrentaquattro. Negli Stati Uniti è poco più di uno.\n\n`toStringAsFixed` non lo sa. Il pacchetto `intl`, del team Dart, sì: conosce le regole di ogni lingua. Userai due classi, `NumberFormat` e `DateFormat`."
+            },
+            {
+              "type": "code",
+              "title": "NumberFormat: i numeri",
+              "runtime": "none",
+              "code": "import 'package:intl/intl.dart';\n\nvoid main() {\n  const n = 1234.5;\n\n  print(NumberFormat.decimalPattern('it_IT').format(n)); // 1.234,5\n  print(NumberFormat.decimalPattern('en_US').format(n)); // 1,234.5\n\n  // La valuta non è la lingua: indica sempre quale.\n  final euroIt = NumberFormat.simpleCurrency(\n    locale: 'it_IT',\n    name: 'EUR',\n  );\n  final euroUs = NumberFormat.simpleCurrency(\n    locale: 'en_US',\n    name: 'EUR',\n  );\n  print(euroIt.format(n)); // 1.234,50 €\n  print(euroUs.format(n)); // €1,234.50\n\n  print(NumberFormat.compact(locale: 'en_US').format(98700)); // 98.7K\n  print(NumberFormat.percentPattern('it_IT').format(0.256)); // 26%\n\n  // Un pattern tuo, quando nessun costruttore basta.\n  print(NumberFormat(\"#,##0.0 'km'\", 'it_IT').format(n));\n  // 1.234,5 km\n\n  // E la strada inversa: null se non è un numero.\n  print(NumberFormat.decimalPattern('it_IT').tryParse('1.234,5'));\n  // 1234.5\n}\n",
+              "focus": "  const n = 1234.5;\n\n  print(NumberFormat.decimalPattern('it_IT').format(n)); // 1.234,5\n  print(NumberFormat.decimalPattern('en_US').format(n)); // 1,234.5"
+            }
+          ],
+          "question": {
+            "question": "Che testo diventa questo numero?",
+            "options": [
+              "`9.876,5`",
+              "`9,876.5`",
+              "`9876.5`"
+            ],
+            "answer": 0,
+            "explanation": "In italiano il punto separa le migliaia e la virgola i decimali. `9,876.5` è la versione americana dello stesso numero.",
+            "code": "import 'package:intl/intl.dart';\n\nfinal testo = NumberFormat.decimalPattern('it_IT')\n    .format(9876.5);\n"
+          }
+        },
+        {
+          "title": "La valuta non è la lingua",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Un italiano può pagare in dollari. Quindi la valuta la indichi **sempre** tu.\n\nLa lingua decide solo come si scrive: da che parte va il simbolo, quali separatori usare."
+            },
+            {
+              "type": "code",
+              "title": "NumberFormat: le valute",
+              "runtime": "none",
+              "code": "import 'package:intl/intl.dart';\n\nvoid main() {\n  const n = 1234.5;\n\n  print(NumberFormat.decimalPattern('it_IT').format(n)); // 1.234,5\n  print(NumberFormat.decimalPattern('en_US').format(n)); // 1,234.5\n\n  // La valuta non è la lingua: indica sempre quale.\n  final euroIt = NumberFormat.simpleCurrency(\n    locale: 'it_IT',\n    name: 'EUR',\n  );\n  final euroUs = NumberFormat.simpleCurrency(\n    locale: 'en_US',\n    name: 'EUR',\n  );\n  print(euroIt.format(n)); // 1.234,50 €\n  print(euroUs.format(n)); // €1,234.50\n\n  print(NumberFormat.compact(locale: 'en_US').format(98700)); // 98.7K\n  print(NumberFormat.percentPattern('it_IT').format(0.256)); // 26%\n\n  // Un pattern tuo, quando nessun costruttore basta.\n  print(NumberFormat(\"#,##0.0 'km'\", 'it_IT').format(n));\n  // 1.234,5 km\n\n  // E la strada inversa: null se non è un numero.\n  print(NumberFormat.decimalPattern('it_IT').tryParse('1.234,5'));\n  // 1234.5\n}\n",
+              "focus": "  // La valuta non è la lingua: indica sempre quale.\n  final euroIt = NumberFormat.simpleCurrency(\n    locale: 'it_IT',\n    name: 'EUR',\n  );\n  final euroUs = NumberFormat.simpleCurrency(\n    locale: 'en_US',\n    name: 'EUR',\n  );\n  print(euroIt.format(n)); // 1.234,50 €\n  print(euroUs.format(n)); // €1,234.50"
+            },
+            {
+              "type": "details",
+              "title": "Perché il test sul prezzo fallisce, se i testi sembrano uguali?",
+              "text": "Lo spazio prima di `€` è uno spazio unificatore, `\\u00A0`, che non va a capo. Se nel test scrivi uno spazio normale, i due testi sono diversi."
+            }
+          ],
+          "question": {
+            "question": "`prezzo` è di 99 **dollari**. Che cosa legge l'utente?",
+            "options": [
+              "L'equivalente in euro, al cambio di oggi",
+              "$99,00",
+              "99,00 €, cioè un prezzo sbagliato"
+            ],
+            "answer": 2,
+            "explanation": "Formattare non è convertire: cambiano simbolo e separatori, non il valore. Il cambio deve arrivare da un'altra parte.",
+            "code": "import 'package:intl/intl.dart';\n\nString mostra(double prezzo) => NumberFormat.simpleCurrency(\n  locale: 'it_IT',\n  name: 'EUR',\n).format(prezzo);\n"
+          }
+        },
+        {
+          "title": "Prima cerca un costruttore già pronto",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "`NumberFormat` ha costruttori con un nome per i casi comuni: valute, percentuali, numeri abbreviati. Preferiscili, perché seguono le abitudini della lingua.\n\nSe nessuno basta, scrivi un **pattern**, un disegno del numero."
+            },
+            {
+              "type": "code",
+              "title": "NumberFormat: abbreviati e pattern",
+              "runtime": "none",
+              "code": "import 'package:intl/intl.dart';\n\nvoid main() {\n  const n = 1234.5;\n\n  print(NumberFormat.decimalPattern('it_IT').format(n)); // 1.234,5\n  print(NumberFormat.decimalPattern('en_US').format(n)); // 1,234.5\n\n  // La valuta non è la lingua: indica sempre quale.\n  final euroIt = NumberFormat.simpleCurrency(\n    locale: 'it_IT',\n    name: 'EUR',\n  );\n  final euroUs = NumberFormat.simpleCurrency(\n    locale: 'en_US',\n    name: 'EUR',\n  );\n  print(euroIt.format(n)); // 1.234,50 €\n  print(euroUs.format(n)); // €1,234.50\n\n  print(NumberFormat.compact(locale: 'en_US').format(98700)); // 98.7K\n  print(NumberFormat.percentPattern('it_IT').format(0.256)); // 26%\n\n  // Un pattern tuo, quando nessun costruttore basta.\n  print(NumberFormat(\"#,##0.0 'km'\", 'it_IT').format(n));\n  // 1.234,5 km\n\n  // E la strada inversa: null se non è un numero.\n  print(NumberFormat.decimalPattern('it_IT').tryParse('1.234,5'));\n  // 1234.5\n}\n",
+              "focus": "  print(NumberFormat.compact(locale: 'en_US').format(98700)); // 98.7K\n  print(NumberFormat.percentPattern('it_IT').format(0.256)); // 26%\n\n  // Un pattern tuo, quando nessun costruttore basta.\n  print(NumberFormat(\"#,##0.0 'km'\", 'it_IT').format(n));\n  // 1.234,5 km"
+            }
+          ],
+          "question": {
+            "question": "Vuoi mostrare 98700 visite come `98.7K`. Che cosa va nel buco?",
+            "options": [
+              "`decimalPattern`",
+              "`compact`",
+              "`percentPattern`"
+            ],
+            "answer": 1,
+            "explanation": "`compact` abbrevia il numero secondo la lingua. `decimalPattern` lo scriverebbe per intero: `98,700`.",
+            "code": "import 'package:intl/intl.dart';\n\nfinal visite = NumberFormat.___(locale: 'en_US')\n    .format(98700);\n"
+          }
+        },
+        {
+          "title": "Leggi un pattern simbolo per simbolo",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Il punto e la virgola del pattern si scrivono sempre all'americana. Nel risultato seguono la lingua."
+            },
+            {
+              "type": "table",
+              "headers": [
+                "Simbolo",
+                "Nel numero significa"
+              ],
+              "rows": [
+                [
+                  "`0`",
+                  "una cifra, scritta anche se è zero"
+                ],
+                [
+                  "`#`",
+                  "una cifra, omessa se non serve"
+                ],
+                [
+                  "`.` e `,`",
+                  "separatore dei decimali e delle migliaia"
+                ],
+                [
+                  "`%`",
+                  "moltiplica per 100 e aggiunge il segno"
+                ],
+                [
+                  "`¤`",
+                  "la valuta: il codice, come `EUR`, o il simbolo che passi a `currency`"
+                ],
+                [
+                  "`-`",
+                  "il segno meno"
+                ],
+                [
+                  "`'testo'`",
+                  "testo lasciato com'è"
+                ],
+                [
+                  "`;`",
+                  "separa il formato dei positivi da quello dei negativi"
+                ]
+              ]
+            },
+            {
+              "type": "details",
+              "title": "Notazione scientifica, e nessun pattern",
+              "text": "`E` separa mantissa ed esponente. Con `E+0` anche l'esponente positivo ha il segno.\n\nSenza pattern, `NumberFormat()` scrive almeno una cifra intera e al massimo tre decimali."
+            }
+          ],
+          "question": {
+            "question": "Che testo produce questo pattern?",
+            "options": [
+              "`1.234,50`",
+              "`1234.50`",
+              "`1234,50`"
+            ],
+            "answer": 2,
+            "explanation": "Il punto del pattern dice dove vanno i decimali, e in italiano esce come virgola. Le migliaia restano attaccate: nel pattern non c'è la `,`.",
+            "code": "import 'package:intl/intl.dart';\n\nfinal testo = NumberFormat('0.00', 'it_IT').format(1234.5);\n"
+          }
+        },
+        {
+          "title": "Nelle date l'ordine lo sceglie la lingua",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Nei costruttori di `DateFormat` ogni lettera è un pezzo. `yMMMMd` è anno, mese per esteso e giorno, nell'**ordine che la lingua vuole**.\n\nCon un pattern tuo l'ordine è fisso. Va bene per un formato tecnico, non per una data che legge una persona."
+            },
+            {
+              "type": "code",
+              "title": "DateFormat: le date",
+              "runtime": "none",
+              "code": "import 'package:intl/date_symbol_data_local.dart';\nimport 'package:intl/intl.dart';\n\nFuture<void> main() async {\n  // In un'app Flutter ci pensano i delegate.\n  await initializeDateFormatting();\n  final visita = DateTime(2026, 3, 9, 18, 5);\n\n  print(DateFormat.yMMMMd('it').format(visita)); // 9 marzo 2026\n  print(DateFormat.yMMMMd('en').format(visita)); // March 9, 2026\n  print(DateFormat.yMd('fr_CA').format(visita)); // 2026-03-09\n\n  // MM è il mese, mm i minuti; HH va fino a 23, hh fino a 12.\n  print(DateFormat('dd/MM/yyyy HH:mm').format(visita));\n  // 09/03/2026 18:05\n  print(DateFormat(\"EEEE 'alle' H:mm\", 'it').format(visita));\n  // lunedì alle 18:05\n\n  // tryParse accetta anche il 31 febbraio e lo sposta a marzo.\n  print(DateFormat('dd/MM/yyyy').tryParse('31/02/2026'));\n  // 2026-03-03 00:00:00.000\n  print(DateFormat('dd/MM/yyyy').tryParseStrict('31/02/2026'));\n  // null\n}\n",
+              "focus": "  print(DateFormat.yMMMMd('it').format(visita)); // 9 marzo 2026\n  print(DateFormat.yMMMMd('en').format(visita)); // March 9, 2026\n  print(DateFormat.yMd('fr_CA').format(visita)); // 2026-03-09"
+            }
+          ],
+          "question": {
+            "question": "La data deve sembrare naturale a un italiano e a un americano. Che cosa va nel buco?",
+            "options": [
+              "`('dd/MM/yyyy', lingua)`",
+              "`('MM/dd/yyyy', lingua)`",
+              "`.yMMMMd(lingua)`"
+            ],
+            "answer": 2,
+            "explanation": "Dà \"9 marzo 2026\" oppure \"March 9, 2026\". Gli altri due fissano l'ordine, che per uno dei due è sbagliato.",
+            "code": "import 'package:intl/intl.dart';\n\nString data(DateTime giorno, String lingua) =>\n    DateFormat___.format(giorno);\n"
+          }
+        },
+        {
+          "title": "MM è il mese, mm i minuti",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Nei pattern delle date le maiuscole contano:\n\n- `MM` è il mese, `mm` i minuti\n- `HH` arriva a 23, `hh` a 12"
+            },
+            {
+              "type": "code",
+              "title": "DateFormat: i pattern",
+              "runtime": "none",
+              "code": "import 'package:intl/date_symbol_data_local.dart';\nimport 'package:intl/intl.dart';\n\nFuture<void> main() async {\n  // In un'app Flutter ci pensano i delegate.\n  await initializeDateFormatting();\n  final visita = DateTime(2026, 3, 9, 18, 5);\n\n  print(DateFormat.yMMMMd('it').format(visita)); // 9 marzo 2026\n  print(DateFormat.yMMMMd('en').format(visita)); // March 9, 2026\n  print(DateFormat.yMd('fr_CA').format(visita)); // 2026-03-09\n\n  // MM è il mese, mm i minuti; HH va fino a 23, hh fino a 12.\n  print(DateFormat('dd/MM/yyyy HH:mm').format(visita));\n  // 09/03/2026 18:05\n  print(DateFormat(\"EEEE 'alle' H:mm\", 'it').format(visita));\n  // lunedì alle 18:05\n\n  // tryParse accetta anche il 31 febbraio e lo sposta a marzo.\n  print(DateFormat('dd/MM/yyyy').tryParse('31/02/2026'));\n  // 2026-03-03 00:00:00.000\n  print(DateFormat('dd/MM/yyyy').tryParseStrict('31/02/2026'));\n  // null\n}\n",
+              "focus": "  // MM è il mese, mm i minuti; HH va fino a 23, hh fino a 12.\n  print(DateFormat('dd/MM/yyyy HH:mm').format(visita));\n  // 09/03/2026 18:05\n  print(DateFormat(\"EEEE 'alle' H:mm\", 'it').format(visita));\n  // lunedì alle 18:05"
+            }
+          ],
+          "question": {
+            "question": "Sono le 18:05 del 9 marzo 2026. Che testo ottieni?",
+            "options": [
+              "`09/03/2026`",
+              "`09/05/2026`",
+              "Un'eccezione: `mm` non è valido"
+            ],
+            "answer": 1,
+            "explanation": "`mm` sono i minuti, cioè 05. È un errore insidioso: sembra una data plausibile e nessuno se ne accorge.",
+            "code": "import 'package:intl/intl.dart';\n\nfinal adesso = DateTime(2026, 3, 9, 18, 5);\nfinal testo = DateFormat('dd/mm/yyyy').format(adesso);\n"
+          }
+        },
+        {
+          "title": "Per leggere una data, sii severo",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "I formati, di numeri e di date, lavorano anche al contrario: dal testo al valore. `tryParse` dà `null` se il testo non è valido.\n\nCon le date però è di manica larga: accetta il 31 febbraio e lo sposta a marzo. `tryParseStrict` lo rifiuta."
+            },
+            {
+              "type": "code",
+              "title": "DateFormat: dal testo alla data",
+              "runtime": "none",
+              "code": "import 'package:intl/date_symbol_data_local.dart';\nimport 'package:intl/intl.dart';\n\nFuture<void> main() async {\n  // In un'app Flutter ci pensano i delegate.\n  await initializeDateFormatting();\n  final visita = DateTime(2026, 3, 9, 18, 5);\n\n  print(DateFormat.yMMMMd('it').format(visita)); // 9 marzo 2026\n  print(DateFormat.yMMMMd('en').format(visita)); // March 9, 2026\n  print(DateFormat.yMd('fr_CA').format(visita)); // 2026-03-09\n\n  // MM è il mese, mm i minuti; HH va fino a 23, hh fino a 12.\n  print(DateFormat('dd/MM/yyyy HH:mm').format(visita));\n  // 09/03/2026 18:05\n  print(DateFormat(\"EEEE 'alle' H:mm\", 'it').format(visita));\n  // lunedì alle 18:05\n\n  // tryParse accetta anche il 31 febbraio e lo sposta a marzo.\n  print(DateFormat('dd/MM/yyyy').tryParse('31/02/2026'));\n  // 2026-03-03 00:00:00.000\n  print(DateFormat('dd/MM/yyyy').tryParseStrict('31/02/2026'));\n  // null\n}\n",
+              "focus": "  // tryParse accetta anche il 31 febbraio e lo sposta a marzo.\n  print(DateFormat('dd/MM/yyyy').tryParse('31/02/2026'));\n  // 2026-03-03 00:00:00.000\n  print(DateFormat('dd/MM/yyyy').tryParseStrict('31/02/2026'));\n  // null"
+            }
+          ],
+          "question": {
+            "question": "L'utente scrive la sua data di nascita. \"31/02/1990\" deve dare errore. Che cosa va nel buco?",
+            "options": [
+              "`tryParse`",
+              "`tryParseStrict`",
+              "`format`"
+            ],
+            "answer": 1,
+            "explanation": "La versione severa dà `null` se il giorno non esiste. Con `tryParse` salveresti il 3 marzo senza dire niente.",
+            "code": "import 'package:intl/intl.dart';\n\nDateTime? leggi(String testo) =>\n    DateFormat('dd/MM/yyyy').___(testo);\n"
+          }
+        },
+        {
+          "title": "Passa sempre la lingua",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Se non la passi, `intl` usa `Intl.defaultLocale`: vale `en_US` finché nessuno lo cambia. **Non** è la lingua del telefono.\n\nIn un widget scrivi `Localizations.localeOf(context).toString()`."
+            },
+            {
+              "type": "details",
+              "title": "E fuori da Flutter?",
+              "text": "Per date in lingue diverse dall'inglese chiama prima `initializeDateFormatting()`. Senza, ricevi una `LocaleDataException`. Ai numeri non serve. In un'app Flutter ci pensano i delegate.\n\n`intl` ha anche `Bidi` e `BidiFormatter`, per testi che mescolano lingue lette in versi opposti."
+            }
+          ],
+          "question": {
+            "question": "Il telefono è in italiano, ma compare `1,500`. Dov'è l'errore?",
+            "options": [
+              "Manca la lingua in `decimalPattern()`",
+              "Manca un pattern, come `#,##0`",
+              "`decimalPattern` è sempre americano"
+            ],
+            "answer": 0,
+            "explanation": "Senza lingua vale `en_US`, e Flutter non la imposta per te. Un pattern non basta: anche i suoi separatori seguono la lingua.",
+            "code": "import 'package:intl/intl.dart';\n\nfinal totale = NumberFormat.decimalPattern().format(1500);\n"
+          }
+        }
+      ],
+      "takeaways": [
+        "Usa i costruttori con un nome: conoscono ordine, separatori e posto della valuta.",
+        "Passa sempre la lingua: senza, `intl` scrive in inglese americano.",
+        "`MM` è il mese e `mm` i minuti, `HH` arriva a 23 e `hh` a 12.",
+        "Per leggere la data scritta da un utente usa `tryParseStrict`."
+      ],
+      "updates": [
+        {
+          "kind": "added",
+          "since": "intl 0.19",
+          "text": "La versione del libro, la 0.18, leggeva i testi solo con metodi che lanciano un'eccezione, come `parse`. Oggi `NumberFormat` ha `tryParse`, e `DateFormat` anche `tryParseStrict`: danno `null` quando il testo non è valido.",
+          "url": "https://pub.dev/packages/intl/changelog"
+        }
+      ]
+    },
+    {
+      "id": "15-06",
+      "title": "Messaggi con valori e plurali",
+      "goal": "Scrivere messaggi con valori, quantità e varianti, giusti in ogni lingua.",
+      "bookSections": [
+        "15.D1"
+      ],
+      "bookPages": "550-555",
+      "steps": [
+        {
+          "title": "Mai incollare pezzi di frase",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "\"Ciao \" più il nome più \"!\" sembra innocuo. Ma in un'altra lingua il nome può andare in fondo, o volere un altro verbo.\n\nLa frase intera sta nell'ARB, con un buco tra graffe: un **placeholder**. Il file template lo descrive. Qui il template è quello italiano."
+            },
+            {
+              "type": "code",
+              "title": "app_it.arb: un buco",
+              "language": "json",
+              "code": "{\n  \"welcome\": \"Bentornata, {name}\",\n  \"@welcome\": {\n    \"placeholders\": { \"name\": { \"type\": \"String\" } }\n  },\n\n  \"seats\": \"{n, plural, =0{Pieno} =1{Ultimo posto} other{{n} posti}}\",\n  \"@seats\": {\n    \"placeholders\": { \"n\": { \"type\": \"int\" } }\n  },\n\n  \"delivery\": \"{mode, select, home{A casa} other{Ritiro}}\",\n  \"@delivery\": {\n    \"placeholders\": { \"mode\": { \"type\": \"String\" } }\n  }\n}\n",
+              "focus": "  \"welcome\": \"Bentornata, {name}\",\n  \"@welcome\": {\n    \"placeholders\": { \"name\": { \"type\": \"String\" } }\n  },"
+            },
+            {
+              "type": "details",
+              "title": "Graffe vere, e messaggi con tanti buchi",
+              "text": "Due opzioni di `l10n.yaml`:\n\n- `use-escaping: true`: per scrivere una graffa vera, chiudila tra apici singoli. Un apice vero si raddoppia.\n- `use-named-parameters: true`: genera metodi con parametri nominati, più chiari quando i buchi sono tre."
+            }
+          ],
+          "question": {
+            "question": "Vuoi salutare Ada. Che cosa va nel buco?",
+            "options": [
+              "`l10n.welcome + 'Ada'`",
+              "`l10n.welcome('Ada')`",
+              "`l10n.welcome`"
+            ],
+            "answer": 1,
+            "explanation": "Un messaggio con un buco non genera un getter ma un metodo, con un parametro per buco. \"Bentornata, Ada\" esce intera, con il nome dove lo vuole la lingua.",
+            "code": "// Generato da gen-l10n.\nabstract class AppLocalizations {\n  String welcome(String name);\n}\n\nWidget saluto(AppLocalizations l10n) => Text(___);\n"
+          }
+        },
+        {
+          "title": "plural sceglie in base alla quantità",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "\"1 posti\" suona male. Con `plural` il messaggio cambia con il numero:\n\n- `seats(0)` dà \"Pieno\"\n- `seats(1)` dà \"Ultimo posto\"\n- `seats(12)` dà \"12 posti\"\n\n`other` è **obbligatorio**: risponde a tutto ciò che non hai previsto."
+            },
+            {
+              "type": "code",
+              "title": "app_it.arb: una quantità",
+              "language": "json",
+              "code": "{\n  \"welcome\": \"Bentornata, {name}\",\n  \"@welcome\": {\n    \"placeholders\": { \"name\": { \"type\": \"String\" } }\n  },\n\n  \"seats\": \"{n, plural, =0{Pieno} =1{Ultimo posto} other{{n} posti}}\",\n  \"@seats\": {\n    \"placeholders\": { \"n\": { \"type\": \"int\" } }\n  },\n\n  \"delivery\": \"{mode, select, home{A casa} other{Ritiro}}\",\n  \"@delivery\": {\n    \"placeholders\": { \"mode\": { \"type\": \"String\" } }\n  }\n}\n",
+              "focus": "  \"seats\": \"{n, plural, =0{Pieno} =1{Ultimo posto} other{{n} posti}}\",\n  \"@seats\": {\n    \"placeholders\": { \"n\": { \"type\": \"int\" } }\n  },"
+            }
+          ],
+          "question": {
+            "question": "Il messaggio è `{n, plural, =0{Vuoto} =1{Un elemento}}`. Che cosa succede?",
+            "options": [
+              "Con 2 mostra una stringa vuota",
+              "Con 2 mostra \"Un elemento\"",
+              "La generazione fallisce: manca `other`"
+            ],
+            "answer": 2,
+            "explanation": "Te ne accorgi quando generi il codice, non quando un utente ha due elementi."
+          }
+        },
+        {
+          "title": "select sceglie in base a una parola",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "`select` funziona con le stringhe: il tipo di consegna, il genere di una persona.\n\nConfronta alla lettera: maiuscole e spazi contano. Anche qui `other` è obbligatorio."
+            },
+            {
+              "type": "code",
+              "title": "app_it.arb: una parola",
+              "language": "json",
+              "code": "{\n  \"welcome\": \"Bentornata, {name}\",\n  \"@welcome\": {\n    \"placeholders\": { \"name\": { \"type\": \"String\" } }\n  },\n\n  \"seats\": \"{n, plural, =0{Pieno} =1{Ultimo posto} other{{n} posti}}\",\n  \"@seats\": {\n    \"placeholders\": { \"n\": { \"type\": \"int\" } }\n  },\n\n  \"delivery\": \"{mode, select, home{A casa} other{Ritiro}}\",\n  \"@delivery\": {\n    \"placeholders\": { \"mode\": { \"type\": \"String\" } }\n  }\n}\n",
+              "focus": "  \"delivery\": \"{mode, select, home{A casa} other{Ritiro}}\",\n  \"@delivery\": {\n    \"placeholders\": { \"mode\": { \"type\": \"String\" } }\n  }"
+            }
+          ],
+          "question": {
+            "question": "`\"{role, select, admin{Tutto} other{Solo lettura}}\"` si comporta come questa funzione. Che cosa stampa?",
+            "options": [
+              "`Tutto / Tutto`",
+              "`Tutto / Solo lettura`",
+              "`Solo lettura / Tutto`"
+            ],
+            "answer": 2,
+            "explanation": "`Admin` non è `admin`, quindi finisce in `other`. Se il valore è un enum passa `ruolo.name`: è sempre scritto uguale.",
+            "code": "String permessi(String role) => switch (role) {\n  'admin' => 'Tutto',\n  _ => 'Solo lettura',\n};\n\nvoid main() {\n  print(permessi('Admin'));\n  print(permessi('admin'));\n}\n"
+          }
+        },
+        {
+          "title": "Ogni lingua ha i suoi plurali",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Perché non un `if (n == 1)` nel widget? All'italiano bastano quasi sempre due forme. Il russo distingue 1, da 2 a 4, e da 5 in poi. E 21 si comporta come 1.\n\nPer questo, accanto a `=0`, `=1` e `=2`, esistono `few` e `many`. La regola la conosce `intl`."
+            },
+            {
+              "type": "code",
+              "title": "La regola la conosce intl, non tu",
+              "runtime": "none",
+              "code": "import 'package:intl/intl.dart';\n\nString file(int n) => Intl.pluralLogic(\n  n,\n  locale: 'ru',\n  one: '$n файл',\n  few: '$n файла',\n  many: '$n файлов',\n  other: '$n файла',\n);\n\nvoid main() {\n  for (final n in [1, 3, 5, 21]) {\n    print(file(n));\n  }\n  // 1 файл, 3 файла, 5 файлов, 21 файл\n}\n",
+              "focus": "String file(int n) => Intl.pluralLogic(\n  n,\n  locale: 'ru',\n  one: '$n файл',\n  few: '$n файла',\n  many: '$n файлов',\n  other: '$n файла',\n);\n\nvoid main() {\n  for (final n in [1, 3, 5, 21]) {\n    print(file(n));\n  }\n  // 1 файл, 3 файла, 5 файлов, 21 файл\n}"
+            },
+            {
+              "type": "details",
+              "title": "In russo posso scrivere \"un file\" per =1?",
+              "text": "No. `=1` e `one` finiscono nello stesso posto, e in russo quel testo serve anche per 21.\n\nIn lingue così scrivi `{n}` anche lì."
+            }
+          ],
+          "question": {
+            "question": "`app_en.arb`, il template, non ha `few` e `many`. Chi traduce li può aggiungere in `app_ru.arb`?",
+            "options": [
+              "No: i file devono avere gli stessi casi",
+              "Sì, ma solo se li aggiungi anche all'inglese",
+              "Sì: ogni file elenca le forme della sua lingua"
+            ],
+            "answer": 2,
+            "explanation": "Il template fissa messaggi e placeholder, non i casi del plurale. In russo `few` serve già per 2, in inglese non verrebbe mai scelto."
+          }
+        },
+        {
+          "title": "Il prezzo lo formatta il messaggio",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Un placeholder numerico o `DateTime` può avere un `format`. È il nome di un costruttore di `NumberFormat` o `DateFormat`, quelli della lezione precedente.\n\nIl widget passa il dato grezzo. La lingua è già quella giusta."
+            },
+            {
+              "type": "code",
+              "title": "Un prezzo dentro il messaggio",
+              "language": "json",
+              "code": "{\n  \"total\": \"Totale: {amount}\",\n  \"@total\": {\n    \"placeholders\": {\n      \"amount\": {\n        \"type\": \"double\",\n        \"format\": \"simpleCurrency\",\n        \"optionalParameters\": { \"name\": \"EUR\", \"decimalDigits\": 2 }\n      }\n    }\n  },\n\n  \"pickup\": \"Ritiro: {day}\",\n  \"@pickup\": {\n    \"placeholders\": {\n      \"day\": {\n        \"type\": \"DateTime\",\n        \"format\": \"EEEE d MMMM\",\n        \"isCustomDateFormat\": true\n      }\n    }\n  }\n}\n",
+              "focus": "  \"total\": \"Totale: {amount}\",\n  \"@total\": {\n    \"placeholders\": {\n      \"amount\": {\n        \"type\": \"double\",\n        \"format\": \"simpleCurrency\",\n        \"optionalParameters\": { \"name\": \"EUR\", \"decimalDigits\": 2 }\n      }\n    }\n  },"
+            }
+          ],
+          "question": {
+            "question": "Il prezzo è già pronto, scritto a mano. Compila?",
+            "options": [
+              "Sì, e si legge \"Totale: 12,50 €\"",
+              "Non compila: `total` vuole un `double`",
+              "Sì, ma il simbolo dell'euro si vede due volte"
+            ],
+            "answer": 1,
+            "explanation": "Passa il dato grezzo: `l10n.total(12.5)`. A virgola, decimali e simbolo pensa il `format`, nella lingua giusta.",
+            "code": "// Generato da gen-l10n.\nabstract class AppLocalizations {\n  String total(double amount);\n}\n\nWidget totale(AppLocalizations l10n) =>\n    Text(l10n.total('12,50 €'));\n"
+          }
+        },
+        {
+          "title": "Una data composta da te",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Vuoi \"lunedì 9 marzo\", e nessun costruttore fa al caso tuo? Scrivi il pattern in `format`, e aggiungi `isCustomDateFormat`."
+            },
+            {
+              "type": "code",
+              "title": "Una data dentro il messaggio",
+              "language": "json",
+              "code": "{\n  \"total\": \"Totale: {amount}\",\n  \"@total\": {\n    \"placeholders\": {\n      \"amount\": {\n        \"type\": \"double\",\n        \"format\": \"simpleCurrency\",\n        \"optionalParameters\": { \"name\": \"EUR\", \"decimalDigits\": 2 }\n      }\n    }\n  },\n\n  \"pickup\": \"Ritiro: {day}\",\n  \"@pickup\": {\n    \"placeholders\": {\n      \"day\": {\n        \"type\": \"DateTime\",\n        \"format\": \"EEEE d MMMM\",\n        \"isCustomDateFormat\": true\n      }\n    }\n  }\n}\n",
+              "focus": "  \"pickup\": \"Ritiro: {day}\",\n  \"@pickup\": {\n    \"placeholders\": {\n      \"day\": {\n        \"type\": \"DateTime\",\n        \"format\": \"EEEE d MMMM\",\n        \"isCustomDateFormat\": true\n      }\n    }\n  }"
+            }
+          ],
+          "question": {
+            "question": "Hai scritto `\"day\": {\"type\": \"DateTime\", \"format\": \"d MMM\"}` e la generazione fallisce. Perché?",
+            "options": [
+              "`d MMM` non è il nome di un costruttore: manca `isCustomDateFormat`",
+              "Negli ARB le date vanno passate come stringhe",
+              "Manca la lingua nel `format`"
+            ],
+            "answer": 0,
+            "explanation": "Senza quell'opzione `format` è il nome di un costruttore, come `yMMMd`. La lingua non va indicata: è quella del file."
+          }
+        },
+        {
+          "title": "Scegli il formato del numero",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Ecco come esce 118000.619. I formati con l'asterisco accettano `optionalParameters`, per esempio i decimali o la valuta."
+            },
+            {
+              "type": "table",
+              "headers": [
+                "`format`",
+                "In inglese",
+                "In italiano"
+              ],
+              "rows": [
+                [
+                  "`decimalPattern`",
+                  "118,000.619",
+                  "118.000,619"
+                ],
+                [
+                  "`compact`",
+                  "118K",
+                  "118K"
+                ],
+                [
+                  "`compactLong`",
+                  "118 thousand",
+                  "118 mila"
+                ],
+                [
+                  "`currency` *",
+                  "USD118,000.62",
+                  "118.000,62 EUR"
+                ],
+                [
+                  "`simpleCurrency` *",
+                  "$118,000.62",
+                  "118.000,62 €"
+                ],
+                [
+                  "`compactCurrency` *",
+                  "USD118K",
+                  "118K EUR"
+                ],
+                [
+                  "`compactSimpleCurrency` *",
+                  "$118K",
+                  "118K €"
+                ],
+                [
+                  "`percentPattern`",
+                  "11,800,062%",
+                  "11.800.062%"
+                ]
+              ]
+            },
+            {
+              "type": "details",
+              "title": "Ci sono altri formati?",
+              "text": "- `decimalPatternDigits` *: 118,000.6 in inglese, 118.000,6 in italiano, con `decimalDigits` a 1.\n- `decimalPercentPattern` *: 11,800,061.9% in inglese, 11.800.061,9% in italiano, con `decimalDigits` a 1.\n- `scientificPattern`: 1E5 in tutte e due."
+            }
+          ],
+          "question": {
+            "question": "Su una card c'è posto per \"118 mila\", non per il numero intero. Quale `format`?",
+            "options": [
+              "`compact`",
+              "`compactLong`",
+              "`decimalPattern`"
+            ],
+            "answer": 1,
+            "explanation": "`compactLong` abbrevia con una parola: \"118 thousand\", \"118 mila\". `compact` usa la lettera: 118K."
+          }
+        }
+      ],
+      "takeaways": [
+        "La frase intera sta nell'ARB: mai concatenare pezzi tradotti.",
+        "`plural` sceglie per quantità, `select` per valore esatto. `other` è sempre obbligatorio.",
+        "Le forme plurali dipendono dalla lingua: le regole le applica `intl`.",
+        "`format` nomina un costruttore di `NumberFormat` o `DateFormat`."
+      ],
+      "updates": [
+        {
+          "kind": "changed",
+          "since": "Flutter 3.27",
+          "text": "Nel libro `isCustomDateFormat` è la stringa `\"true\"`. Ora accetta un vero booleano, e la stringa continua a funzionare.",
+          "url": "https://docs.flutter.dev/release/release-notes/release-notes-3.27.0"
+        }
+      ],
+      "exercise": {
+        "prompt": "Scrivi a mano un metodo come quelli di `gen-l10n`:\n\n- 0: \"Nessun commento\"\n- 1: \"Un commento\"\n- altri numeri: \"N commenti\"\n- da 1000 in su: \"mille e più commenti\"\n\nL'ultima regola il `plural` di un ARB non la sa esprimere.",
+        "runtime": "dart",
+        "starter": "String commenti(int n) {\n  throw UnimplementedError();\n}\n\nvoid main() {\n  const attesi = {\n    0: 'Nessun commento',\n    1: 'Un commento',\n    2: '2 commenti',\n    999: '999 commenti',\n    1000: 'mille e più commenti',\n    25000: 'mille e più commenti',\n  };\n  for (final MapEntry(key: n, value: atteso) in attesi.entries) {\n    final testo = commenti(n);\n    if (testo != atteso) {\n      throw StateError('Con $n: atteso \"$atteso\", non \"$testo\"');\n    }\n  }\n  print('✅ Tutte le quantità hanno la frase giusta');\n}\n",
+        "solution": "String commenti(int n) => switch (n) {\n  0 => 'Nessun commento',\n  1 => 'Un commento',\n  >= 1000 => 'mille e più commenti',\n  _ => '$n commenti',\n};\n\nvoid main() {\n  const attesi = {\n    0: 'Nessun commento',\n    1: 'Un commento',\n    2: '2 commenti',\n    999: '999 commenti',\n    1000: 'mille e più commenti',\n    25000: 'mille e più commenti',\n  };\n  for (final MapEntry(key: n, value: atteso) in attesi.entries) {\n    final testo = commenti(n);\n    if (testo != atteso) {\n      throw StateError('Con $n: atteso \"$atteso\", non \"$testo\"');\n    }\n  }\n  print('✅ Tutte le quantità hanno la frase giusta');\n}\n"
+      }
+    },
+    {
+      "id": "15-07",
+      "title": "Un'app che possono usare tutti",
+      "goal": "Controllare testo, contrasto, bersagli e screen reader prima di pubblicare.",
+      "bookSections": [
+        "15.2"
+      ],
+      "bookPages": "542-543",
+      "steps": [
+        {
+          "title": "Accessibile vuol dire usabile da tutti",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "C'è chi vede poco, chi non vede, chi muove male le mani. E c'è chi ha solo il sole sullo schermo. In molti paesi è anche un obbligo di legge.\n\nI widget standard fanno gran parte del lavoro. A te restano quattro controlli:\n\n- testo grande\n- contrasto\n- bersagli da toccare\n- screen reader"
+            }
+          ],
+          "question": {
+            "question": "Leggi la mappa in spiaggia, con il sole sullo schermo. Quale controllo ti aiuta di più?",
+            "options": [
+              "Lo screen reader",
+              "I bersagli grandi",
+              "Il contrasto"
+            ],
+            "answer": 2,
+            "explanation": "Un testo ben staccato dallo sfondo si legge anche al sole. L'accessibilità non riguarda solo chi ha una disabilità."
+          }
+        },
+        {
+          "title": "Il testo cresce, lasciagli spazio",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Chi ingrandisce i caratteri nelle impostazioni li vede più grandi anche nella tua app. Tu non fai niente, ma lascia spazio: un'altezza fissa **taglia** il testo, un'altezza minima cresce con lui.\n\nL'ingrandimento è un `TextScaler`. Qui lo simula uno slider."
+            },
+            {
+              "type": "code",
+              "title": "Altezza fissa contro altezza minima",
+              "runtime": "flutter",
+              "code": "import 'package:material_ui/material_ui.dart';\n\nvoid main() => runApp(const MaterialApp(home: ProvaTesto()));\n\nclass ProvaTesto extends StatefulWidget {\n  const ProvaTesto({super.key});\n\n  @override\n  State<ProvaTesto> createState() => _ProvaTestoState();\n}\n\nclass _ProvaTestoState extends State<ProvaTesto> {\n  double _scala = 1;\n\n  @override\n  Widget build(BuildContext context) => Scaffold(\n    body: ListView(\n      padding: const EdgeInsets.all(16),\n      children: [\n        Slider(\n          min: 1,\n          max: 3,\n          value: _scala,\n          semanticFormatterCallback: (v) =>\n              '${(v * 100).round()} per cento',\n          onChanged: (v) => setState(() => _scala = v),\n        ),\n        MediaQuery(\n          data: MediaQuery.of(context).copyWith(\n            textScaler: TextScaler.linear(_scala),\n          ),\n          child: const Column(\n            spacing: 16,\n            children: [\n              // Il testo viene tagliato.\n              Riquadro(BoxConstraints.tightFor(height: 40)),\n              // Il riquadro cresce con il testo.\n              Riquadro(BoxConstraints(minHeight: 40)),\n            ],\n          ),\n        ),\n      ],\n    ),\n  );\n}\n\nclass Riquadro extends StatelessWidget {\n  const Riquadro(this.vincoli, {super.key});\n\n  final BoxConstraints vincoli;\n\n  @override\n  Widget build(BuildContext context) => Container(\n    constraints: vincoli,\n    width: 220,\n    padding: const EdgeInsets.all(8),\n    clipBehavior: Clip.hardEdge,\n    decoration: const BoxDecoration(color: Color(0xFFFFE082)),\n    child: const Text('Il ritiro è domani alle nove'),\n  );\n}\n",
+              "focus": "        MediaQuery(\n          data: MediaQuery.of(context).copyWith(\n            textScaler: TextScaler.linear(_scala),\n          ),\n          child: const Column(\n            spacing: 16,\n            children: [\n              // Il testo viene tagliato.\n              Riquadro(BoxConstraints.tightFor(height: 40)),\n              // Il riquadro cresce con il testo.\n              Riquadro(BoxConstraints(minHeight: 40)),\n            ],\n          ),\n        ),"
+            },
+            {
+              "type": "note",
+              "text": "Premi **Prova** e trascina lo slider."
+            }
+          ],
+          "question": {
+            "question": "Il pulsante è alto 40, ma con i caratteri grandi deve crescere. Che cosa va nel buco?",
+            "options": [
+              "`minHeight: 40`",
+              "`maxHeight: 40`",
+              "`minHeight: 40, maxHeight: 40`"
+            ],
+            "answer": 0,
+            "explanation": "Un minimo lascia crescere il riquadro con il testo. Un massimo, da solo o con il minimo, taglia proprio chi ha ingrandito i caratteri.",
+            "code": "final pulsante = ConstrainedBox(\n  constraints: const BoxConstraints(___),\n  child: const Text('Conferma il ritiro'),\n);\n"
+          }
+        },
+        {
+          "title": "Il testo deve staccarsi dallo sfondo",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Il contrasto è un rapporto tra testo e sfondo. Serve almeno:\n\n- **4,5:1** per il testo normale\n- **3:1** per il testo grande, da 18 punti, o da 14 in grassetto\n\nUn grigio chiaro su bianco non ci arriva."
+            }
+          ],
+          "question": {
+            "question": "Il tuo grigio su bianco ha contrasto 3,6:1. Dove lo puoi usare?",
+            "options": [
+              "Ovunque: supera 3:1",
+              "In un titolo da 24 punti",
+              "In una nota da 12 punti"
+            ],
+            "answer": 1,
+            "explanation": "Al testo grande basta 3:1. La nota da 12 punti è testo normale, e ha bisogno di 4,5:1."
+          }
+        },
+        {
+          "title": "Il colore da solo non basta",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "C'è chi il rosso non lo distingue, e chi non vede lo schermo. Un colore può accompagnare un'informazione, ma non deve essere l'**unico** a darla.\n\nAccanto metti un'icona o un testo."
+            }
+          ],
+          "question": {
+            "question": "Il campo ha un errore, e il bordo diventa rosso. Come lo dici anche a chi il rosso non lo vede?",
+            "options": [
+              "`hintText`",
+              "`fillColor`",
+              "`errorText`"
+            ],
+            "answer": 2,
+            "explanation": "`errorText` colora il bordo e aggiunge un messaggio, che si vede e si sente. Un altro colore avrebbe lo stesso problema, e `hintText` è solo un suggerimento.",
+            "code": "const campo = TextField(\n  decoration: InputDecoration(\n    labelText: 'CAP',\n    ___: 'Servono cinque cifre',\n  ),\n);\n"
+          }
+        },
+        {
+          "title": "Bersagli grandi quanto un dito",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Un'icona da 24 è difficile da toccare. Le linee guida chiedono almeno 48x48 pixel logici su Android e 44x44 su iOS. Se c'è posto stai più largo, per esempio 52x52.\n\nSui telefoni i pulsanti di Material rispettano già il limite, anche quando il disegno è più piccolo. Un tuo `GestureDetector` no."
+            }
+          ],
+          "question": {
+            "question": "Il cestino è da 24 e si tocca male. Come allarghi il bersaglio senza ingrandire il disegno?",
+            "options": [
+              "Con un `IconButton` al posto del `GestureDetector`",
+              "Con una `Semantics` attorno, con `button: true`",
+              "Non si può: il bersaglio è il disegno"
+            ],
+            "answer": 0,
+            "explanation": "Sui telefoni `IconButton` tiene l'icona da 24 dentro un'area di 48. `Semantics` descrive il pulsante, ma non cambia la zona da toccare.",
+            "code": "Widget cestino(VoidCallback svuota) => GestureDetector(\n  onTap: svuota,\n  child: const Icon(Icons.delete, size: 24),\n);\n"
+          }
+        },
+        {
+          "title": "Chiudi gli occhi e prova l'app",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Lo **screen reader** legge lo schermo a voce, e si usa con i gesti o la tastiera. Accendilo su un dispositivo vero, chiudi gli occhi e completa un'operazione. Nessun altro controllo insegna di più."
+            },
+            {
+              "type": "note",
+              "text": "Sul web lo strato per gli screen reader è spento, per non rallentare: l'utente lo accende da un pulsante invisibile. Per averlo subito chiama `ensureSemantics()` dopo `runApp`."
+            },
+            {
+              "type": "details",
+              "title": "Quale screen reader ho?",
+              "text": "- **TalkBack** su Android\n- **VoiceOver** su iOS e macOS\n- **NVDA** o **JAWS** su Windows\n- **Orca** su Linux"
+            }
+          ],
+          "question": {
+            "question": "È un'app web. Lo screen reader deve funzionare da subito. Che cosa va nel buco?",
+            "options": [
+              "`runApp`",
+              "`SemanticsBinding.instance.ensureSemantics`",
+              "`WidgetsFlutterBinding.ensureInitialized`"
+            ],
+            "answer": 1,
+            "explanation": "Accende lo strato per gli screen reader senza aspettare il pulsante invisibile. `ensureInitialized` prepara Flutter, ma quello strato resta spento.",
+            "code": "import 'package:flutter/semantics.dart';\n\nvoid main() {\n  runApp(const MaterialApp(home: Text('Orari')));\n  ___();\n}\n"
+          }
+        },
+        {
+          "title": "Metti i controlli in un test",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Contrasto, bersagli ed etichette si controllano anche in un widget test. Così nessuno li rompe per sbaglio."
+            },
+            {
+              "type": "code",
+              "title": "Le linee guida in un test",
+              "runtime": "none",
+              "code": "import 'package:flutter_test/flutter_test.dart';\nimport 'package:material_ui/material_ui.dart';\n\nvoid main() {\n  testWidgets('il carrello è accessibile', (tester) async {\n    final semantica = tester.ensureSemantics();\n    await tester.pumpWidget(\n      MaterialApp(\n        home: Scaffold(\n          body: IconButton(\n            tooltip: 'Svuota il carrello',\n            onPressed: () {},\n            icon: const Icon(Icons.delete),\n          ),\n        ),\n      ),\n    );\n\n    for (final regola in const [\n      androidTapTargetGuideline,\n      iOSTapTargetGuideline,\n      labeledTapTargetGuideline,\n      textContrastGuideline,\n    ]) {\n      await expectLater(tester, meetsGuideline(regola));\n    }\n    semantica.dispose();\n  });\n}\n",
+              "focus": "    for (final regola in const [\n      androidTapTargetGuideline,\n      iOSTapTargetGuideline,\n      labeledTapTargetGuideline,\n      textContrastGuideline,\n    ]) {\n      await expectLater(tester, meetsGuideline(regola));\n    }\n    semantica.dispose();"
+            }
+          ],
+          "question": {
+            "question": "Qualcuno toglie il `tooltip` dall'`IconButton` del test. Quale regola fallisce?",
+            "options": [
+              "`androidTapTargetGuideline`",
+              "`textContrastGuideline`",
+              "`labeledTapTargetGuideline`"
+            ],
+            "answer": 2,
+            "explanation": "Il pulsante si tocca ancora bene, ma non ha più un nome. Quella regola chiede un'etichetta a tutto ciò che si può toccare."
+          }
+        }
+      ],
+      "takeaways": [
+        "Non fissare l'altezza di ciò che contiene testo: usa un minimo.",
+        "Contrasto almeno 4,5:1, bersagli almeno 48x48, e mai solo il colore a dire qualcosa.",
+        "Prova l'app con uno screen reader su un dispositivo vero.",
+        "`meetsGuideline` porta questi controlli nei test."
+      ],
+      "updates": [
+        {
+          "kind": "deprecated",
+          "since": "Flutter 3.16",
+          "text": "Il libro ingrandisce il testo con `textScaleFactor: 1.5`. È deprecato: al suo posto c'è `textScaler: TextScaler.linear(1.5)`, e per leggere quello attuale `MediaQuery.textScalerOf(context)`. Il motivo è Android 14, che ingrandisce i testi già grandi meno di quelli piccoli: un solo moltiplicatore non basta più.",
+          "url": "https://docs.flutter.dev/release/breaking-changes/deprecate-textscalefactor"
+        }
+      ],
+      "exercise": {
+        "prompt": "Calcola il contrasto come gli strumenti ufficiali.\n\n- `contrasto`: la luminanza del colore più chiaro più 0.05, divisa per quella del più scuro più 0.05. `luminanza` è già scritta.\n- `leggibile`: vero da 4.5 in su, o da 3 per il testo grande.",
+        "runtime": "dart",
+        "starter": "import 'dart:math';\n\n/// Quanto è luminoso un colore 0xRRGGBB, da 0 a 1.\ndouble luminanza(int rgb) {\n  double canale(int spostamento) {\n    final c = (rgb >> spostamento & 0xFF) / 255;\n    return c <= 0.03928\n        ? c / 12.92\n        : pow((c + 0.055) / 1.055, 2.4).toDouble();\n  }\n\n  final (r, g, b) = (canale(16), canale(8), canale(0));\n  return 0.2126 * r + 0.7152 * g + 0.0722 * b;\n}\n\ndouble contrasto(int a, int b) {\n  // Attento a chi dei due è il più chiaro.\n  throw UnimplementedError();\n}\n\nbool leggibile(int testo, int sfondo, {bool grande = false}) {\n  throw UnimplementedError();\n}\n\nvoid main() {\n  const bianco = 0xFFFFFF;\n  if ((contrasto(0x000000, bianco) - 21).abs() > 0.01) {\n    throw StateError('Nero su bianco deve dare 21');\n  }\n  if (contrasto(bianco, 0x000000) < 1) {\n    throw StateError(\"L'ordine dei colori non deve contare\");\n  }\n  if (!leggibile(0x767676, bianco)) {\n    throw StateError('0x767676 su bianco si legge: 4.54');\n  }\n  if (leggibile(0x777777, bianco)) {\n    throw StateError('0x777777 su bianco no: 4.48');\n  }\n  if (!leggibile(0x777777, bianco, grande: true)) {\n    throw StateError('Ma per il testo grande basta 3');\n  }\n  print('✅ Un grigio di differenza decide tutto');\n}\n",
+        "solution": "import 'dart:math';\n\n/// Quanto è luminoso un colore 0xRRGGBB, da 0 a 1.\ndouble luminanza(int rgb) {\n  double canale(int spostamento) {\n    final c = (rgb >> spostamento & 0xFF) / 255;\n    return c <= 0.03928\n        ? c / 12.92\n        : pow((c + 0.055) / 1.055, 2.4).toDouble();\n  }\n\n  final (r, g, b) = (canale(16), canale(8), canale(0));\n  return 0.2126 * r + 0.7152 * g + 0.0722 * b;\n}\n\ndouble contrasto(int a, int b) {\n  final (la, lb) = (luminanza(a), luminanza(b));\n  return (max(la, lb) + 0.05) / (min(la, lb) + 0.05);\n}\n\nbool leggibile(int testo, int sfondo, {bool grande = false}) =>\n    contrasto(testo, sfondo) >= (grande ? 3 : 4.5);\n\nvoid main() {\n  const bianco = 0xFFFFFF;\n  if ((contrasto(0x000000, bianco) - 21).abs() > 0.01) {\n    throw StateError('Nero su bianco deve dare 21');\n  }\n  if (contrasto(bianco, 0x000000) < 1) {\n    throw StateError(\"L'ordine dei colori non deve contare\");\n  }\n  if (!leggibile(0x767676, bianco)) {\n    throw StateError('0x767676 su bianco si legge: 4.54');\n  }\n  if (leggibile(0x777777, bianco)) {\n    throw StateError('0x777777 su bianco no: 4.48');\n  }\n  if (!leggibile(0x777777, bianco, grande: true)) {\n    throw StateError('Ma per il testo grande basta 3');\n  }\n  print('✅ Un grigio di differenza decide tutto');\n}\n"
+      }
+    },
+    {
+      "id": "15-08",
+      "title": "Il widget Semantics",
+      "goal": "Spiegare a uno screen reader che cosa rappresenta un widget disegnato da te.",
+      "bookSections": [
+        "15.2.1"
+      ],
+      "bookPages": "543-546",
+      "steps": [
+        {
+          "title": "Uno screen reader non vede i disegni",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Legge una descrizione, non i pixel. I widget di Flutter la portano con sé: un `Checkbox` dice da solo di essere una casella, spuntata o no.\n\nA tacere sono i **disegni**: cinque icone a forma di stella, un `CustomPaint`, un grafico. A quelli dà voce il widget `Semantics`."
+            }
+          ],
+          "question": {
+            "question": "Nella pagina ci sono un `Text`, uno `Switch` e un grafico fatto con `CustomPaint`. Chi ha bisogno di `Semantics`?",
+            "options": [
+              "Il grafico",
+              "Lo `Switch`",
+              "Tutti e tre"
+            ],
+            "answer": 0,
+            "explanation": "`Text` e `Switch` si descrivono da soli. Del grafico lo screen reader non sa niente: per lui lì non c'è nulla."
+          }
+        },
+        {
+          "title": "Prima la frase, poi il codice",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Che cosa vorresti sentire davanti a quattro stelle su cinque? \"Voto: 4 su 5\". Una frase, non cinque icone.\n\n`Semantics` non disegna nulla: aggiunge **significato** a ciò che avvolge. Con `excludeSemantics: true`, quello che direbbero i figli non si sente."
+            },
+            {
+              "type": "code",
+              "title": "Cinque icone, una frase",
+              "runtime": "flutter",
+              "code": "import 'package:material_ui/material_ui.dart';\n\nvoid main() => runApp(\n  const MaterialApp(\n    // Mostra cosa sente chi usa uno screen reader.\n    // Con false rivedi le stelle.\n    showSemanticsDebugger: true,\n    home: Scaffold(body: Center(child: Voto(4))),\n  ),\n);\n\nclass Voto extends StatelessWidget {\n  const Voto(this.stelle, {super.key});\n\n  final int stelle;\n\n  @override\n  Widget build(BuildContext context) => Semantics(\n    label: 'Voto: $stelle su 5',\n    // Le icone non aggiungono niente a questa frase.\n    excludeSemantics: true,\n    child: Row(\n      mainAxisSize: MainAxisSize.min,\n      children: [\n        for (var i = 1; i <= 5; i++)\n          Icon(i <= stelle ? Icons.star : Icons.star_border),\n      ],\n    ),\n  );\n}\n",
+              "focus": "  @override\n  Widget build(BuildContext context) => Semantics(\n    label: 'Voto: $stelle su 5',\n    // Le icone non aggiungono niente a questa frase.\n    excludeSemantics: true,\n    child: Row(\n      mainAxisSize: MainAxisSize.min,\n      children: [\n        for (var i = 1; i <= 5; i++)\n          Icon(i <= stelle ? Icons.star : Icons.star_border),\n      ],\n    ),\n  );"
+            },
+            {
+              "type": "note",
+              "text": "Premi **Prova**: al posto delle stelle vedi ciò che si sente. Con `showSemanticsDebugger: false` tornano."
+            }
+          ],
+          "question": {
+            "question": "Dai a ogni icona una sua etichetta, \"stella\", e togli `excludeSemantics: true`. Che cosa si sente?",
+            "options": [
+              "Solo \"Voto: 4 su 5\": `label` ha la precedenza",
+              "Niente",
+              "La frase, più le etichette delle icone"
+            ],
+            "answer": 2,
+            "explanation": "`Semantics` arricchisce ciò che sta sotto, non lo sostituisce. `excludeSemantics` scarta quello che dicono i figli. Sullo schermo non cambia nulla."
+          }
+        },
+        {
+          "title": "Due o tre proprietà bastano quasi sempre",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "`Semantics` ne ha decine. Queste sono quelle che userai."
+            },
+            {
+              "type": "table",
+              "headers": [
+                "Proprietà",
+                "Cosa dice"
+              ],
+              "rows": [
+                [
+                  "`label`",
+                  "che cos'è"
+                ],
+                [
+                  "`value`",
+                  "quanto vale adesso"
+                ],
+                [
+                  "`hint`",
+                  "cosa succede se lo usi, quando non è ovvio"
+                ],
+                [
+                  "`button`, `image`, `link`",
+                  "che tipo di oggetto è"
+                ],
+                [
+                  "`enabled`, `selected`, `checked`, `toggled`",
+                  "in che stato è"
+                ],
+                [
+                  "`headingLevel`",
+                  "è un titolo, da 1 a 6: si salta da uno all'altro"
+                ],
+                [
+                  "`liveRegion`",
+                  "leggilo da solo quando cambia"
+                ],
+                [
+                  "`onTap`, `onIncrease`, `onDecrease`",
+                  "cosa ci si può fare"
+                ]
+              ]
+            }
+          ],
+          "question": {
+            "question": "Vuoi far sentire \"Volume, 70 per cento\". Che cosa va nel buco?",
+            "options": [
+              "`hint`",
+              "`value`",
+              "`tooltip`"
+            ],
+            "answer": 1,
+            "explanation": "`label` dice che cos'è, `value` quanto vale adesso. `hint` serve a dire che cosa succede se lo usi.",
+            "code": "Widget volume(Widget barra) => Semantics(\n  label: 'Volume',\n  ___: '70 per cento',\n  child: barra,\n);\n"
+          }
+        },
+        {
+          "title": "Prima cerca un parametro già pronto",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Spesso `Semantics` non serve: il widget ha già il suo parametro.\n\n- `Text`: `semanticsLabel`, per simboli e abbreviazioni. `Text('3h', semanticsLabel: 'tre ore')`\n- `Icon` e `Image`: `semanticLabel`, senza la \"s\"\n- `IconButton`: `tooltip`"
+            }
+          ],
+          "question": {
+            "question": "\"CHF 12\" deve suonare \"dodici franchi\". Che cosa va nel buco?",
+            "options": [
+              "`semanticLabel`",
+              "`semanticsLabel`",
+              "`tooltip`"
+            ],
+            "answer": 1,
+            "explanation": "Sostituisce il testo solo per chi ascolta. Attento alla \"s\": `Text` la vuole, `Icon` e `Image` no.",
+            "code": "const prezzo = Text(\n  'CHF 12',\n  ___: 'dodici franchi',\n);\n"
+          }
+        },
+        {
+          "title": "Un titolo si dichiara con headingLevel",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Chi ascolta non scorre la pagina con gli occhi: **salta** da un titolo all'altro. Ma un testo grande e in grassetto, per lui, è un testo come gli altri.\n\nDillo con `headingLevel`, da 1 a 6. Sul web diventa un tag da `h1` a `h6`."
+            },
+            {
+              "type": "code",
+              "title": "Un titolo vero",
+              "runtime": "none",
+              "code": "import 'package:flutter/semantics.dart';\nimport 'package:material_ui/material_ui.dart';\n\nconst titolo = Semantics.fromProperties(\n  properties: SemanticsProperties(headingLevel: 1),\n  child: Text('I più letti'),\n);\n\n/// Il ruolo sul web diventa il ruolo ARIA corrispondente.\nWidget classifica(List<String> libri) => Semantics(\n  role: SemanticsRole.list,\n  explicitChildNodes: true,\n  child: Column(\n    children: [\n      for (final libro in libri)\n        Semantics(role: SemanticsRole.listItem, child: Text(libro)),\n    ],\n  ),\n);\n",
+              "focus": "const titolo = Semantics.fromProperties(\n  properties: SemanticsProperties(headingLevel: 1),\n  child: Text('I più letti'),\n);"
+            },
+            {
+              "type": "details",
+              "title": "Perché Semantics.fromProperties?",
+              "text": "`Semantics` non può essere `const`. Se tutte le proprietà sono costanti usa `Semantics.fromProperties`, che le riceve in un oggetto `SemanticsProperties`."
+            }
+          ],
+          "question": {
+            "question": "Su un telefono, chi ascolta non riesce a saltare a questo titolo. Che cosa cambi?",
+            "options": [
+              "Al posto di `header` metti `headingLevel: 1`",
+              "Aggiungi `label: 'Titolo'`",
+              "Ingrandisci il testo"
+            ],
+            "answer": 0,
+            "explanation": "Su iOS e Android `header` non ha più effetto: conta `headingLevel`. La grandezza del testo per lo screen reader non esiste.",
+            "code": "final titolo = Semantics(\n  header: true,\n  child: const Text('I più letti'),\n);\n"
+          }
+        },
+        {
+          "title": "Un ruolo dice che cosa sei",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Una classifica di libri, per chi ascolta, è una fila di testi sparsi. Con `role` dici che è un elenco. Sul web il ruolo diventa quello ARIA, lo standard di accessibilità delle pagine. `explicitChildNodes` tiene ogni voce in un nodo suo.\n\nMolti widget standard hanno già il loro ruolo."
+            },
+            {
+              "type": "code",
+              "title": "Un elenco con le sue voci",
+              "runtime": "none",
+              "code": "import 'package:flutter/semantics.dart';\nimport 'package:material_ui/material_ui.dart';\n\nconst titolo = Semantics.fromProperties(\n  properties: SemanticsProperties(headingLevel: 1),\n  child: Text('I più letti'),\n);\n\n/// Il ruolo sul web diventa il ruolo ARIA corrispondente.\nWidget classifica(List<String> libri) => Semantics(\n  role: SemanticsRole.list,\n  explicitChildNodes: true,\n  child: Column(\n    children: [\n      for (final libro in libri)\n        Semantics(role: SemanticsRole.listItem, child: Text(libro)),\n    ],\n  ),\n);\n",
+              "focus": "/// Il ruolo sul web diventa il ruolo ARIA corrispondente.\nWidget classifica(List<String> libri) => Semantics(\n  role: SemanticsRole.list,\n  explicitChildNodes: true,\n  child: Column(\n    children: [\n      for (final libro in libri)\n        Semantics(role: SemanticsRole.listItem, child: Text(libro)),\n    ],\n  ),\n);"
+            }
+          ],
+          "question": {
+            "question": "Quale ruolo va su ogni riga dell'elenco?",
+            "options": [
+              "`listItem`",
+              "`list`",
+              "`row`"
+            ],
+            "answer": 0,
+            "explanation": "`list` va una volta sola, su chi contiene le righe. Ogni riga è un `listItem`.",
+            "code": "import 'package:flutter/semantics.dart';\n\nWidget riga(String libro) => Semantics(\n  role: SemanticsRole.___,\n  child: Text(libro),\n);\n"
+          }
+        },
+        {
+          "title": "Meno parole, ascolto più rapido",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Non avvolgere ogni widget. Più nodi vuol dire più frasi da ascoltare: descrivi il componente nel suo insieme."
+            }
+          ],
+          "question": {
+            "question": "Che cosa c'è di troppo?",
+            "options": [
+              "`button: true`",
+              "La parola \"Pulsante\" nella `label`",
+              "L'intera `Semantics`"
+            ],
+            "answer": 1,
+            "explanation": "Che è un pulsante lo dice già `button: true`, e si sentirebbe due volte. Nella `label` basta \"Elimina\".",
+            "code": "Widget elimina(VoidCallback alTocco) => Semantics(\n  button: true,\n  label: 'Pulsante Elimina',\n  onTap: alTocco,\n  child: const CustomPaint(size: Size(48, 48)),\n);\n"
+          }
+        }
+      ],
+      "takeaways": [
+        "I widget standard si descrivono da soli. Ai disegni ci pensi tu con `Semantics`.",
+        "Pensa alla frase che vuoi far sentire: una frase, un nodo.",
+        "Prima di `Semantics` cerca `semanticsLabel`, `semanticLabel` o `tooltip`.",
+        "Per i titoli usa `headingLevel`, non `header`."
+      ],
+      "updates": [
+        {
+          "kind": "changed",
+          "since": "Flutter 3.47",
+          "text": "`header: true` non ha più effetto su iOS e Android. Un titolo si dichiara con `headingLevel`, un numero maggiore di zero; sul web i valori da 1 a 6 diventano i tag da `h1` a `h6`.",
+          "url": "https://docs.flutter.dev/release/breaking-changes/semantics-header-heading-level"
+        },
+        {
+          "kind": "added",
+          "since": "Flutter 3.32",
+          "text": "`Semantics` ha un parametro `role`, di tipo `SemanticsRole`: elenco, tabella, finestra di dialogo, avviso e altri. Sul web diventa il ruolo ARIA del nodo; molti widget standard lo impostano già.",
+          "url": "https://flutter.dev/blog/whats-new-in-flutter-3-32"
+        }
+      ],
+      "exercise": {
+        "prompt": "Per uno screen reader questo selettore è fatto di due icone senza nome e un numero. Avvolgilo in una `Semantics`:\n\n- `label` \"Quantità\", e il numero come `value`\n- `onIncrease` e `onDecrease`, che pretendono anche `increasedValue` e `decreasedValue`: quanto varrà dopo\n- quello che dicono i figli va ignorato\n\nNel debugger deve restare un solo riquadro, \"Quantità (adjustable)\". Il valore c'è, ma il debugger non lo mostra.",
+        "runtime": "flutter",
+        "starter": "import 'package:material_ui/material_ui.dart';\n\nvoid main() => runApp(\n  const MaterialApp(\n    showSemanticsDebugger: true,\n    home: Scaffold(body: Center(child: Quantita())),\n  ),\n);\n\nclass Quantita extends StatefulWidget {\n  const Quantita({super.key});\n\n  @override\n  State<Quantita> createState() => _QuantitaState();\n}\n\nclass _QuantitaState extends State<Quantita> {\n  int _pezzi = 1;\n\n  void _cambia(int di) => setState(() => _pezzi += di);\n\n  // Descrivi questa riga come un controllo solo.\n  @override\n  Widget build(BuildContext context) => Row(\n    mainAxisSize: MainAxisSize.min,\n    children: [\n      GestureDetector(\n        onTap: () => _cambia(-1),\n        child: const Icon(Icons.remove, size: 48),\n      ),\n      Text('$_pezzi'),\n      GestureDetector(\n        onTap: () => _cambia(1),\n        child: const Icon(Icons.add, size: 48),\n      ),\n    ],\n  );\n}\n",
+        "solution": "import 'package:material_ui/material_ui.dart';\n\nvoid main() => runApp(\n  const MaterialApp(\n    showSemanticsDebugger: true,\n    home: Scaffold(body: Center(child: Quantita())),\n  ),\n);\n\nclass Quantita extends StatefulWidget {\n  const Quantita({super.key});\n\n  @override\n  State<Quantita> createState() => _QuantitaState();\n}\n\nclass _QuantitaState extends State<Quantita> {\n  int _pezzi = 1;\n\n  void _cambia(int di) => setState(() => _pezzi += di);\n\n  @override\n  Widget build(BuildContext context) => Semantics(\n    label: 'Quantità',\n    value: '$_pezzi',\n    increasedValue: '${_pezzi + 1}',\n    decreasedValue: '${_pezzi - 1}',\n    onIncrease: () => _cambia(1),\n    onDecrease: () => _cambia(-1),\n    excludeSemantics: true,\n    child: Row(\n      mainAxisSize: MainAxisSize.min,\n      children: [\n        GestureDetector(\n          onTap: () => _cambia(-1),\n          child: const Icon(Icons.remove, size: 48),\n        ),\n        Text('$_pezzi'),\n        GestureDetector(\n          onTap: () => _cambia(1),\n          child: const Icon(Icons.add, size: 48),\n        ),\n      ],\n    ),\n  );\n}\n"
+      }
+    },
+    {
+      "id": "15-09",
+      "title": "L'albero che legge lo screen reader",
+      "goal": "Unire, nascondere e controllare i nodi che uno screen reader legge.",
+      "bookSections": [
+        "15.2.2",
+        "15.2.3"
+      ],
+      "bookPages": "546-550",
+      "steps": [
+        {
+          "title": "Ogni nodo è una fermata",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Chi usa uno screen reader scorre il dito e passa da un elemento al successivo, come le fermate di un autobus.\n\nLe fermate sono i nodi dell'**albero semantico**. È quello che Flutter consegna al sistema operativo.\n\nLe domande sono due: le fermate sono quelle giuste? Ognuna dice abbastanza?"
+            },
+            {
+              "type": "details",
+              "title": "Da dove nasce questo albero?",
+              "text": "È il quarto, accanto a quelli di widget, element e render object, ed è più piccolo.\n\nI suoi nodi, i `SemanticsNode`, nascono dai widget `Semantics` sparsi nell'interfaccia. Non li crei mai a mano: li influenzi con i widget."
+            }
+          ],
+          "question": {
+            "question": "Un testo e una casella, uno accanto all'altra. Quante fermate sono?",
+            "options": [
+              "Una: sono nella stessa `Row`",
+              "Due",
+              "Tre: conta anche la `Row`"
+            ],
+            "answer": 1,
+            "explanation": "Testo e casella sono due nodi separati. Chi arriva sulla casella la sente selezionata, ma non sa che cosa sta selezionando. La `Row` serve solo al layout.",
+            "code": "Widget riga(ValueChanged<bool?> cambia) => Row(\n  children: [\n    const Text('Consegna rapida'),\n    Checkbox(value: true, onChanged: cambia),\n  ],\n);\n"
+          }
+        },
+        {
+          "title": "MergeSemantics: due fermate diventano una",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "`MergeSemantics` fonde i nodi sotto di sé. L'etichetta e la casella si leggono insieme: \"Consegna rapida, selezionata\".\n\nUnisci solo cose che hanno senso come **una**."
+            },
+            {
+              "type": "code",
+              "title": "Due fermate o una?",
+              "runtime": "flutter",
+              "code": "import 'package:material_ui/material_ui.dart';\n\nvoid main() => runApp(const ProvaApp());\n\nclass ProvaApp extends StatefulWidget {\n  const ProvaApp({super.key});\n\n  @override\n  State<ProvaApp> createState() => _ProvaAppState();\n}\n\nclass _ProvaAppState extends State<ProvaApp> {\n  bool _rapida = true;\n  bool _unite = false;\n\n  @override\n  Widget build(BuildContext context) {\n    final riga = Row(\n      mainAxisSize: MainAxisSize.min,\n      children: [\n        const Text('Consegna rapida'),\n        Checkbox(\n          value: _rapida,\n          onChanged: (v) => setState(() => _rapida = v!),\n        ),\n      ],\n    );\n\n    return MaterialApp(\n      showSemanticsDebugger: true,\n      home: Scaffold(\n        body: Center(\n          child: Column(\n            mainAxisSize: MainAxisSize.min,\n            spacing: 24,\n            children: [\n              if (_unite) MergeSemantics(child: riga) else riga,\n              FilledButton(\n                onPressed: () => setState(() => _unite = !_unite),\n                child: Text(_unite ? 'Separa' : 'Unisci'),\n              ),\n            ],\n          ),\n        ),\n      ),\n    );\n  }\n}\n",
+              "focus": "    return MaterialApp(\n      showSemanticsDebugger: true,\n      home: Scaffold(\n        body: Center(\n          child: Column(\n            mainAxisSize: MainAxisSize.min,\n            spacing: 24,\n            children: [\n              if (_unite) MergeSemantics(child: riga) else riga,\n              FilledButton(\n                onPressed: () => setState(() => _unite = !_unite),\n                child: Text(_unite ? 'Separa' : 'Unisci'),\n              ),\n            ],"
+            },
+            {
+              "type": "note",
+              "text": "Premi **Prova** e poi \"Unisci\": i due riquadri diventano uno, \"Consegna rapida (checked)\"."
+            }
+          ],
+          "question": {
+            "question": "Una card ha un titolo e due pulsanti, \"Modifica\" ed \"Elimina\". La avvolgi in `MergeSemantics`. Che cosa succede?",
+            "options": [
+              "Si legge più in fretta, e basta",
+              "Niente: i pulsanti non si fondono mai",
+              "Uno dei due pulsanti non si raggiunge più"
+            ],
+            "answer": 2,
+            "explanation": "Un nodo ha una sola azione di tocco. La fusione va bene tra un controllo e la sua etichetta, non tra due controlli."
+          }
+        },
+        {
+          "title": "Spesso è già fatto",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Per il caso più comune, un'etichetta con il suo controllo, non serve `MergeSemantics`. `SwitchListTile`, `CheckboxListTile` e `RadioListTile` uniscono già i due pezzi."
+            }
+          ],
+          "question": {
+            "question": "Vuoi un interruttore con la sua etichetta, in una fermata sola. Che cosa va nel buco?",
+            "options": [
+              "`SwitchListTile`",
+              "`Switch`",
+              "`ListTile`"
+            ],
+            "answer": 0,
+            "explanation": "Ha dentro titolo e interruttore, già fusi in un nodo. `Switch` da solo non ha un'etichetta, `ListTile` non ha un interruttore.",
+            "code": "Widget riga(ValueChanged<bool> cambia) => ___(\n  title: const Text('Consegna rapida'),\n  value: true,\n  onChanged: cambia,\n);\n"
+          }
+        },
+        {
+          "title": "ExcludeSemantics toglie, BlockSemantics copre",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "A volte una fermata è di troppo. `ExcludeSemantics` la toglie solo a chi ascolta. Mai su un controllo che si può usare.\n\n`BlockSemantics` serve a un tuo pannello sopra la pagina: `showDialog` e `showModalBottomSheet` bloccano già ciò che sta dietro."
+            },
+            {
+              "type": "table",
+              "headers": [
+                "Widget",
+                "Effetto",
+                "Quando"
+              ],
+              "rows": [
+                [
+                  "`MergeSemantics`",
+                  "fonde i nodi sotto di sé in uno solo",
+                  "un'etichetta e la sua casella"
+                ],
+                [
+                  "`ExcludeSemantics`",
+                  "toglie dall'albero tutto il sottoalbero",
+                  "decorazioni, testi ripetuti"
+                ],
+                [
+                  "`BlockSemantics`",
+                  "nasconde ciò che è disegnato dietro",
+                  "un pannello che copre la pagina"
+                ]
+              ]
+            }
+          ],
+          "question": {
+            "question": "Il tuo pannello copre la pagina, ma lo screen reader legge ancora i widget dietro. Che cosa va nel buco?",
+            "options": [
+              "`ExcludeSemantics`",
+              "`MergeSemantics`",
+              "`BlockSemantics`"
+            ],
+            "answer": 2,
+            "explanation": "`BlockSemantics` nasconde quello che è stato disegnato prima, cioè la pagina. `ExcludeSemantics` farebbe tacere proprio il pannello.",
+            "code": "Widget conPannello(Widget pagina, Widget pannello) => Stack(\n  children: [\n    pagina,\n    ___(child: pannello),\n  ],\n);\n"
+          }
+        },
+        {
+          "title": "Guarda i nodi con il debugger",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "`showSemanticsDebugger: true` disegna i nodi al posto dell'interfaccia: un riquadro per fermata. Dentro trovi l'etichetta e un riassunto in inglese di stato e azioni, come `checked` o `button`.\n\nMostra la struttura, non l'esperienza: la prova finale resta uno screen reader vero."
+            }
+          ],
+          "question": {
+            "question": "Al posto di una tua icona cliccabile c'è solo la parola `button`. Che cosa vuol dire?",
+            "options": [
+              "Il debugger non sa mostrare le icone",
+              "L'elemento si può toccare, ma non ha un nome",
+              "L'icona non si può toccare"
+            ],
+            "answer": 1,
+            "explanation": "Chi ascolta sente \"pulsante\" e non sa quale. Risolvi con un `tooltip` su `IconButton`, o con una `semanticLabel` sull'icona."
+          }
+        },
+        {
+          "title": "Un test controlla il nodo ogni volta",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Il debugger lo guardi quando ti ricordi. Un test ricontrolla il nodo a ogni modifica: `isSemantics` verifica le proprietà che elenchi, e ignora le altre."
+            },
+            {
+              "type": "code",
+              "title": "Il nodo giusto, in un test",
+              "runtime": "none",
+              "code": "import 'package:flutter_test/flutter_test.dart';\nimport 'package:material_ui/material_ui.dart';\n\nvoid main() {\n  testWidgets('etichetta e casella sono un nodo', (tester) async {\n    final semantica = tester.ensureSemantics();\n    await tester.pumpWidget(\n      MaterialApp(\n        home: Scaffold(\n          body: CheckboxListTile(\n            title: const Text('Consegna rapida'),\n            value: true,\n            onChanged: (_) {},\n          ),\n        ),\n      ),\n    );\n\n    expect(\n      tester.getSemantics(find.text('Consegna rapida')),\n      isSemantics(\n        label: 'Consegna rapida',\n        isChecked: true,\n        hasTapAction: true,\n      ),\n    );\n    semantica.dispose();\n  });\n}\n",
+              "focus": "    expect(\n      tester.getSemantics(find.text('Consegna rapida')),\n      isSemantics(\n        label: 'Consegna rapida',\n        isChecked: true,\n        hasTapAction: true,\n      ),\n    );\n    semantica.dispose();"
+            }
+          ],
+          "question": {
+            "question": "Togli dal test la riga `hasTapAction: true`. La casella si può ancora toccare. Il test passa?",
+            "options": [
+              "Sì: controlla solo ciò che elenchi",
+              "No: il nodo ha un'azione in più",
+              "No: `hasTapAction` è obbligatorio"
+            ],
+            "answer": 0,
+            "explanation": "`isSemantics` guarda soltanto le proprietà che scrivi. Elenca quelle che contano per chi ascolta."
+          }
+        }
+      ],
+      "takeaways": [
+        "Ogni nodo dell'albero semantico è una fermata per chi ascolta.",
+        "`MergeSemantics` unisce, `ExcludeSemantics` toglie, `BlockSemantics` copre ciò che sta dietro.",
+        "`showSemanticsDebugger: true` mostra i nodi al posto dell'interfaccia.",
+        "Nei test controlla il nodo con `isSemantics`."
+      ],
+      "updates": [
+        {
+          "kind": "changed",
+          "since": "Flutter 3.41",
+          "text": "Il libro controlla l'albero semantico solo a occhio. Nei test ora si usa `isSemantics`, che verifica le proprietà che elenchi e ignora le altre; `containsSemantics`, che faceva lo stesso, è deprecato.",
+          "url": "https://docs.flutter.dev/release/breaking-changes/deprecate-contains-semantics"
+        }
+      ],
+      "exercise": {
+        "prompt": "La riga di un ordine viene letta in tre fermate, e una è il puntino decorativo. Falla diventare una sola: \"Ordine 42\" e \"in consegna\", senza il puntino.\n\nIl pulsante \"Segui\" resta separato. Nel debugger devi vedere due riquadri.",
+        "runtime": "flutter",
+        "starter": "import 'package:material_ui/material_ui.dart';\n\nvoid main() => runApp(\n  const MaterialApp(\n    showSemanticsDebugger: true,\n    home: Scaffold(body: Center(child: Ordine())),\n  ),\n);\n\nclass Ordine extends StatelessWidget {\n  const Ordine({super.key});\n\n  @override\n  Widget build(BuildContext context) => Column(\n    mainAxisSize: MainAxisSize.min,\n    children: [\n      Semantics(container: true, child: const Text('Ordine 42')),\n      Semantics(container: true, child: const Text('•')),\n      Semantics(container: true, child: const Text('in consegna')),\n      TextButton(onPressed: () {}, child: const Text('Segui')),\n    ],\n  );\n}\n",
+        "solution": "import 'package:material_ui/material_ui.dart';\n\nvoid main() => runApp(\n  const MaterialApp(\n    showSemanticsDebugger: true,\n    home: Scaffold(body: Center(child: Ordine())),\n  ),\n);\n\nclass Ordine extends StatelessWidget {\n  const Ordine({super.key});\n\n  @override\n  Widget build(BuildContext context) => Column(\n    mainAxisSize: MainAxisSize.min,\n    children: [\n      MergeSemantics(\n        child: Column(\n          children: [\n            Semantics(\n              container: true,\n              child: const Text('Ordine 42'),\n            ),\n            const ExcludeSemantics(child: Text('•')),\n            Semantics(\n              container: true,\n              child: const Text('in consegna'),\n            ),\n          ],\n        ),\n      ),\n      TextButton(onPressed: () {}, child: const Text('Segui')),\n    ],\n  );\n}\n"
+      }
+    }
+  ]
+}

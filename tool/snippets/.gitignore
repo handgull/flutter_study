@@ -1,0 +1,4 @@
+# Written by tool/check_content.dart
+lib/
+test/
+pubspec.lock

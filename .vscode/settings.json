@@ -1,0 +1,12 @@
+{
+  "editor.codeActionsOnSave": {
+    "source.fixAll": "always"
+  },
+  "coverage-gutters.coverageFileNames": [
+    "coverage/lcov.info"
+  ],
+  "coverage-gutters.showLineCoverage": true,
+  "arb-editor.suppressedWarnings": [
+    "missing_metadata_for_key"
+  ]
+}

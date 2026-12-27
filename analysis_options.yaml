@@ -1,0 +1,22 @@
+include: package:very_good_analysis/analysis_options.yaml
+
+analyzer:
+  errors:
+    todo: warning
+    missing_return: error
+    avoid_catches_without_on_clauses: ignore
+  exclude:
+    - "**/*.g.dart"
+    - "**/*.gr.dart"
+    - "**/*.freezed.dart"
+    - "**/*.mocks.dart"
+    - "lib/l10n/app_localizations*.dart"
+    - build/**
+    - web/**
+    - tool/snippets/**
+    - android/**
+
+linter:
+  rules:
+    public_member_api_docs: false
+    flutter_style_todos: false

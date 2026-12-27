@@ -1,0 +1,2258 @@
+{
+  "number": 9,
+  "title": "Librerie di base e test",
+  "part": "dart",
+  "summary": "Le librerie che accompagnano Dart, dal JSON ai file al codice nativo, e come scrivere test che trovano gli errori prima di chi usa la tua app.",
+  "lessons": [
+    {
+      "id": "09-01",
+      "title": "dart:convert: testo e byte",
+      "goal": "Passare dal testo ai byte e ritorno, anche quando i dati arrivano a pezzi.",
+      "bookSections": [
+        "9.1",
+        "9.1.1"
+      ],
+      "bookPages": "284-285",
+      "steps": [
+        {
+          "title": "Un file è fatto di byte",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "File e rete trasportano **byte**, cioè numeri da 0 a 255. Tu però lavori con il testo. Serve un traduttore, e sta in `dart:convert`.\n\nIl più usato è `utf8`: `encode` va dal testo ai byte, `decode` torna indietro."
+            },
+            {
+              "type": "code",
+              "title": "Da testo a byte e ritorno",
+              "runtime": "dart",
+              "code": "import 'dart:convert';\n\nvoid main() {\n  const testo = 'perché';\n  final byte = utf8.encode(testo);\n  print('${testo.length} caratteri, ${byte.length} byte');\n  print(byte);\n  print(utf8.decode(byte));\n\n  // Byte qualsiasi in testo sicuro da trasportare.\n  final base = base64.encode(byte);\n  print(base);\n  print(utf8.decode(base64.decode(base)));\n\n  // Testo dentro una pagina HTML, senza che diventi markup.\n  print(const HtmlEscape().convert('<b>Pane & latte</b>'));\n\n  try {\n    ascii.encode(testo);\n  } on ArgumentError {\n    print('ASCII non conosce la é');\n  }\n}\n",
+              "focus": "  const testo = 'perché';\n  final byte = utf8.encode(testo);\n  print('${testo.length} caratteri, ${byte.length} byte');\n  print(byte);\n  print(utf8.decode(byte));"
+            },
+            {
+              "type": "details",
+              "title": "Perché questa libreria va importata?",
+              "text": "L'SDK porta con sé solo l'indispensabile: `dart:core`, sempre importata, poi `dart:async`, `dart:collection`, `dart:math`, `dart:convert` e, fuori dal web, `dart:io`.\n\nIl resto il team Dart lo pubblica su pub.dev, dove può evolvere più in fretta: `http` per le richieste, `path` per i percorsi, `crypto` per gli hash, `collection` e `async` per estendere le librerie omonime."
+            }
+          ],
+          "question": {
+            "question": "Che cosa stampa?",
+            "options": [
+              "`2 / 2`",
+              "`2 / 3`",
+              "`3 / 3`"
+            ],
+            "answer": 1,
+            "explanation": "I caratteri sono due, ma la `è` occupa due byte. In UTF-8 le lettere semplici ne occupano uno, quelle accentate due, gli emoji di solito quattro.",
+            "code": "import 'dart:convert';\n\nvoid main() {\n  print('tè'.length);\n  print(utf8.encode('tè').length);\n}\n"
+          }
+        },
+        {
+          "title": "Un Codec per ogni traduzione",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "`utf8` è un `Codec`: va nei due sensi. Dentro ha un `encoder` e un `decoder`, che sono dei `Converter`: ognuno va in **una sola** direzione, con il metodo `convert`.\n\nAltri sono già pronti:"
+            },
+            {
+              "type": "table",
+              "headers": [
+                "Codec",
+                "Converte",
+                "Attenzione"
+              ],
+              "rows": [
+                [
+                  "`utf8`",
+                  "testo in byte",
+                  "la scelta normale per file e rete"
+                ],
+                [
+                  "`ascii`",
+                  "testo in byte",
+                  "solo i codici da 0 a 127, poi lancia"
+                ],
+                [
+                  "`latin1`",
+                  "testo in byte",
+                  "arriva a 255: `€` lancia"
+                ],
+                [
+                  "`base64`, `base64Url`",
+                  "byte in testo",
+                  "la variante `Url` usa `-` e `_` al posto di `+` e `/`"
+                ],
+                [
+                  "`json`",
+                  "oggetti in testo",
+                  "prossima lezione"
+                ],
+                [
+                  "`HtmlEscape`",
+                  "testo in testo",
+                  "è un `Converter`: non torna indietro"
+                ]
+              ]
+            }
+          ],
+          "question": {
+            "question": "Che cosa stampa?",
+            "options": [
+              "`5`",
+              "`6`",
+              "`non ci riesco`"
+            ],
+            "answer": 2,
+            "explanation": "ASCII ha solo 128 codici e la `à` non c'è: `encode` lancia un `ArgumentError`. Per i testi veri usa `utf8`.",
+            "code": "import 'dart:convert';\n\nvoid main() {\n  try {\n    print(ascii.encode('città').length);\n  } on ArgumentError {\n    print('non ci riesco');\n  }\n}\n"
+          }
+        },
+        {
+          "title": "Base64: byte dove passa solo testo",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Vuoi mettere un'immagine in un JSON, ma lì entra solo testo. `base64` trasforma byte qualsiasi in caratteri sicuri, e occupa circa un terzo in più.\n\nCon `fuse` unisci due codec in uno."
+            },
+            {
+              "type": "note",
+              "text": "Non è cifratura: chiunque lo decodifica."
+            },
+            {
+              "type": "code",
+              "title": "Andata e ritorno",
+              "code": "import 'dart:convert';\n\nvoid main() {\n  final base = base64.encode(utf8.encode('perché'));\n  print(base);\n  print(utf8.decode(base64.decode(base)));\n\n  // fuse: dal testo a Base64 in un passo solo.\n  final diretto = utf8.fuse(base64);\n  print(diretto.encode('perché'));\n  print(diretto.decode(base));\n}\n",
+              "runtime": "dart"
+            },
+            {
+              "type": "details",
+              "title": "E un testo dentro una pagina HTML?",
+              "text": "`const HtmlEscape().convert('<b>Pane & latte</b>')` rende innocui simboli come `<`: il testo si legge così com'è e non diventa markup. Lo trovi nel codice del primo passo.\n\nÈ un `Converter`, non un `Codec`: non torna indietro."
+            }
+          ],
+          "question": {
+            "question": "Vuoi rileggere il messaggio. Che cosa va al posto del buco?",
+            "options": [
+              "`decode`",
+              "`encode`",
+              "`convert`"
+            ],
+            "answer": 0,
+            "explanation": "`base64.decode` porta dal testo Base64 ai byte, poi `utf8.decode` dai byte al testo vero. Esce `ciao`.",
+            "code": "void main() {\n  final byte = base64.___('Y2lhbw==');\n  print(utf8.decode(byte));\n}\n"
+          }
+        },
+        {
+          "title": "Un carattere può arrivare a metà",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "File e rete consegnano i byte **a pezzi**, e il taglio può cadere in mezzo a una lettera accentata. È come ricevere mezza parola al telefono: da sola non si capisce.\n\nSe decodifichi ogni pezzo per conto suo, prima o poi fallisci."
+            },
+            {
+              "type": "code",
+              "title": "La è spezzata in due",
+              "runtime": "dart",
+              "code": "import 'dart:convert';\n\n// 'caffè' e 'tè' su due righe. La 'è' vale [195, 168]:\n// la prima è tagliata a metà tra due pezzi.\nStream<List<int>> scarica() async* {\n  yield [99, 97, 102, 102, 195];\n  yield [168, 10, 116, 195, 168];\n}\n\nFuture<void> main() async {\n  try {\n    await scarica().map(utf8.decode).forEach(print);\n  } on FormatException {\n    print('Pezzo per pezzo: byte incompleti');\n  }\n\n  final righe = scarica()\n      .transform(utf8.decoder)\n      .transform(const LineSplitter());\n  await for (final riga in righe) {\n    print('Riga: $riga');\n  }\n\n  // fuse unisce due codec in uno.\n  final testoBase64 = utf8.fuse(base64);\n  print(testoBase64.encode('ciao'));\n  print(testoBase64.decode('Y2lhbw=='));\n}\n",
+              "focus": "// 'caffè' e 'tè' su due righe. La 'è' vale [195, 168]:\n// la prima è tagliata a metà tra due pezzi.\nStream<List<int>> scarica() async* {\n  yield [99, 97, 102, 102, 195];\n  yield [168, 10, 116, 195, 168];\n}\n\nFuture<void> main() async {\n  try {\n    await scarica().map(utf8.decode).forEach(print);\n  } on FormatException {\n    print('Pezzo per pezzo: byte incompleti');\n  }"
+            }
+          ],
+          "question": {
+            "question": "Che cosa stampa?",
+            "options": [
+              "`cè`",
+              "`c / rotto`",
+              "`rotto / rotto`"
+            ],
+            "answer": 2,
+            "explanation": "Il primo pezzo finisce con mezza `è`, il secondo comincia con l'altra metà. Da soli sono sbagliati tutti e due, e `decode` lancia una `FormatException`.",
+            "code": "import 'dart:convert';\n\nvoid main() {\n  const pezzi = [[99, 195], [168]]; // 'cè' tagliata\n  for (final pezzo in pezzi) {\n    try {\n      print(utf8.decode(pezzo));\n    } on FormatException {\n      print('rotto');\n    }\n  }\n}\n"
+          }
+        },
+        {
+          "title": "transform aspetta il pezzo dopo",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Applica il decoder a **tutto lo stream**, con `transform`: tiene da parte i byte incompleti e aspetta il pezzo dopo.\n\nSubito dopo puoi metterne un altro: `LineSplitter` consegna una riga per volta."
+            },
+            {
+              "type": "code",
+              "title": "Lo stesso stream, letto bene",
+              "runtime": "dart",
+              "code": "import 'dart:convert';\n\n// 'caffè' e 'tè' su due righe. La 'è' vale [195, 168]:\n// la prima è tagliata a metà tra due pezzi.\nStream<List<int>> scarica() async* {\n  yield [99, 97, 102, 102, 195];\n  yield [168, 10, 116, 195, 168];\n}\n\nFuture<void> main() async {\n  try {\n    await scarica().map(utf8.decode).forEach(print);\n  } on FormatException {\n    print('Pezzo per pezzo: byte incompleti');\n  }\n\n  final righe = scarica()\n      .transform(utf8.decoder)\n      .transform(const LineSplitter());\n  await for (final riga in righe) {\n    print('Riga: $riga');\n  }\n\n  // fuse unisce due codec in uno.\n  final testoBase64 = utf8.fuse(base64);\n  print(testoBase64.encode('ciao'));\n  print(testoBase64.decode('Y2lhbw=='));\n}\n",
+              "focus": "  final righe = scarica()\n      .transform(utf8.decoder)\n      .transform(const LineSplitter());\n  await for (final riga in righe) {\n    print('Riga: $riga');\n  }"
+            },
+            {
+              "type": "details",
+              "title": "E bind?",
+              "text": "`utf8.decoder.bind(stream)` è la stessa operazione di `stream.transform(utf8.decoder)`, scritta al contrario."
+            }
+          ],
+          "question": {
+            "question": "Un testo arriva dalla rete a pezzi. Che cosa va al posto del buco?",
+            "options": [
+              "`map`",
+              "`transform`",
+              "`fuse`"
+            ],
+            "answer": 1,
+            "explanation": "`map` lavora un pezzo alla volta e non ricorda quello prima. Con `transform` il decoder vede tutto lo stream e ricuce i caratteri tagliati.",
+            "code": "Stream<String> testo(Stream<List<int>> byte) =>\n    byte.___(utf8.decoder);\n"
+          }
+        }
+      ],
+      "takeaways": [
+        "`utf8.encode` va dal testo ai byte, `utf8.decode` torna indietro.",
+        "Un `Codec` va nei due sensi, un `Converter` in uno solo.",
+        "Se i byte arrivano a pezzi usa `transform`: un carattere può essere tagliato a metà.",
+        "Base64 trasporta i byte come testo, non li nasconde."
+      ],
+      "updates": [
+        {
+          "kind": "changed",
+          "since": "Dart 3.2",
+          "text": "`utf8.encode` ora restituisce un `Uint8List`, non più un generico `List<int>`: lo passi direttamente alle API che chiedono byte, senza `Uint8List.fromList`.",
+          "url": "https://dart.dev/resources/breaking-changes"
+        }
+      ],
+      "exercise": {
+        "prompt": "Scrivi un convertitore da byte a esadecimale: due cifre minuscole per ogni byte. Così `[10, 255]` diventa `0aff`.\n\nCon `fuse` lo stesso convertitore funzionerà anche partendo da un testo.",
+        "runtime": "dart",
+        "starter": "import 'dart:convert';\n\nclass EsaEncoder extends Converter<List<int>, String> {\n  const EsaEncoder();\n\n  @override\n  String convert(List<int> input) => throw UnimplementedError();\n}\n\nvoid main() {\n  const esa = EsaEncoder();\n  final byte = esa.convert(const [10, 255, 0]);\n  if (byte != '0aff00') {\n    throw StateError('Ho ottenuto \"$byte\" invece di \"0aff00\"');\n  }\n  final testo = utf8.encoder.fuse(esa).convert('è');\n  if (testo != 'c3a8') {\n    throw StateError('\"è\" diventa \"$testo\" invece di \"c3a8\"');\n  }\n  print('✅ è in UTF-8 vale $testo');\n}\n",
+        "solution": "import 'dart:convert';\n\nclass EsaEncoder extends Converter<List<int>, String> {\n  const EsaEncoder();\n\n  @override\n  String convert(List<int> input) => [\n    for (final byte in input) byte.toRadixString(16).padLeft(2, '0'),\n  ].join();\n}\n\nvoid main() {\n  const esa = EsaEncoder();\n  final byte = esa.convert(const [10, 255, 0]);\n  if (byte != '0aff00') {\n    throw StateError('Ho ottenuto \"$byte\" invece di \"0aff00\"');\n  }\n  final testo = utf8.encoder.fuse(esa).convert('è');\n  if (testo != 'c3a8') {\n    throw StateError('\"è\" diventa \"$testo\" invece di \"c3a8\"');\n  }\n  print('✅ è in UTF-8 vale $testo');\n}\n"
+      }
+    },
+    {
+      "id": "09-02",
+      "title": "JSON: dal testo al modello",
+      "goal": "Leggere e scrivere JSON con classi tipizzate, controllando i dati una volta sola.",
+      "bookSections": [
+        "9.1.1.1",
+        "9.1.1.2"
+      ],
+      "bookPages": "285-289",
+      "steps": [
+        {
+          "title": "jsonDecode ti dà oggetti senza tipo",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Il server risponde con una stringa. `jsonDecode` la trasforma in oggetti Dart: `Map<String, dynamic>`, `List<dynamic>`, `String`, numeri, `bool` e `null`.\n\nIl problema: il risultato è `dynamic`. Il compilatore non sa che cosa c'è dentro, quindi non può aiutarti."
+            },
+            {
+              "type": "code",
+              "title": "Un refuso che nessuno segnala",
+              "code": "import 'dart:convert';\n\nvoid main() {\n  const risposta = '{\"titolo\": \"Pesto\", \"minuti\": 10}';\n  final ricetta = jsonDecode(risposta);\n  print(ricetta['titolo']);\n  print(ricetta['titoli']); // refuso: nessun avviso, solo null\n}\n",
+              "runtime": "dart"
+            }
+          ],
+          "question": {
+            "question": "Compila?",
+            "options": [
+              "Non compila: `10` non è un testo",
+              "Sì, ma lancia quando la avvii",
+              "Sì, e stampa `10`"
+            ],
+            "answer": 1,
+            "explanation": "Su un `dynamic` il compilatore lascia passare tutto. Che un numero non abbia `toUpperCase` lo scopri solo mentre l'app gira.",
+            "code": "void main() {\n  final ricetta = jsonDecode('{\"minuti\": 10}');\n  print(ricetta['minuti'].toUpperCase());\n}\n"
+          }
+        },
+        {
+          "title": "Controlla i dati appena entrano",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Fai come alla dogana: controlli all'ingresso, poi dentro si gira liberi. Una classe riceve i dati grezzi in `fromJson` e da lì in poi l'app usa campi con un tipo.\n\nIl pattern controlla insieme chiavi e tipi, e l'errore lo scrivi tu. Se il server cambia qualcosa, si rompe un punto solo."
+            },
+            {
+              "type": "code",
+              "title": "Un ingrediente, controllato",
+              "runtime": "dart",
+              "code": "import 'dart:convert';\n\nclass Ingrediente {\n  const Ingrediente(this.nome, this.grammi);\n\n  factory Ingrediente.fromJson(Object? json) => switch (json) {\n    {'nome': final String nome, 'grammi': final num grammi} =>\n      Ingrediente(nome, grammi),\n    _ => throw FormatException('Ingrediente non valido: $json'),\n  };\n\n  final String nome;\n  final num grammi;\n\n  Map<String, Object?> toJson() => {\n    'nome': nome,\n    'grammi': grammi,\n  };\n}\n\nclass Ricetta {\n  const Ricetta(this.titolo, this.ingredienti, {this.nota});\n\n  factory Ricetta.fromJson(Object? json) => switch (json) {\n    {\n      'titolo': final String titolo,\n      'ingredienti': final List<Object?> voci,\n    } =>\n      Ricetta(\n        titolo,\n        voci.map(Ingrediente.fromJson).toList(),\n        nota: json['nota'] as String?,\n      ),\n    _ => throw FormatException('Ricetta non valida: $json'),\n  };\n\n  final String titolo;\n  final List<Ingrediente> ingredienti;\n  final String? nota;\n\n  Map<String, Object?> toJson() => {\n    'titolo': titolo,\n    'ingredienti': ingredienti,\n    'nota': ?nota, // se è null la chiave non viene scritta\n  };\n}\n\nvoid main() {\n  const risposta = '''\n  {\n    \"titolo\": \"Pesto\",\n    \"ingredienti\": [\n      {\"nome\": \"basilico\", \"grammi\": 50},\n      {\"nome\": \"pinoli\", \"grammi\": 15}\n    ]\n  }''';\n  final ricetta = Ricetta.fromJson(jsonDecode(risposta));\n  print('${ricetta.titolo}: ${ricetta.ingredienti.length} voci');\n  print(jsonEncode(ricetta));\n\n  try {\n    Ricetta.fromJson(jsonDecode('{\"titolo\": 12}'));\n  } on FormatException catch (errore) {\n    print(errore.message);\n  }\n}\n",
+              "focus": "class Ingrediente {\n  const Ingrediente(this.nome, this.grammi);\n\n  factory Ingrediente.fromJson(Object? json) => switch (json) {\n    {'nome': final String nome, 'grammi': final num grammi} =>\n      Ingrediente(nome, grammi),\n    _ => throw FormatException('Ingrediente non valido: $json'),\n  };\n\n  final String nome;\n  final num grammi;"
+            },
+            {
+              "type": "details",
+              "title": "Posso obbligare tutti a passare da fromJson?",
+              "text": "Se vuoi che un oggetto nasca **solo** dal JSON, rendi privato il costruttore normale. È una garanzia in più, ma anche nei test dovrai partire da una mappa."
+            }
+          ],
+          "question": {
+            "question": "Che cosa stampa?",
+            "options": [
+              "`50`",
+              "`null`",
+              "`dati sbagliati`"
+            ],
+            "answer": 2,
+            "explanation": "La chiave c'è, ma `'50'` è un testo e il pattern vuole un `num`. Passa alla riga sotto, quella che lancia.",
+            "code": "num grammi(Object? json) => switch (json) {\n  {'grammi': final num grammi} => grammi,\n  _ => throw const FormatException('dati sbagliati'),\n};\n\nvoid main() {\n  try {\n    print(grammi({'grammi': '50'}));\n  } on FormatException catch (errore) {\n    print(errore.message);\n  }\n}\n"
+          }
+        },
+        {
+          "title": "Oggetti annidati e campi facoltativi",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Una ricetta contiene ingredienti: a ogni voce della lista applichi il **suo** `fromJson`.\n\nLa nota invece può mancare. `as String?` accetta un testo o una chiave assente, ma se arriva un numero lancia un `TypeError`. Quando i dati non sono tuoi, controlla anche quella."
+            },
+            {
+              "type": "code",
+              "title": "La ricetta usa Ingrediente.fromJson",
+              "runtime": "dart",
+              "code": "import 'dart:convert';\n\nclass Ingrediente {\n  const Ingrediente(this.nome, this.grammi);\n\n  factory Ingrediente.fromJson(Object? json) => switch (json) {\n    {'nome': final String nome, 'grammi': final num grammi} =>\n      Ingrediente(nome, grammi),\n    _ => throw FormatException('Ingrediente non valido: $json'),\n  };\n\n  final String nome;\n  final num grammi;\n\n  Map<String, Object?> toJson() => {\n    'nome': nome,\n    'grammi': grammi,\n  };\n}\n\nclass Ricetta {\n  const Ricetta(this.titolo, this.ingredienti, {this.nota});\n\n  factory Ricetta.fromJson(Object? json) => switch (json) {\n    {\n      'titolo': final String titolo,\n      'ingredienti': final List<Object?> voci,\n    } =>\n      Ricetta(\n        titolo,\n        voci.map(Ingrediente.fromJson).toList(),\n        nota: json['nota'] as String?,\n      ),\n    _ => throw FormatException('Ricetta non valida: $json'),\n  };\n\n  final String titolo;\n  final List<Ingrediente> ingredienti;\n  final String? nota;\n\n  Map<String, Object?> toJson() => {\n    'titolo': titolo,\n    'ingredienti': ingredienti,\n    'nota': ?nota, // se è null la chiave non viene scritta\n  };\n}\n\nvoid main() {\n  const risposta = '''\n  {\n    \"titolo\": \"Pesto\",\n    \"ingredienti\": [\n      {\"nome\": \"basilico\", \"grammi\": 50},\n      {\"nome\": \"pinoli\", \"grammi\": 15}\n    ]\n  }''';\n  final ricetta = Ricetta.fromJson(jsonDecode(risposta));\n  print('${ricetta.titolo}: ${ricetta.ingredienti.length} voci');\n  print(jsonEncode(ricetta));\n\n  try {\n    Ricetta.fromJson(jsonDecode('{\"titolo\": 12}'));\n  } on FormatException catch (errore) {\n    print(errore.message);\n  }\n}\n",
+              "focus": "  factory Ricetta.fromJson(Object? json) => switch (json) {\n    {\n      'titolo': final String titolo,\n      'ingredienti': final List<Object?> voci,\n    } =>\n      Ricetta(\n        titolo,\n        voci.map(Ingrediente.fromJson).toList(),\n        nota: json['nota'] as String?,\n      ),\n    _ => throw FormatException('Ricetta non valida: $json'),\n  };"
+            },
+            {
+              "type": "details",
+              "title": "E se uso as per ogni campo?",
+              "text": "`json['titolo'] as String` funziona lo stesso. Ma un dato sbagliato produce un `TypeError` che non dice **quale campo** era, mentre con il pattern il messaggio lo scegli tu."
+            }
+          ],
+          "question": {
+            "question": "Che cosa stampa?",
+            "options": [
+              "`tipo sbagliato`",
+              "`null`",
+              "`3`"
+            ],
+            "answer": 0,
+            "explanation": "`as String?` accetta un testo o niente, e qui c'è un numero. Un cast non converte: controlla e, se non va, lancia.",
+            "code": "import 'dart:convert';\n\nvoid main() {\n  final json = jsonDecode('{\"nota\": 3}');\n  try {\n    print(json['nota'] as String?);\n  } on TypeError {\n    print('tipo sbagliato');\n  }\n}\n"
+          }
+        },
+        {
+          "title": "jsonEncode chiama toJson da solo",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Per scrivere c'è `jsonEncode`. Conosce solo mappe con chiavi `String`, liste, stringhe, numeri finiti, `bool` e `null`.\n\nA ogni altro oggetto chiede `toJson()`, anche in profondità: qui basta passargli la lista degli ingredienti. Se il metodo non c'è, lancia.\n\n`?nota` salta la voce quando è `null`."
+            },
+            {
+              "type": "code",
+              "title": "Dal modello al JSON",
+              "runtime": "dart",
+              "code": "import 'dart:convert';\n\nclass Ingrediente {\n  const Ingrediente(this.nome, this.grammi);\n\n  factory Ingrediente.fromJson(Object? json) => switch (json) {\n    {'nome': final String nome, 'grammi': final num grammi} =>\n      Ingrediente(nome, grammi),\n    _ => throw FormatException('Ingrediente non valido: $json'),\n  };\n\n  final String nome;\n  final num grammi;\n\n  Map<String, Object?> toJson() => {\n    'nome': nome,\n    'grammi': grammi,\n  };\n}\n\nclass Ricetta {\n  const Ricetta(this.titolo, this.ingredienti, {this.nota});\n\n  factory Ricetta.fromJson(Object? json) => switch (json) {\n    {\n      'titolo': final String titolo,\n      'ingredienti': final List<Object?> voci,\n    } =>\n      Ricetta(\n        titolo,\n        voci.map(Ingrediente.fromJson).toList(),\n        nota: json['nota'] as String?,\n      ),\n    _ => throw FormatException('Ricetta non valida: $json'),\n  };\n\n  final String titolo;\n  final List<Ingrediente> ingredienti;\n  final String? nota;\n\n  Map<String, Object?> toJson() => {\n    'titolo': titolo,\n    'ingredienti': ingredienti,\n    'nota': ?nota, // se è null la chiave non viene scritta\n  };\n}\n\nvoid main() {\n  const risposta = '''\n  {\n    \"titolo\": \"Pesto\",\n    \"ingredienti\": [\n      {\"nome\": \"basilico\", \"grammi\": 50},\n      {\"nome\": \"pinoli\", \"grammi\": 15}\n    ]\n  }''';\n  final ricetta = Ricetta.fromJson(jsonDecode(risposta));\n  print('${ricetta.titolo}: ${ricetta.ingredienti.length} voci');\n  print(jsonEncode(ricetta));\n\n  try {\n    Ricetta.fromJson(jsonDecode('{\"titolo\": 12}'));\n  } on FormatException catch (errore) {\n    print(errore.message);\n  }\n}\n",
+              "focus": "  Map<String, Object?> toJson() => {\n    'titolo': titolo,\n    'ingredienti': ingredienti,\n    'nota': ?nota, // se è null la chiave non viene scritta\n  };"
+            }
+          ],
+          "question": {
+            "question": "Che cosa stampa?",
+            "options": [
+              "`{\"punti\":9,\"nota\":null}`",
+              "`{\"punti\":9}`",
+              "`Instance of 'Voto'`"
+            ],
+            "answer": 1,
+            "explanation": "`jsonEncode` non conosce `Voto`, quindi chiama il suo `toJson()`, e `?nota` lascia fuori il `null`. Lancerebbe senza `toJson()`, o se questo restituisse altri oggetti sconosciuti.",
+            "code": "import 'dart:convert';\n\nclass Voto {\n  const Voto(this.punti, [this.nota]);\n  final int punti;\n  final String? nota;\n\n  Map<String, Object?> toJson() => {\n    'punti': punti,\n    'nota': ?nota,\n  };\n}\n\nvoid main() => print(jsonEncode(const Voto(9)));\n"
+          }
+        },
+        {
+          "title": "Una data la converti tu",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "`DateTime` non ha `toJson()`: `jsonEncode` si ferma con un `JsonUnsupportedObjectError`.\n\nUna data viaggia come testo in formato ISO 8601. Come scriverla lo dici in `toEncodable`, la funzione chiamata per gli oggetti che JSON non conosce. Attento: prende il posto di `toJson()`, che non viene più chiamato da solo."
+            },
+            {
+              "type": "code",
+              "title": "Una data nel JSON",
+              "runtime": "dart",
+              "code": "import 'dart:convert';\n\nvoid main() {\n  final evento = {'quando': DateTime.utc(2026, 5, 20)};\n  try {\n    jsonEncode(evento);\n  } on JsonUnsupportedObjectError {\n    print('DateTime non ha toJson');\n  }\n\n  // Un DateTime viaggia come testo ISO 8601.\n  final testo = jsonEncode(\n    evento,\n    toEncodable: (valore) => switch (valore) {\n      final DateTime data => data.toIso8601String(),\n      _ => throw ArgumentError.value(valore),\n    },\n  );\n  print(testo);\n\n  // Una lista decodificata è List<dynamic>.\n  final Object? tag = jsonDecode('[\"dart\", \"json\"]');\n  print(tag is List<String>);\n  if (tag case final List<Object?> voci) {\n    print(voci.whereType<String>().join(', '));\n  }\n\n  // Per gli occhi di una persona.\n  const leggibile = JsonEncoder.withIndent('  ');\n  print(leggibile.convert({'tag': tag}));\n}\n",
+              "focus": "  // Un DateTime viaggia come testo ISO 8601.\n  final testo = jsonEncode(\n    evento,\n    toEncodable: (valore) => switch (valore) {\n      final DateTime data => data.toIso8601String(),\n      _ => throw ArgumentError.value(valore),\n    },\n  );\n  print(testo);"
+            },
+            {
+              "type": "details",
+              "title": "E un JSON leggibile per una persona?",
+              "text": "`const JsonEncoder.withIndent('  ').convert(oggetto)` va a capo e rientra ogni livello. Utile per guardarlo, inutile per spedirlo."
+            }
+          ],
+          "question": {
+            "question": "Che cosa va al posto del buco?",
+            "options": [
+              "`toIso8601String()`",
+              "`toJson()`",
+              "`toUtc()`"
+            ],
+            "answer": 0,
+            "explanation": "`toJson()` non esiste, e `toUtc()` restituisce un'altra data: saresti al punto di prima. JSON ha bisogno di un testo.",
+            "code": "final testo = jsonEncode(\n  {'quando': DateTime.utc(2026, 5, 20)},\n  toEncodable: (valore) => (valore as DateTime).___,\n);\n"
+          }
+        },
+        {
+          "title": "Una lista decodificata è List<dynamic>",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "In `[\"dart\", \"json\"]` ci sono solo testi, ma `jsonDecode` crea comunque una `List<dynamic>`. Il cast `as List<String>` lancia.\n\nRicava una lista nuova con `whereType<String>().toList()`, oppure guardala come lista di testi con `cast<String>()`."
+            },
+            {
+              "type": "code",
+              "title": "Il tipo della lista, non del contenuto",
+              "runtime": "dart",
+              "code": "import 'dart:convert';\n\nvoid main() {\n  final evento = {'quando': DateTime.utc(2026, 5, 20)};\n  try {\n    jsonEncode(evento);\n  } on JsonUnsupportedObjectError {\n    print('DateTime non ha toJson');\n  }\n\n  // Un DateTime viaggia come testo ISO 8601.\n  final testo = jsonEncode(\n    evento,\n    toEncodable: (valore) => switch (valore) {\n      final DateTime data => data.toIso8601String(),\n      _ => throw ArgumentError.value(valore),\n    },\n  );\n  print(testo);\n\n  // Una lista decodificata è List<dynamic>.\n  final Object? tag = jsonDecode('[\"dart\", \"json\"]');\n  print(tag is List<String>);\n  if (tag case final List<Object?> voci) {\n    print(voci.whereType<String>().join(', '));\n  }\n\n  // Per gli occhi di una persona.\n  const leggibile = JsonEncoder.withIndent('  ');\n  print(leggibile.convert({'tag': tag}));\n}\n",
+              "focus": "  // Una lista decodificata è List<dynamic>.\n  final Object? tag = jsonDecode('[\"dart\", \"json\"]');\n  print(tag is List<String>);\n  if (tag case final List<Object?> voci) {\n    print(voci.whereType<String>().join(', '));\n  }"
+            }
+          ],
+          "question": {
+            "question": "Che cosa va al posto del buco?",
+            "options": [
+              "`toString()`",
+              "`toList()`",
+              "`cast<String>()`"
+            ],
+            "answer": 2,
+            "explanation": "`toList()` copia la lista ma il tipo resta quello largo. `cast<String>()` la presenta come lista di testi.",
+            "code": "List<String> leggi(String testo) {\n  final voci = jsonDecode(testo) as List<Object?>;\n  return voci.___;\n}\n"
+          }
+        },
+        {
+          "title": "Leggi i numeri come num",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Il prezzo `10.0` può arrivare come `10`. Su Android, iOS e desktop allora è un `int`, e `as double` lancia. Sul web compilato in JavaScript passa, perché lì non c'è differenza, e il bug ti sfugge.\n\nLeggi `num`, poi chiama `toDouble()`."
+            },
+            {
+              "type": "details",
+              "title": "Devo scrivere tutto a mano?",
+              "text": "Con pochi modelli sì. Con molti conviene farli generare, per esempio da `json_serializable`."
+            }
+          ],
+          "question": {
+            "question": "Il server manda `10` oppure `10.5`. Quale lettura regge su Android?",
+            "options": [
+              "`json['prezzo'] as double`",
+              "`(json['prezzo'] as num).toDouble()`",
+              "`json['prezzo'] as int`"
+            ],
+            "answer": 1,
+            "explanation": "Un cast non converte: `as double` lancia con `10`, `as int` con `10.5`. `num` li accetta tutti e due.",
+            "code": "double prezzo(Map<String, dynamic> json) =>\n    ___;\n"
+          }
+        }
+      ],
+      "takeaways": [
+        "`jsonDecode` restituisce `dynamic`: controlla i dati una volta, in `fromJson`.",
+        "Un pattern mappa verifica insieme chiavi e tipi, e l'errore lo scegli tu.",
+        "`jsonEncode` chiama da solo `toJson()` sugli oggetti che non conosce.",
+        "Leggi i numeri come `num`: un decimale può arrivare come `int`."
+      ],
+      "updates": [
+        {
+          "kind": "changed",
+          "since": "Dart 3.0",
+          "text": "Il libro converte ogni campo con `as` e `!`. La documentazione oggi mostra i pattern per validare un JSON in arrivo: un solo controllo su chiavi, tipi e lunghezze, che non lancia finché non lo decidi tu.",
+          "url": "https://dart.dev/language/patterns#validating-incoming-json"
+        },
+        {
+          "kind": "added",
+          "since": "Dart 3.8",
+          "text": "Nei letterali `?valore` aggiunge la voce solo se non è `null`. In `toJson` sostituisce `if (nota != null) 'nota': nota`.",
+          "url": "https://dart.dev/language/collections#null-aware-element"
+        }
+      ],
+      "exercise": {
+        "prompt": "Completa `Libro`.\n\n- `fromJson` legge `titolo` (testo), `pagine` (intero positivo) e, se c'è, `sottotitolo` (testo). Se manca un campo obbligatorio o un tipo è sbagliato, anche quello del sottotitolo, lancia una `FormatException`.\n- `toJson` non scrive il sottotitolo quando manca.",
+        "runtime": "dart",
+        "starter": "import 'dart:convert';\n\nclass Libro {\n  const Libro(this.titolo, this.pagine, {this.sottotitolo});\n\n  factory Libro.fromJson(Object? json) =>\n      throw UnimplementedError();\n\n  final String titolo;\n  final int pagine;\n  final String? sottotitolo;\n\n  Map<String, Object?> toJson() => throw UnimplementedError();\n}\n\nvoid main() {\n  for (final testo in [\n    '{\"titolo\":\"Emma\",\"pagine\":474}',\n    '{\"titolo\":\"Emma\",\"pagine\":474,\"sottotitolo\":\"Romanzo\"}',\n  ]) {\n    final copia = jsonEncode(Libro.fromJson(jsonDecode(testo)));\n    if (copia != testo) {\n      throw StateError('Da $testo ho ottenuto $copia');\n    }\n  }\n  for (final testo in [\n    '{\"titolo\":\"Emma\"}',\n    '{\"titolo\":\"Emma\",\"pagine\":\"474\"}',\n    '{\"titolo\":\"Emma\",\"pagine\":-1}',\n    '{\"titolo\":\"Emma\",\"pagine\":474,\"sottotitolo\":7}',\n    '[\"Emma\", 474]',\n  ]) {\n    try {\n      Libro.fromJson(jsonDecode(testo));\n    } on FormatException {\n      continue;\n    }\n    throw StateError('Andava rifiutato: $testo');\n  }\n  print('✅ Letti i validi, rifiutati gli altri');\n}\n",
+        "solution": "import 'dart:convert';\n\nclass Libro {\n  const Libro(this.titolo, this.pagine, {this.sottotitolo});\n\n  factory Libro.fromJson(Object? json) => switch (json) {\n    {\n      'titolo': final String titolo,\n      'pagine': final int pagine && > 0,\n    } =>\n      Libro(\n        titolo,\n        pagine,\n        sottotitolo: switch (json['sottotitolo']) {\n          final String? testo => testo,\n          _ => throw FormatException('Libro non valido: $json'),\n        },\n      ),\n    _ => throw FormatException('Libro non valido: $json'),\n  };\n\n  final String titolo;\n  final int pagine;\n  final String? sottotitolo;\n\n  Map<String, Object?> toJson() => {\n    'titolo': titolo,\n    'pagine': pagine,\n    'sottotitolo': ?sottotitolo,\n  };\n}\n\nvoid main() {\n  for (final testo in [\n    '{\"titolo\":\"Emma\",\"pagine\":474}',\n    '{\"titolo\":\"Emma\",\"pagine\":474,\"sottotitolo\":\"Romanzo\"}',\n  ]) {\n    final copia = jsonEncode(Libro.fromJson(jsonDecode(testo)));\n    if (copia != testo) {\n      throw StateError('Da $testo ho ottenuto $copia');\n    }\n  }\n  for (final testo in [\n    '{\"titolo\":\"Emma\"}',\n    '{\"titolo\":\"Emma\",\"pagine\":\"474\"}',\n    '{\"titolo\":\"Emma\",\"pagine\":-1}',\n    '{\"titolo\":\"Emma\",\"pagine\":474,\"sottotitolo\":7}',\n    '[\"Emma\", 474]',\n  ]) {\n    try {\n      Libro.fromJson(jsonDecode(testo));\n    } on FormatException {\n      continue;\n    }\n    throw StateError('Andava rifiutato: $testo');\n  }\n  print('✅ Letti i validi, rifiutati gli altri');\n}\n"
+      }
+    },
+    {
+      "id": "09-03",
+      "title": "dart:io: file, cartelle e console",
+      "goal": "Leggere e scrivere file, seguire una cartella e parlare con il terminale.",
+      "bookSections": [
+        "9.1.2",
+        "9.1.2.1"
+      ],
+      "bookPages": "289-292",
+      "steps": [
+        {
+          "title": "Un File è solo un percorso",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "`dart:io` apre la porta al sistema operativo: file, cartelle, terminale, processi, socket.\n\nUn `File` è come un indirizzo su una busta: crearlo non tocca il disco. Lo toccano i suoi metodi, che restituiscono un `Future`."
+            },
+            {
+              "type": "note",
+              "text": "Sul web `dart:io` non c'è: salva gli esempi in un file e lanciali con `dart run`."
+            },
+            {
+              "type": "code",
+              "title": "Scrivere un file",
+              "runtime": "none",
+              "code": "import 'dart:convert';\nimport 'dart:io';\n\nFuture<void> main() async {\n  final diario = File('diario.txt');\n\n  // Crea il file, oppure ne sostituisce il contenuto.\n  await diario.writeAsString('lunedì: pioggia\\n');\n  // Aggiunge in fondo.\n  await diario.writeAsString(\n    'martedì: sole\\n',\n    mode: FileMode.append,\n  );\n\n  final String testo = await diario.readAsString();\n  final List<String> giorni = await diario.readAsLines();\n  final List<int> byte = await diario.readAsBytes();\n  print('${testo.length} caratteri, ${byte.length} byte');\n  print('${giorni.length} giorni');\n\n  final righe = diario\n      .openRead()\n      .transform(utf8.decoder)\n      .transform(const LineSplitter());\n  await for (final riga in righe) {\n    print('> $riga');\n  }\n\n  try {\n    await File('assente.txt').readAsString();\n  } on PathNotFoundException catch (errore) {\n    print('Non trovato: ${errore.path}');\n  }\n}\n",
+              "focus": "  final diario = File('diario.txt');\n\n  // Crea il file, oppure ne sostituisce il contenuto.\n  await diario.writeAsString('lunedì: pioggia\\n');\n  // Aggiunge in fondo.\n  await diario.writeAsString(\n    'martedì: sole\\n',\n    mode: FileMode.append,\n  );"
+            }
+          ],
+          "question": {
+            "question": "Che cosa c'è alla fine nel file?",
+            "options": [
+              "`ciaociao`",
+              "`ciao`",
+              "Niente: la seconda chiamata lancia"
+            ],
+            "answer": 1,
+            "explanation": "`writeAsString` di base **sostituisce** il contenuto. Per aggiungere in fondo serve `mode: FileMode.append`.",
+            "code": "import 'dart:io';\n\nFuture<void> salva(File file) async {\n  await file.writeAsString('ciao');\n  await file.writeAsString('ciao');\n}\n"
+          }
+        },
+        {
+          "title": "File grande? Una riga per volta",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "`readAsString`, `readAsLines` e `readAsBytes` caricano **tutto** in memoria. Per un diario va bene, per un registro da qualche gigabyte no.\n\n`openRead` consegna il file a pezzi, come uno stream. Con `utf8.decoder` e `LineSplitter` lo leggi una riga per volta."
+            },
+            {
+              "type": "code",
+              "title": "Tutto insieme, o a pezzi",
+              "runtime": "none",
+              "code": "import 'dart:convert';\nimport 'dart:io';\n\nFuture<void> main() async {\n  final diario = File('diario.txt');\n\n  // Crea il file, oppure ne sostituisce il contenuto.\n  await diario.writeAsString('lunedì: pioggia\\n');\n  // Aggiunge in fondo.\n  await diario.writeAsString(\n    'martedì: sole\\n',\n    mode: FileMode.append,\n  );\n\n  final String testo = await diario.readAsString();\n  final List<String> giorni = await diario.readAsLines();\n  final List<int> byte = await diario.readAsBytes();\n  print('${testo.length} caratteri, ${byte.length} byte');\n  print('${giorni.length} giorni');\n\n  final righe = diario\n      .openRead()\n      .transform(utf8.decoder)\n      .transform(const LineSplitter());\n  await for (final riga in righe) {\n    print('> $riga');\n  }\n\n  try {\n    await File('assente.txt').readAsString();\n  } on PathNotFoundException catch (errore) {\n    print('Non trovato: ${errore.path}');\n  }\n}\n",
+              "focus": "  final String testo = await diario.readAsString();\n  final List<String> giorni = await diario.readAsLines();\n  final List<int> byte = await diario.readAsBytes();\n  print('${testo.length} caratteri, ${byte.length} byte');\n  print('${giorni.length} giorni');\n\n  final righe = diario\n      .openRead()\n      .transform(utf8.decoder)\n      .transform(const LineSplitter());\n  await for (final riga in righe) {\n    print('> $riga');\n  }"
+            }
+          ],
+          "question": {
+            "question": "Che cosa va al posto del buco?",
+            "options": [
+              "`openRead()`",
+              "`readAsBytes()`",
+              "`readAsLines()`"
+            ],
+            "answer": 0,
+            "explanation": "Serve uno `Stream` da trasformare, e lo dà solo `openRead`. Gli altri due danno un `Future` con il file intero.",
+            "code": "import 'dart:io';\n\nStream<String> righe(File registro) => registro\n    .___\n    .transform(utf8.decoder)\n    .transform(const LineSplitter());\n"
+          }
+        },
+        {
+          "title": "Il file può mancare: gestisci l'eccezione",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Leggere un file che non c'è lancia una `PathNotFoundException`.\n\nChiedere prima se esiste non basta: tra il controllo e la lettura qualcuno può cancellarlo. Quindi l'eccezione la gestisci comunque."
+            },
+            {
+              "type": "code",
+              "title": "Il file che non c'è",
+              "runtime": "none",
+              "code": "import 'dart:convert';\nimport 'dart:io';\n\nFuture<void> main() async {\n  final diario = File('diario.txt');\n\n  // Crea il file, oppure ne sostituisce il contenuto.\n  await diario.writeAsString('lunedì: pioggia\\n');\n  // Aggiunge in fondo.\n  await diario.writeAsString(\n    'martedì: sole\\n',\n    mode: FileMode.append,\n  );\n\n  final String testo = await diario.readAsString();\n  final List<String> giorni = await diario.readAsLines();\n  final List<int> byte = await diario.readAsBytes();\n  print('${testo.length} caratteri, ${byte.length} byte');\n  print('${giorni.length} giorni');\n\n  final righe = diario\n      .openRead()\n      .transform(utf8.decoder)\n      .transform(const LineSplitter());\n  await for (final riga in righe) {\n    print('> $riga');\n  }\n\n  try {\n    await File('assente.txt').readAsString();\n  } on PathNotFoundException catch (errore) {\n    print('Non trovato: ${errore.path}');\n  }\n}\n",
+              "focus": "  try {\n    await File('assente.txt').readAsString();\n  } on PathNotFoundException catch (errore) {\n    print('Non trovato: ${errore.path}');\n  }"
+            }
+          ],
+          "question": {
+            "question": "Con questo controllo la lettura può ancora fallire?",
+            "options": [
+              "No, hai appena controllato",
+              "Solo se il file è vuoto",
+              "Sì: può sparire tra una riga e l'altra"
+            ],
+            "answer": 2,
+            "explanation": "Il controllo racconta il passato. Un altro programma può cancellare il file subito dopo, e a quel punto serve il `try`.",
+            "code": "import 'dart:io';\n\nFuture<String?> leggi(File file) async {\n  if (!file.existsSync()) return null;\n  return file.readAsString();\n}\n"
+          }
+        },
+        {
+          "title": "I metodi Sync fermano tutto il resto",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Ogni metodo ha un gemello che finisce in `Sync`, senza `Future`. In uno script va bene.\n\nIn un'app Flutter o in un server no: finché non ha finito, l'isolate non fa altro. Niente frame, niente risposte."
+            },
+            {
+              "type": "details",
+              "title": "C'è un'eccezione?",
+              "text": "Sì, i controlli veloci come `exists`. La versione asincrona costa molto più del controllo stesso, e il lint `avoid_slow_async_io` consiglia `existsSync`."
+            }
+          ],
+          "question": {
+            "question": "Un'animazione è in corso e il file è enorme. Che cosa vede l'utente?",
+            "options": [
+              "Niente di strano: la lettura va in sottofondo",
+              "L'animazione si blocca finché la lettura non finisce",
+              "Un errore: `Sync` in un'app è vietato"
+            ],
+            "answer": 1,
+            "explanation": "Il testo arriva giusto e gli errori sono gli stessi. Ma mentre legge il resto del codice Dart è fermo, e i frame non si disegnano.",
+            "code": "import 'dart:io';\n\nvoid apri(File file) {\n  final testo = file.readAsStringSync();\n  debugPrint('${testo.length} caratteri');\n}\n"
+          }
+        },
+        {
+          "title": "watch ti avvisa quando qualcosa cambia",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "`Directory` funziona allo stesso modo: `create`, `list`. In più, `watch` ti dà uno stream di eventi, attivo finché non lo fermi. Con il parametro `events` scegli quali ricevere.\n\n`FileSystemEvent` è `sealed`: lo `switch` deve coprire tutti i casi."
+            },
+            {
+              "type": "code",
+              "title": "Chi ha toccato la cartella?",
+              "runtime": "none",
+              "code": "import 'dart:io';\n\nFuture<void> main() async {\n  final appunti = Directory('appunti');\n  // recursive crea anche le cartelle intermedie, e non si\n  // lamenta se esiste già.\n  await appunti.create(recursive: true);\n\n  await for (final voce in appunti.list()) {\n    final tipo = voce is Directory ? 'cartella' : 'file';\n    print('$tipo ${voce.path}');\n  }\n\n  // Attivo finché non lo fermi. Il parametro events limita gli\n  // eventi, per esempio a FileSystemEvent.delete.\n  print('In ascolto su ${Directory.current.path}');\n  await for (final evento in appunti.watch()) {\n    print(switch (evento) {\n      FileSystemCreateEvent(:final path) => 'creato $path',\n      FileSystemModifyEvent(:final path) => 'cambiato $path',\n      FileSystemDeleteEvent(:final path) => 'eliminato $path',\n      FileSystemMoveEvent(:final path, :final destination) =>\n        'spostato $path in $destination',\n    });\n  }\n}\n",
+              "focus": "  await for (final evento in appunti.watch()) {\n    print(switch (evento) {\n      FileSystemCreateEvent(:final path) => 'creato $path',\n      FileSystemModifyEvent(:final path) => 'cambiato $path',\n      FileSystemDeleteEvent(:final path) => 'eliminato $path',\n      FileSystemMoveEvent(:final path, :final destination) =>\n        'spostato $path in $destination',\n    });\n  }"
+            },
+            {
+              "type": "details",
+              "title": "Funziona uguale ovunque?",
+              "text": "No, `watch` si appoggia al sistema operativo:\n\n- Windows osserva solo cartelle\n- Linux non scende nelle sottocartelle\n- uno spostamento può arrivare come eliminazione più creazione"
+            }
+          ],
+          "question": {
+            "question": "Compila?",
+            "options": [
+              "Sì, e gli spostamenti vengono ignorati",
+              "Sì, ma uno spostamento lancia",
+              "Non compila: manca `FileSystemMoveEvent`"
+            ],
+            "answer": 2,
+            "explanation": "Una classe `sealed` ha un elenco chiuso di sottotipi. Se ne dimentichi uno te lo dice il compilatore, non un utente.",
+            "code": "import 'dart:io';\n\nString descrivi(FileSystemEvent evento) => switch (evento) {\n  FileSystemCreateEvent() => 'creato',\n  FileSystemModifyEvent() => 'cambiato',\n  FileSystemDeleteEvent() => 'eliminato',\n};\n"
+          }
+        },
+        {
+          "title": "Il terminale ha tre canali",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "`stdin` è l'ingresso, `stdout` porta i risultati, `stderr` gli errori.\n\nTienili separati: con `dart run conta.dart > esito.txt` nel file finiscono solo i risultati, e gli errori restano a schermo."
+            },
+            {
+              "type": "code",
+              "title": "Domanda e risposta",
+              "runtime": "none",
+              "code": "import 'dart:io';\n\nvoid main() {\n  stdout.write('Quanti invitati? ');\n  // Si ferma fino all'invio; null se l'ingresso è finito.\n  final risposta = stdin.readLineSync();\n\n  if (int.tryParse(risposta ?? '') case final invitati?) {\n    final teglie = (invitati / 6).ceil();\n    stdout.writeln('Servono $teglie teglie di pizza');\n  } else {\n    stderr.writeln('\"$risposta\" non è un numero');\n    exitCode = 1; // chi ci ha lanciato sa che è andata male\n  }\n}\n"
+            },
+            {
+              "type": "details",
+              "title": "print o stdout?",
+              "text": "`print` scrive anche lui su `stdout`. In più `stdout` sa:\n\n- restare sulla stessa riga, con `write`\n- dirti se il terminale capisce i colori ANSI, con `supportsAnsiEscapes`\n- scrivere senza fermare il programma quando l'output è molto, con `nonBlocking`"
+            }
+          ],
+          "question": {
+            "question": "Il tuo strumento trova un file rovinato. Dove lo scrive?",
+            "options": [
+              "`stderr`",
+              "`stdout`",
+              "`stdin`"
+            ],
+            "answer": 0,
+            "explanation": "Così chi salva i risultati in un file non ci trova gli errori. E grazie a `exitCode` uno script che ti ha lanciato si accorge del fallimento.",
+            "code": "import 'dart:io';\n\nvoid segnala(String nome) {\n  ___.writeln('$nome: file rovinato');\n  exitCode = 1;\n}\n"
+          }
+        }
+      ],
+      "takeaways": [
+        "`File` è un percorso: il disco lo toccano i suoi metodi, quasi tutti asincroni.",
+        "I metodi `Sync` fermano l'isolate: bene negli script, male in app e server.",
+        "File grandi: `openRead`, poi `utf8.decoder` e `LineSplitter`.",
+        "Risultati su `stdout`, errori su `stderr`, esito in `exitCode`."
+      ],
+      "updates": [
+        {
+          "kind": "changed",
+          "since": "Dart 3.1",
+          "text": "`FileSystemEvent` è diventata `sealed`: il libro stampa gli eventi così come sono, oggi li distingui con uno `switch` esaustivo.",
+          "url": "https://dart.dev/resources/breaking-changes"
+        },
+        {
+          "kind": "added",
+          "since": "Dart 3.1",
+          "text": "`Platform.lineTerminator` dice come va a capo il sistema operativo, `\\r\\n` su Windows. Da Dart 3.4 anche `stdout.lineTerminator` permette di scegliere il terminatore.",
+          "url": "https://github.com/dart-lang/sdk/blob/main/CHANGELOG.md#310---2023-08-16"
+        },
+        {
+          "kind": "changed",
+          "since": "Dart 3.13",
+          "text": "`lastModified` e gli altri orari dei file conservano i microsecondi, prima troncati ai millisecondi. Se confronti orari salvati in precedenza usa `millisecondsSinceEpoch`.",
+          "url": "https://dart.dev/resources/breaking-changes"
+        }
+      ]
+    },
+    {
+      "id": "09-04",
+      "title": "Processi e socket",
+      "goal": "Lanciare altri programmi e scambiare byte via TCP senza perdere pezzi.",
+      "bookSections": [
+        "9.1.2.2",
+        "9.1.2.3"
+      ],
+      "bookPages": "292-293",
+      "steps": [
+        {
+          "title": "Process.run: lancia e aspetta",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Dal tuo script vuoi chiamare `git`. `Process.run` lo lancia, aspetta la fine e ti dà tutto insieme: codice di uscita, output ed errori. Quasi sempre basta lei.\n\nÈ andata bene? Guarda `exitCode`: 0 è successo. Non fidarti di `stderr`: molti programmi ci scrivono anche avvisi e avanzamento."
+            },
+            {
+              "type": "code",
+              "title": "Lanciare e aspettare",
+              "runtime": "none",
+              "code": "import 'dart:io';\n\nFuture<void> main() async {\n  try {\n    final esito = await Process.run('git', ['--version']);\n    if (esito.exitCode == 0) {\n      print('Trovato: ${esito.stdout}'.trim());\n    } else {\n      print('Errore ${esito.exitCode}: ${esito.stderr}');\n    }\n  } on ProcessException catch (errore) {\n    // L'eseguibile non esiste o non si può lanciare.\n    print('git non è installato: ${errore.message}');\n  }\n}\n"
+            }
+          ],
+          "question": {
+            "question": "Il programma riesce, ma scrive un avviso su `stderr`. Che cosa restituisce `riuscito`?",
+            "options": [
+              "`true`",
+              "`false`",
+              "Niente: lancia"
+            ],
+            "answer": 1,
+            "explanation": "È un falso allarme. L'esito ufficiale è `esito.exitCode == 0`, e un avviso non è un errore.",
+            "code": "import 'dart:io';\n\nFuture<bool> riuscito(String programma) async {\n  final esito = await Process.run(programma, []);\n  return (esito.stderr as String).isEmpty;\n}\n"
+          }
+        },
+        {
+          "title": "Gli argomenti sono una lista",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Il primo parametro è **solo** il nome del programma. Gli argomenti vanno nella lista e non passano da una shell, quindi spazi e caratteri speciali non fanno danni.\n\nNon costruire mai un comando incollando testo che arriva dall'utente. E lascia spento `runInShell`, che fa passare tutto da una shell, se non ti serve."
+            }
+          ],
+          "question": {
+            "question": "Perché questa chiamata fallisce?",
+            "options": [
+              "Cerca un programma che si chiama `ls -l`",
+              "`ls` ha bisogno di `Process.start`",
+              "La lista non può essere vuota"
+            ],
+            "answer": 0,
+            "explanation": "Spazio compreso, quello è il nome che cerca. La forma giusta è `Process.run('ls', ['-l'])`.",
+            "code": "import 'dart:io';\n\nFuture<void> elenca() async {\n  await Process.run('ls -l', []);\n}\n"
+          }
+        },
+        {
+          "title": "Process.start: parlargli mentre lavora",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Il programma dura a lungo, o devi mandargli dei dati? Usa `Process.start`. Torna subito con tre canali: scrivi in `stdin`, leggi `stdout` e `stderr` come stream.\n\nQui `exitCode` è un `Future`: va atteso. Se `start` non lancia, sai solo che il programma è partito. Con `kill()` interrompi il processo."
+            },
+            {
+              "type": "code",
+              "title": "Parlare con un processo",
+              "runtime": "none",
+              "code": "import 'dart:convert';\nimport 'dart:io';\n\nFuture<void> main() async {\n  final sort = await Process.start('sort', []);\n\n  // Prima ci mettiamo in ascolto, poi scriviamo.\n  final ordinate = sort.stdout\n      .transform(utf8.decoder)\n      .transform(const LineSplitter())\n      .toList();\n  final errori = sort.stderr.drain<void>();\n\n  ['pere', 'mele', 'arance'].forEach(sort.stdin.writeln);\n  await sort.stdin.close(); // sort aspetta la fine dell'input\n\n  print(await ordinate);\n  await errori;\n  print('Uscita: ${await sort.exitCode}');\n}\n",
+              "focus": "  final sort = await Process.start('sort', []);\n\n  // Prima ci mettiamo in ascolto, poi scriviamo.\n  final ordinate = sort.stdout\n      .transform(utf8.decoder)\n      .transform(const LineSplitter())\n      .toList();\n  final errori = sort.stderr.drain<void>();\n\n  ['pere', 'mele', 'arance'].forEach(sort.stdin.writeln);\n  await sort.stdin.close(); // sort aspetta la fine dell'input\n\n  print(await ordinate);\n  await errori;\n  print('Uscita: ${await sort.exitCode}');"
+            }
+          ],
+          "question": {
+            "question": "Che cosa va al posto del buco?",
+            "options": [
+              "`processo.exitCode`",
+              "`await processo.stderr.isEmpty`",
+              "`await processo.exitCode`"
+            ],
+            "answer": 2,
+            "explanation": "Senza `await` confronti un `Future` con 0, ed è sempre falso. `stderr` vuoto non è una risposta: ci finiscono anche semplici avvisi.",
+            "code": "import 'dart:io';\n\nFuture<bool> riuscito(Process processo) async {\n  final codice = ___;\n  return codice == 0;\n}\n"
+          }
+        },
+        {
+          "title": "Leggi sempre tutti e due gli stream",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Tra i due programmi c'è un tubo di capienza limitata. Se nessuno lo svuota si riempie, il processo si blocca, e `exitCode` non arriva mai.\n\nLeggi sia `stdout` sia `stderr`, anche quello che non ti interessa: `drain()` lo svuota e basta."
+            },
+            {
+              "type": "details",
+              "title": "Mi basta mostrare l'output così com'è",
+              "text": "`stdout.addStream(processo.stdout)` lo gira sul tuo terminale mentre arriva. Vale come lettura: il tubo si svuota."
+            }
+          ],
+          "question": {
+            "question": "Il programma scrive megabyte di output. Che cosa rischi?",
+            "options": [
+              "Di perdere le prime righe",
+              "Di aspettare per sempre",
+              "Niente: l'output finisce sul terminale"
+            ],
+            "answer": 1,
+            "explanation": "Nessuno legge `stdout`: il tubo si riempie, il programma si ferma ad aspettare te, e tu aspetti lui.",
+            "code": "import 'dart:io';\n\nFuture<void> compila() async {\n  final processo = await Process.start('make', []);\n  final codice = await processo.exitCode;\n  print('Uscita: $codice');\n}\n"
+          }
+        },
+        {
+          "title": "Una socket collega due programmi",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Le socket collegano due programmi via TCP, come una telefonata. Il server si mette in ascolto con `ServerSocket.bind` e riceve una `Socket` per ogni client. Il client chiama con `Socket.connect`.\n\nDa lì la `Socket` è uno stream di byte in arrivo e un punto dove scrivere."
+            },
+            {
+              "type": "code",
+              "title": "Un server che risponde",
+              "runtime": "none",
+              "code": "import 'dart:convert';\nimport 'dart:io';\n\nStream<String> righe(Socket socket) =>\n    utf8.decoder.bind(socket).transform(const LineSplitter());\n\nFuture<void> main() async {\n  // Solo da questo computer, su una porta libera qualsiasi.\n  final server = await ServerSocket.bind(\n    InternetAddress.loopbackIPv4,\n    0,\n  );\n  server.listen((client) async {\n    await for (final riga in righe(client)) {\n      client.writeln(riga.toUpperCase());\n    }\n    await client.close();\n  });\n\n  final socket = await Socket.connect(\n    server.address,\n    server.port,\n  );\n  socket\n    ..writeln('ciao')\n    ..writeln('a presto');\n  await socket.flush();\n  socket.close().ignore(); // finito di scrivere, ma si legge ancora\n\n  await for (final riga in righe(socket)) {\n    print('Risposta: $riga');\n  }\n  await server.close();\n}\n",
+              "focus": "  // Solo da questo computer, su una porta libera qualsiasi.\n  final server = await ServerSocket.bind(\n    InternetAddress.loopbackIPv4,\n    0,\n  );\n  server.listen((client) async {\n    await for (final riga in righe(client)) {\n      client.writeln(riga.toUpperCase());\n    }\n    await client.close();\n  });\n\n  final socket = await Socket.connect(\n    server.address,\n    server.port,\n  );"
+            }
+          ],
+          "question": {
+            "question": "Il server ha chiesto la porta 0: una libera qualsiasi. A quale si collega il client?",
+            "options": [
+              "`0`",
+              "`server.port`",
+              "`server.length`"
+            ],
+            "answer": 1,
+            "explanation": "Zero vuol dire \"scegli tu\". La porta scelta davvero dal sistema la leggi in `server.port`.",
+            "code": "import 'dart:io';\n\nFuture<Socket> chiama(ServerSocket server) =>\n    Socket.connect(server.address, ___);\n"
+          }
+        },
+        {
+          "title": "TCP consegna byte, non messaggi",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "TCP garantisce i byte e il loro ordine, non dove finisce ogni invio. Due `write` possono arrivare in un pezzo solo, e un `write` in due pezzi.\n\nServe un separatore deciso da voi, qui l'andata a capo, e qualcuno che ricomponga: `LineSplitter`."
+            },
+            {
+              "type": "code",
+              "title": "Chi ricompone le righe",
+              "runtime": "none",
+              "code": "import 'dart:convert';\nimport 'dart:io';\n\nStream<String> righe(Socket socket) =>\n    utf8.decoder.bind(socket).transform(const LineSplitter());\n\nFuture<void> main() async {\n  // Solo da questo computer, su una porta libera qualsiasi.\n  final server = await ServerSocket.bind(\n    InternetAddress.loopbackIPv4,\n    0,\n  );\n  server.listen((client) async {\n    await for (final riga in righe(client)) {\n      client.writeln(riga.toUpperCase());\n    }\n    await client.close();\n  });\n\n  final socket = await Socket.connect(\n    server.address,\n    server.port,\n  );\n  socket\n    ..writeln('ciao')\n    ..writeln('a presto');\n  await socket.flush();\n  socket.close().ignore(); // finito di scrivere, ma si legge ancora\n\n  await for (final riga in righe(socket)) {\n    print('Risposta: $riga');\n  }\n  await server.close();\n}\n",
+              "focus": "Stream<String> righe(Socket socket) =>\n    utf8.decoder.bind(socket).transform(const LineSplitter());"
+            },
+            {
+              "type": "details",
+              "title": "E per il web?",
+              "text": "Non partire da qui: `HttpServer` e il pacchetto `shelf`, nel capitolo 22, lavorano già a richieste e risposte."
+            }
+          ],
+          "question": {
+            "question": "Il client ha mandato due righe, `uno` e `due`. Che cosa stampa chi le riceve?",
+            "options": [
+              "`3 / 2`",
+              "`2 / 2`",
+              "`3 / 3`"
+            ],
+            "answer": 0,
+            "explanation": "Sono arrivati tre pezzi, ma i messaggi restano due. A dirlo è l'andata a capo, non il numero dei pezzi, che dipende dalla rete e dai buffer.",
+            "code": "import 'dart:convert';\n\nvoid main() {\n  const pezzi = ['un', 'o\\ndu', 'e\\n']; // tagliati così da TCP\n  print(pezzi.length);\n  final righe = const LineSplitter().convert(pezzi.join());\n  print(righe.length);\n}\n"
+          }
+        }
+      ],
+      "takeaways": [
+        "`Process.run` aspetta la fine, `Process.start` ti fa parlare con il processo.",
+        "Il successo si legge da `exitCode`, non da uno `stderr` vuoto.",
+        "Con `Process.start` leggi sempre sia `stdout` sia `stderr`.",
+        "TCP consegna byte in ordine, non messaggi: serve un separatore."
+      ],
+      "updates": [
+        {
+          "kind": "changed",
+          "since": "Dart 3.0",
+          "text": "Il libro (p. 292) capisce se ci sono stati errori guardando `stderr.isEmpty`, e stampa `exitCode` senza attenderlo. L'esito lo dà il codice di uscita, 0 di solito per il successo, e con `Process.start` è un `Future`.",
+          "url": "https://api.dart.dev/dart-io/Process-class.html"
+        },
+        {
+          "kind": "added",
+          "since": "Dart 3.11",
+          "text": "Le socket di dominio Unix, un file al posto della porta di rete, funzionano anche su Windows, con qualche limite: niente datagrammi né indirizzi astratti.",
+          "url": "https://github.com/dart-lang/sdk/blob/main/CHANGELOG.md#3110"
+        },
+        {
+          "kind": "changed",
+          "since": "Dart 3.14",
+          "text": "Su macOS l'eseguibile viene cercato nel `PATH` del programma che lancia, non più in quello passato con `environment`. Se dipendi da un eseguibile preciso, passa il percorso assoluto.",
+          "url": "https://dart.dev/resources/breaking-changes"
+        }
+      ],
+      "exercise": {
+        "prompt": "Ricomponi i messaggi di una socket e restituiscili in una lista.\n\nI byte arrivano tagliati in punti qualsiasi, anche dentro una lettera accentata. Ogni messaggio finisce con un'andata a capo.",
+        "runtime": "dart",
+        "starter": "import 'dart:async';\nimport 'dart:convert';\n\nFuture<List<String>> messaggi(Stream<List<int>> byte) =>\n    throw UnimplementedError();\n\nFuture<void> main() async {\n  final tutto = utf8.encode('città\\nperché no\\nok\\n');\n  for (final taglia in [1, 5, 100]) {\n    final pezzi = [\n      for (var i = 0; i < tutto.length; i += taglia)\n        tutto.skip(i).take(taglia).toList(),\n    ];\n    final ricevuti = await messaggi(Stream.fromIterable(pezzi));\n    if (ricevuti.join('|') != 'città|perché no|ok') {\n      throw StateError('Pezzi da $taglia byte: $ricevuti');\n    }\n  }\n  print('✅ Tre messaggi, comunque siano tagliati');\n}\n",
+        "solution": "import 'dart:async';\nimport 'dart:convert';\n\nFuture<List<String>> messaggi(Stream<List<int>> byte) => byte\n    .transform(utf8.decoder)\n    .transform(const LineSplitter())\n    .toList();\n\nFuture<void> main() async {\n  final tutto = utf8.encode('città\\nperché no\\nok\\n');\n  for (final taglia in [1, 5, 100]) {\n    final pezzi = [\n      for (var i = 0; i < tutto.length; i += taglia)\n        tutto.skip(i).take(taglia).toList(),\n    ];\n    final ricevuti = await messaggi(Stream.fromIterable(pezzi));\n    if (ricevuti.join('|') != 'città|perché no|ok') {\n      throw StateError('Pezzi da $taglia byte: $ricevuti');\n    }\n  }\n  print('✅ Tre messaggi, comunque siano tagliati');\n}\n"
+      }
+    },
+    {
+      "id": "09-05",
+      "title": "Date, durate e cronometri",
+      "goal": "Usare date, durate e cronometri senza cadere su fusi orari e ora legale.",
+      "bookSections": [
+        "9.1.3",
+        "9.1.3.1",
+        "9.1.3.2"
+      ],
+      "bookPages": "293-297",
+      "steps": [
+        {
+          "title": "Un DateTime è un istante",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "D'inverno le 16 di Roma sono le 15 in UTC: stesso **istante**, scritto in due modi. Un `DateTime` è scritto in UTC o nel fuso del dispositivo. Altri fusi non li conosce.\n\nSalva, confronta e trasmetti in UTC. Passa all'ora locale con `toLocal()` solo per mostrarla."
+            },
+            {
+              "type": "code",
+              "title": "Creare, leggere, confrontare",
+              "runtime": "dart",
+              "code": "void main() {\n  final pi = DateTime.utc(2026, DateTime.march, 14, 15, 9);\n  print(pi.toIso8601String());\n  print(pi.weekday == DateTime.saturday);\n\n  // Lo stesso istante, scritto con un altro fuso.\n  final roma = DateTime.parse('2026-03-14T16:09:00+01:00');\n  print(roma.isAtSameMomentAs(pi));\n\n  // == vuole anche lo stesso tipo di fuso.\n  print(pi.toLocal() == pi);\n  print(pi.toLocal().isAtSameMomentAs(pi));\n\n  // Adesso, in UTC. DateTime.now() è nel fuso locale.\n  final adesso = DateTime.timestamp();\n  print(adesso.isAfter(pi));\n\n  print(DateTime.tryParse('14/03/2026')); // formato sbagliato\n  print(DateTime.tryParse('2026-02-30')); // giorno inesistente\n}\n",
+              "focus": "  final pi = DateTime.utc(2026, DateTime.march, 14, 15, 9);\n  print(pi.toIso8601String());\n  print(pi.weekday == DateTime.saturday);\n\n  // Lo stesso istante, scritto con un altro fuso.\n  final roma = DateTime.parse('2026-03-14T16:09:00+01:00');\n  print(roma.isAtSameMomentAs(pi));\n\n  // == vuole anche lo stesso tipo di fuso.\n  print(pi.toLocal() == pi);\n  print(pi.toLocal().isAtSameMomentAs(pi));"
+            },
+            {
+              "type": "details",
+              "title": "Come leggo i campi, e quanto indietro arriva?",
+              "text": "L'istante di adesso è `DateTime.timestamp()` in UTC, `DateTime.now()` nel fuso locale.\n\nGennaio è il mese 1, e `weekday` va da 1, lunedì, a 7, domenica. `timeZoneName` e `timeZoneOffset` dicono in che fuso è espresso e quanto dista da UTC.\n\nArriva fino a 100 milioni di giorni prima o dopo il primo gennaio 1970.\n\nÈ immutabile: ogni operazione restituisce un oggetto nuovo."
+            }
+          ],
+          "question": {
+            "question": "Che cosa stampa?",
+            "options": [
+              "`true / true`",
+              "`false / true`",
+              "`false / false`"
+            ],
+            "answer": 1,
+            "explanation": "`==` vuole anche lo stesso tipo di fuso, e qui uno è locale e l'altro UTC. Per chiedere se è lo stesso momento c'è `isAtSameMomentAs`.",
+            "code": "void main() {\n  final salvata = DateTime.utc(2026, 3, 14, 15);\n  final mostrata = salvata.toLocal();\n  print(mostrata == salvata);\n  print(mostrata.isAtSameMomentAs(salvata));\n}\n"
+          }
+        },
+        {
+          "title": "Il 30 febbraio diventa il 2 marzo",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "`tryParse` controlla il **formato**, non il calendario. `14/03/2026` dà `null`, ma `2026-02-30` passa: i giorni in più scivolano in avanti. Lo stesso fanno i costruttori.\n\nPer validare ciò che scrive l'utente, controlla che il giorno riletto sia quello scritto."
+            },
+            {
+              "type": "code",
+              "title": "Una data che non esiste",
+              "code": "void main() {\n  print(DateTime.tryParse('14/03/2026')); // formato sbagliato\n  print(DateTime.tryParse('2026-02-30')); // giorno inesistente\n\n  // Il giorno riletto è quello scritto?\n  const mese = 2, giorno = 30;\n  final data = DateTime(2026, mese, giorno);\n  print(data.month == mese && data.day == giorno);\n}\n",
+              "runtime": "dart"
+            },
+            {
+              "type": "details",
+              "title": "Può essere comodo?",
+              "text": "A volte sì: `DateTime(2026, 3, 0)`, il giorno zero di marzo, è l'ultimo giorno di febbraio. Non devi sapere se sono 28 o 29."
+            }
+          ],
+          "question": {
+            "question": "Aprile ha 30 giorni. Che cosa stampa?",
+            "options": [
+              "`null`",
+              "`4`",
+              "`5`"
+            ],
+            "answer": 2,
+            "explanation": "Il formato è giusto, quindi la lettura riesce. Il giorno di troppo passa al mese dopo: primo maggio.",
+            "code": "void main() {\n  print(DateTime.tryParse('2026-04-31')?.month);\n}\n"
+          }
+        },
+        {
+          "title": "Una Duration dà i totali",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "`Duration` è un intervallo, senza legame con il calendario. Dentro ha un solo numero, i microsecondi.\n\n`inHours`, `inMinutes` e simili danno il **totale** in quell'unità. Per le cifre di un orologio serve il resto: `inMinutes.remainder(60)`."
+            },
+            {
+              "type": "code",
+              "title": "Quanto dura il film",
+              "runtime": "dart",
+              "code": "void main() {\n  const film = Duration(hours: 2, minutes: 7, seconds: 30);\n  print(film);\n  print(film.inMinutes);\n  print('${film.inHours}h ${film.inMinutes.remainder(60)}min');\n\n  // Operatori: + - * ~/ e i confronti.\n  print(film * 2 - const Duration(minutes: 15));\n  print(film > const Duration(minutes: 90));\n\n  // Negativa: remainder conserva il segno, % no.\n  const ritardo = Duration(seconds: -90);\n  print('${ritardo.inSeconds.remainder(60)} e '\n      '${ritardo.inSeconds % 60}');\n\n  final cronometro = Stopwatch()..start();\n  var somma = 0;\n  for (var i = 0; i < 1000000; i++) {\n    somma += i % 7;\n  }\n  cronometro.stop();\n  print('$somma in ${cronometro.elapsedMilliseconds} ms');\n\n  // reset azzera, ma non ferma né fa partire.\n  cronometro.reset();\n  print('${cronometro.elapsed} ${cronometro.isRunning}');\n}\n",
+              "focus": "  const film = Duration(hours: 2, minutes: 7, seconds: 30);\n  print(film);\n  print(film.inMinutes);\n  print('${film.inHours}h ${film.inMinutes.remainder(60)}min');\n\n  // Operatori: + - * ~/ e i confronti.\n  print(film * 2 - const Duration(minutes: 15));\n  print(film > const Duration(minutes: 90));"
+            },
+            {
+              "type": "details",
+              "title": "E se la durata è negativa?",
+              "text": "`remainder` conserva il segno, `%` no. Con 90 secondi di ritardo, `(-90).remainder(60)` fa -30, mentre `-90 % 60` fa 30."
+            }
+          ],
+          "question": {
+            "question": "Che cosa stampa?",
+            "options": [
+              "`30 / 30`",
+              "`90 / 1`",
+              "`90 / 30`"
+            ],
+            "answer": 2,
+            "explanation": "Un'ora e mezza sono 90 minuti in tutto. I 30 dell'orologio sono il resto della divisione per 60.",
+            "code": "void main() {\n  const pausa = Duration(hours: 1, minutes: 30);\n  print(pausa.inMinutes);\n  print(pausa.inMinutes.remainder(60));\n}\n"
+          }
+        },
+        {
+          "title": "Cronometra con Stopwatch",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Vuoi sapere quanto dura un calcolo? Usa `Stopwatch`, non la differenza tra due `DateTime.now()`: l'orologio di sistema può essere corretto proprio nel mezzo.\n\n`stop()` ferma. `reset()` azzera soltanto: non ferma e non fa partire."
+            },
+            {
+              "type": "code",
+              "title": "Un milione di giri",
+              "runtime": "dart",
+              "code": "void main() {\n  const film = Duration(hours: 2, minutes: 7, seconds: 30);\n  print(film);\n  print(film.inMinutes);\n  print('${film.inHours}h ${film.inMinutes.remainder(60)}min');\n\n  // Operatori: + - * ~/ e i confronti.\n  print(film * 2 - const Duration(minutes: 15));\n  print(film > const Duration(minutes: 90));\n\n  // Negativa: remainder conserva il segno, % no.\n  const ritardo = Duration(seconds: -90);\n  print('${ritardo.inSeconds.remainder(60)} e '\n      '${ritardo.inSeconds % 60}');\n\n  final cronometro = Stopwatch()..start();\n  var somma = 0;\n  for (var i = 0; i < 1000000; i++) {\n    somma += i % 7;\n  }\n  cronometro.stop();\n  print('$somma in ${cronometro.elapsedMilliseconds} ms');\n\n  // reset azzera, ma non ferma né fa partire.\n  cronometro.reset();\n  print('${cronometro.elapsed} ${cronometro.isRunning}');\n}\n",
+              "focus": "  final cronometro = Stopwatch()..start();\n  var somma = 0;\n  for (var i = 0; i < 1000000; i++) {\n    somma += i % 7;\n  }\n  cronometro.stop();\n  print('$somma in ${cronometro.elapsedMilliseconds} ms');\n\n  // reset azzera, ma non ferma né fa partire.\n  cronometro.reset();\n  print('${cronometro.elapsed} ${cronometro.isRunning}');"
+            }
+          ],
+          "question": {
+            "question": "Che cosa stampa?",
+            "options": [
+              "`true`",
+              "`false`",
+              "Niente: lancia, prima va fermato"
+            ],
+            "answer": 0,
+            "explanation": "`reset` cambia solo il tempo misurato. Il cronometro riparte da zero e continua a contare.",
+            "code": "void main() {\n  final cronometro = Stopwatch()..start();\n  cronometro.reset();\n  print(cronometro.isRunning);\n}\n"
+          }
+        },
+        {
+          "title": "Un giorno non dura sempre 24 ore",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Due volte l'anno cambia l'ora, e quel giorno dura 23 o 25 ore. `Duration(days: 1)` invece sono 24 ore esatte: se la sommi, l'orario può spostarsi.\n\nSe ragioni in giorni di calendario, lavora sui campi della data."
+            },
+            {
+              "type": "code",
+              "title": "Domani alla stessa ora",
+              "runtime": "none",
+              "code": "// Eseguito in Italia: la notte tra il 28 e il 29 marzo 2026\n// le lancette vanno avanti di un'ora.\nvoid main() {\n  final sabato = DateTime(2026, 3, 28, 22);\n\n  // 24 ore dopo: domenica, ma alle 23.\n  print(sabato.add(const Duration(days: 1)));\n\n  // Stessa ora del giorno dopo: domenica alle 22.\n  print(sabato.copyWith(day: sabato.day + 1));\n\n  final lunedi = DateTime(2026, 3, 30, 22);\n  final differenza = lunedi.difference(sabato);\n  print('${differenza.inHours} ore, ${differenza.inDays} giorno');\n}\n"
+            }
+          ],
+          "question": {
+            "question": "Una sveglia deve suonare domani alla stessa ora. Quale calcolo regge al cambio dell'ora?",
+            "options": [
+              "`oggi.add(const Duration(days: 1))`",
+              "`oggi.copyWith(day: oggi.day + 1)`",
+              "`oggi.add(const Duration(hours: 24))`"
+            ],
+            "answer": 1,
+            "explanation": "Gli altri due sono identici: 24 ore esatte. Lavorando sul campo `day`, l'ora resta quella che hai scritto.",
+            "code": "DateTime domani(DateTime oggi) =>\n    ___;\n"
+          }
+        },
+        {
+          "title": "Per contare i giorni passa da UTC",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Da mezzanotte a mezzanotte, nel giorno in cui le lancette vanno avanti, passano 23 ore. Per `inDays` non è un giorno intero, e non lo conta.\n\nIn UTC ogni giorno dura 24 ore. Ricrea le due date con `DateTime.utc(anno, mese, giorno)` e fai la differenza. `toUtc()` non basta: l'istante resta lo stesso, e le ore anche."
+            },
+            {
+              "type": "details",
+              "title": "Come scrivo \"sabato 28 marzo\"?",
+              "text": "Le classi di base non traducono nulla: serve `DateFormat` di `package:intl`. Per salvare e trasmettere, invece, il formato è quello di `toIso8601String()`."
+            }
+          ],
+          "question": {
+            "question": "Dalla mezzanotte di sabato a quella di lunedì, con il cambio dell'ora, passano 47 ore. Che cosa stampa?",
+            "options": [
+              "`1`",
+              "`2`",
+              "`1.96`"
+            ],
+            "answer": 0,
+            "explanation": "`inDays` conta solo i giorni **interi** da 24 ore, e qui ne manca una. Il calendario invece direbbe 2.",
+            "code": "void main() {\n  const passate = Duration(hours: 47);\n  print(passate.inDays);\n}\n"
+          }
+        }
+      ],
+      "takeaways": [
+        "`DateTime` è un istante, in UTC o nel fuso locale: conserva e confronta in UTC.",
+        "`tryParse('2026-02-30')` non è `null`: i giorni in più scivolano in avanti.",
+        "`inMinutes` è il totale. Per le cifre di un orologio usa `remainder(60)`.",
+        "`Duration(days: 1)` sono 24 ore, non un giorno di calendario."
+      ],
+      "updates": [
+        {
+          "kind": "changed",
+          "since": "Dart 3.5",
+          "text": "Sul web `DateTime` ora conserva anche i microsecondi, come sulle altre piattaforme: `toString` può mostrare sei decimali dove prima erano tre.",
+          "url": "https://dart.dev/resources/breaking-changes"
+        },
+        {
+          "kind": "added",
+          "since": "Dart 3.0",
+          "text": "Il libro ottiene l'ora UTC con `DateTime.now().toUtc()`. `DateTime.timestamp()` la crea direttamente.",
+          "url": "https://api.dart.dev/dart-core/DateTime/DateTime.timestamp.html"
+        },
+        {
+          "kind": "changed",
+          "since": "Dart 3.0",
+          "text": "Il libro (p. 297) dice che `reset()` ferma lo `Stopwatch`. Azzera soltanto il tempo misurato: se era in funzione continua a contare, e per fermarlo c'è `stop()`.",
+          "url": "https://api.dart.dev/dart-core/Stopwatch/reset.html"
+        }
+      ],
+      "exercise": {
+        "prompt": "Conta i giorni di calendario tra due date, ignorando l'ora.\n\nDalle 23:00 di sabato all'1:00 di lunedì sono 2 giorni, anche se sono passate circa 26 ore. Il risultato non deve dipendere dall'ora legale.",
+        "runtime": "dart",
+        "starter": "int giorniTra(DateTime inizio, DateTime fine) =>\n    throw UnimplementedError();\n\nvoid main() {\n  final prove = [\n    (DateTime(2026, 3, 28, 23), DateTime(2026, 3, 30, 1), 2),\n    (DateTime(2026, 3, 28), DateTime(2026, 3, 30), 2),\n    (DateTime(2026, 5, 1, 8), DateTime(2026, 5, 1, 22), 0),\n    (DateTime(2026, 5, 3), DateTime(2026, 5, 1, 12), -2),\n  ];\n  for (final (inizio, fine, attesi) in prove) {\n    final giorni = giorniTra(inizio, fine);\n    if (giorni != attesi) {\n      throw StateError('$inizio, $fine: $giorni, non $attesi');\n    }\n  }\n  print('✅ Il calendario batte le ore');\n}\n",
+        "solution": "int giorniTra(DateTime inizio, DateTime fine) {\n  // In UTC tutti i giorni durano 24 ore.\n  final da = DateTime.utc(inizio.year, inizio.month, inizio.day);\n  final a = DateTime.utc(fine.year, fine.month, fine.day);\n  return a.difference(da).inDays;\n}\n\nvoid main() {\n  final prove = [\n    (DateTime(2026, 3, 28, 23), DateTime(2026, 3, 30, 1), 2),\n    (DateTime(2026, 3, 28), DateTime(2026, 3, 30), 2),\n    (DateTime(2026, 5, 1, 8), DateTime(2026, 5, 1, 22), 0),\n    (DateTime(2026, 5, 3), DateTime(2026, 5, 1, 12), -2),\n  ];\n  for (final (inizio, fine, attesi) in prove) {\n    final giorni = giorniTra(inizio, fine);\n    if (giorni != attesi) {\n      throw StateError('$inizio, $fine: $giorni, non $attesi');\n    }\n  }\n  print('✅ Il calendario batte le ore');\n}\n"
+      }
+    },
+    {
+      "id": "09-06",
+      "title": "FFI: chiamare codice nativo",
+      "goal": "Usare una libreria C da Dart e distribuirla con il pacchetto.",
+      "bookSections": [
+        "9.1.4"
+      ],
+      "bookPages": "297-299",
+      "steps": [
+        {
+          "title": "Chiamare una funzione C da Dart",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Esiste già una libreria in C che fa quello che ti serve: perché riscriverla? Con `dart:ffi` chiami le sue funzioni come se fossero Dart. La chiamata è diretta: niente canali di messaggi, niente dati da serializzare.\n\nVale per tutto ciò che espone funzioni in stile C, quindi anche Rust o Go. Non sul web: lì `dart:ffi` non c'è, e il ponte è `dart:js_interop`, verso JavaScript."
+            },
+            {
+              "type": "code",
+              "title": "abs, dalla libreria C",
+              "code": "import 'dart:ffi';\n\n@Native<Int32 Function(Int32)>()\nexternal int abs(int valore);\n\nvoid main() => print(abs(-7)); // 7\n",
+              "runtime": "none"
+            },
+            {
+              "type": "details",
+              "title": "Perché qui non serve nessun file?",
+              "text": "`abs` è della libreria standard C, come `strlen` che vedrai tra poco. Su Linux e macOS è già caricata nel processo del tuo programma."
+            }
+          ],
+          "question": {
+            "question": "In quale caso ti serve `dart:ffi`?",
+            "options": [
+              "Una libreria C, nella versione web dell'app",
+              "Una libreria Rust con funzioni in stile C, su desktop",
+              "Una libreria JavaScript, nella versione web dell'app"
+            ],
+            "answer": 1,
+            "explanation": "Conta che le funzioni siano in stile C, non il linguaggio in cui è scritta la libreria. Nel browser non ci sono librerie C da aprire: lì si passa da `dart:js_interop`."
+          }
+        },
+        {
+          "title": "Ogni funzione ha due firme",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Il C ha interi di molte misure, Dart uno solo. Per questo scrivi due firme: quella **nativa**, tra `<...>`, con i tipi C come `Int32` o `Pointer` (un indirizzo di memoria), e quella Dart con i tipi soliti.\n\n`@Native` le collega. `external` dice che il corpo sta altrove."
+            },
+            {
+              "type": "note",
+              "text": "Una firma nativa sbagliata non dà un errore: legge memoria a caso e può chiudere l'app."
+            },
+            {
+              "type": "details",
+              "title": "Int32 controlla il valore che passo?",
+              "text": "No. Dice solo quanti bit leggere e scrivere: non è un controllo a runtime e non converte niente."
+            },
+            {
+              "type": "details",
+              "title": "Devo scrivere tutte le firme a mano?",
+              "text": "Per librerie vere no: falle generare da `package:ffigen`, a partire dagli header."
+            }
+          ],
+          "question": {
+            "question": "Che cosa va al posto del buco?",
+            "options": [
+              "`int Function(int, int)`",
+              "`Int32 Function(Int32)`",
+              "`Int32 Function(Int32, Int32)`"
+            ],
+            "answer": 2,
+            "explanation": "Tra `< >` va la firma vista dal C: due interi da 32 bit in ingresso, uno in uscita.",
+            "code": "import 'dart:ffi';\n\n// C: int32_t somma(int32_t a, int32_t b);\n@Native<___>()\nexternal int somma(int a, int b);\n"
+          }
+        },
+        {
+          "title": "La memoria del C la liberi tu",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Il C non ha un garbage collector: la memoria che prepari per lui va restituita.\n\n`using` lo fa per te. Ti presta un'`arena`, e alla fine libera tutto ciò che ci hai messo, anche se c'è un'eccezione. `toNativeUtf8` ci copia dentro il testo.\n\n`lunghezzaC` è la `strlen` del C: conta i byte."
+            },
+            {
+              "type": "code",
+              "title": "Prestare un testo al C",
+              "runtime": "none",
+              "code": "import 'dart:ffi';\n\nimport 'package:ffi/ffi.dart';\n\n@Native<Int32 Function(Int32)>()\nexternal int abs(int valore);\n\n@Native<Size Function(Pointer<Utf8>)>(symbol: 'strlen')\nexternal int lunghezzaC(Pointer<Utf8> testo);\n\nvoid main() {\n  print(abs(-7));\n\n  // La memoria C non ha garbage collector: using la libera\n  // alla fine, anche in caso di eccezione.\n  final byte = using((arena) {\n    final testo = 'caffè'.toNativeUtf8(allocator: arena);\n    return lunghezzaC(testo);\n  });\n  print('$byte byte'); // 6: la è ne occupa due\n}\n",
+              "focus": "@Native<Size Function(Pointer<Utf8>)>(symbol: 'strlen')\nexternal int lunghezzaC(Pointer<Utf8> testo);\n\nvoid main() {\n  print(abs(-7));\n\n  // La memoria C non ha garbage collector: using la libera\n  // alla fine, anche in caso di eccezione.\n  final byte = using((arena) {\n    final testo = 'caffè'.toNativeUtf8(allocator: arena);\n    return lunghezzaC(testo);\n  });\n  print('$byte byte'); // 6: la è ne occupa due"
+            }
+          ],
+          "question": {
+            "question": "Dov'è il bug?",
+            "options": [
+              "Il puntatore esce da `using`, ma la sua memoria è già liberata",
+              "Manca `await` davanti a `using`",
+              "Nessun bug: la memoria la libera Dart quando non serve più"
+            ],
+            "answer": 0,
+            "explanation": "Finito `using`, l'arena è vuota e quel puntatore indica memoria non più tua. Usa il testo **dentro**, e fai uscire solo il risultato.",
+            "code": "import 'dart:ffi';\nimport 'package:ffi/ffi.dart';\n\nPointer<Utf8> copia(String testo) => using(\n  (arena) => testo.toNativeUtf8(allocator: arena),\n);\n"
+          }
+        },
+        {
+          "title": "Ora la funzione C è tua",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Prova con un codice C scritto da te: una funzione che riassume un testo in un numero, la sua **impronta**.\n\nIl file sta nel tuo pacchetto, nella cartella `src/`. Va compilato per ogni piattaforma e distribuito con l'app. Come? Al prossimo passo."
+            },
+            {
+              "type": "code",
+              "title": "src/impronta.c",
+              "language": "cpp",
+              "code": "#include <stdint.h>\n\n// Su Windows va anche esportata: __declspec(dllexport).\nuint32_t impronta(const char *testo) {\n  uint32_t valore = 5381;\n  while (*testo) {\n    valore = valore * 33 + (uint8_t)*testo++;\n  }\n  return valore;\n}\n"
+            }
+          ]
+        },
+        {
+          "title": "A compilarla ci pensa un build hook",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Un **build hook** è lo script `hook/build.dart`. `dart run`, `dart test`, `dart build` e Flutter lo eseguono da soli. Lui compila i sorgenti e registra il risultato, e `@Native` lo ritrova: niente percorsi, niente nomi di file diversi per ogni sistema.\n\nPer scriverlo servono i pacchetti `hooks`, `code_assets` e `native_toolchain_c`."
+            },
+            {
+              "type": "code",
+              "title": "hook/build.dart",
+              "language": "dart-fragment",
+              "code": "import 'package:hooks/hooks.dart';\nimport 'package:native_toolchain_c/native_toolchain_c.dart';\n\nFuture<void> main(List<String> args) => build(\n  args,\n  (input, output) => CLibrary(\n    name: input.packageName,\n    // Il file Dart che dichiara le funzioni @Native.\n    assetName: '${input.packageName}.dart',\n    sources: ['src/impronta.c'],\n  ).build(input: input, output: output),\n);\n"
+            },
+            {
+              "type": "details",
+              "title": "C'è un progetto già pronto?",
+              "text": "Sì: `flutter create --template=package_ffi` crea un pacchetto con tutto già pronto."
+            }
+          ],
+          "question": {
+            "question": "Lo script gira anche nelle app di chi usa il tuo pacchetto. Dove dichiari `hooks` e `native_toolchain_c`?",
+            "options": [
+              "In `dev_dependencies`: sono strumenti",
+              "In `dependencies`",
+              "Da nessuna parte: sono nell'SDK"
+            ],
+            "answer": 1,
+            "explanation": "Chi usa il tuo pacchetto riceve solo le `dependencies`. Con le `dev_dependencies` lo script, da loro, non troverebbe i suoi import."
+          }
+        },
+        {
+          "title": "Fuori nessuno vede i puntatori",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Tieni privata la funzione con i `Pointer` e pubblicane una comoda: entra una `String`, esce un `int`. Il resto dell'app non sa nemmeno che c'è del C."
+            },
+            {
+              "type": "code",
+              "title": "lib/impronta.dart",
+              "runtime": "none",
+              "code": "import 'dart:ffi';\n\nimport 'package:ffi/ffi.dart';\n\n@Native<Uint32 Function(Pointer<Utf8>)>(symbol: 'impronta')\nexternal int _impronta(Pointer<Utf8> testo);\n\n/// Il resto dell'app vede solo questa: niente puntatori.\nint impronta(String testo) => using(\n  (arena) => _impronta(testo.toNativeUtf8(allocator: arena)),\n);\n"
+            }
+          ],
+          "question": {
+            "question": "Con `abs` il nome tra parentesi non serviva. Perché qui c'è `symbol: 'impronta'`?",
+            "options": [
+              "È obbligatorio quando il codice C è tuo",
+              "Rende pubblica la funzione",
+              "In Dart si chiama `_impronta`, in C `impronta`"
+            ],
+            "answer": 2,
+            "explanation": "Senza `symbol` Dart cerca in C il nome della funzione Dart. Qui i due nomi sono diversi, quindi glielo dici."
+          }
+        },
+        {
+          "title": "Una libreria esterna la apri tu",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "La libreria è già installata sul sistema, o il percorso si sa solo a runtime? Aprila con `DynamicLibrary`. Tre passi: apri, cerchi il simbolo, lo converti in una funzione Dart. Tra `< >` ci sono sempre le due firme, C e Dart.\n\nIl nome del file cambia da un sistema all'altro, e qui è affar tuo."
+            },
+            {
+              "type": "code",
+              "title": "Aprire una libreria a mano",
+              "runtime": "none",
+              "code": "import 'dart:ffi';\nimport 'dart:io';\n\ntypedef _ImprontaC = Uint32 Function(Pointer<Char>);\ntypedef _ImprontaDart = int Function(Pointer<Char>);\n\nString get _nomeFile {\n  if (Platform.isWindows) return 'impronta.dll';\n  if (Platform.isMacOS) return 'libimpronta.dylib';\n  return 'libimpronta.so';\n}\n\n_ImprontaDart apri(String cartella) {\n  final libreria = DynamicLibrary.open('$cartella/$_nomeFile');\n  if (!libreria.providesSymbol('impronta')) {\n    throw StateError('La libreria non esporta \"impronta\"');\n  }\n  return libreria.lookupFunction<_ImprontaC, _ImprontaDart>(\n    'impronta',\n  );\n}\n",
+              "focus": "String get _nomeFile {\n  if (Platform.isWindows) return 'impronta.dll';\n  if (Platform.isMacOS) return 'libimpronta.dylib';\n  return 'libimpronta.so';\n}\n\n_ImprontaDart apri(String cartella) {\n  final libreria = DynamicLibrary.open('$cartella/$_nomeFile');\n  if (!libreria.providesSymbol('impronta')) {\n    throw StateError('La libreria non esporta \"impronta\"');\n  }\n  return libreria.lookupFunction<_ImprontaC, _ImprontaDart>(\n    'impronta',\n  );"
+            }
+          ],
+          "question": {
+            "question": "Il codice C è nel tuo pacchetto e parte con l'app. Quale strada scegli?",
+            "options": [
+              "Build hook e `@Native`",
+              "`DynamicLibrary.open`, con un percorso per sistema",
+              "Tutte e due, per sicurezza"
+            ],
+            "answer": 0,
+            "explanation": "Il build hook compila e `@Native` ritrova il risultato da solo. `DynamicLibrary` resta per le librerie che non distribuisci tu."
+          }
+        },
+        {
+          "title": "Una chiamata FFI blocca chi la fa",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Una chiamata FFI è **sincrona** e gira sul thread che la fa. Se la chiami da un pulsante e la funzione C ci mette due secondi, l'app resta ferma due secondi.\n\nLa cura è spostarla in un altro isolate, con `Isolate.run`: ti restituisce un `Future`."
+            }
+          ],
+          "question": {
+            "question": "Quale versione lascia libera l'interfaccia?",
+            "options": [
+              "`Future(calcolo)`",
+              "`Isolate.run(calcolo)`",
+              "`Future.value(calcolo())`"
+            ],
+            "answer": 1,
+            "explanation": "Un `Future` rimanda il lavoro, ma lo fa sempre lo stesso isolate. Solo `Isolate.run` lo porta altrove.",
+            "code": "import 'dart:isolate';\n\nint calcolo() => 42; // chiama il C: dura due secondi\n\nFuture<int> premuto() => ___;\n"
+          }
+        }
+      ],
+      "takeaways": [
+        "`@Native` ed `external` legano una funzione C a una firma Dart.",
+        "Un build hook compila e distribuisce il codice C per ogni piattaforma.",
+        "La memoria preparata per il C va liberata: `using` lo fa per te.",
+        "Le chiamate sono sincrone: quelle lente vanno in un isolate."
+      ],
+      "updates": [
+        {
+          "kind": "added",
+          "since": "Dart 3.10",
+          "text": "Il libro compila la libreria con CMake e la apre con un percorso diverso per ogni sistema. I build hook, ora stabili, lo fanno da soli, e `@Native` sostituisce `DynamicLibrary.open` e `lookup`.",
+          "url": "https://dart.dev/tools/hooks"
+        },
+        {
+          "kind": "changed",
+          "since": "Flutter 3.38",
+          "text": "Il modo consigliato di legare codice C a un'app è il template `package_ffi`, basato sui build hook, senza file di build per ogni sistema operativo.",
+          "url": "https://docs.flutter.dev/interop/bind-native-code"
+        },
+        {
+          "kind": "added",
+          "since": "Dart 3.13",
+          "text": "Con un link hook, `hook/link.dart`, un pacchetto può togliere dalla libreria nativa le funzioni che l'app non usa.",
+          "url": "https://dart.dev/tools/hooks#create-link-hook"
+        },
+        {
+          "kind": "added",
+          "since": "Flutter 3.50",
+          "text": "I generatori di binding coprono anche le API di sistema: accanto a FFIgen per il C, già stabile, lo sono ora FFIgen per Objective-C e JNIgen per Java e Kotlin.",
+          "url": "https://flutter.dev/blog/whats-new-in-flutter-3-50"
+        }
+      ]
+    },
+    {
+      "id": "09-07",
+      "title": "Il primo test",
+      "goal": "Scrivere, raggruppare e lanciare test automatici.",
+      "bookSections": [
+        "9.2"
+      ],
+      "bookPages": "299-302",
+      "steps": [
+        {
+          "title": "Un test controlla al posto tuo",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Cambi una riga del carrello. Hai rotto qualcosa? Un test esegue un pezzo del tuo codice e controlla il risultato, ogni volta che vuoi.\n\n`test` riceve una descrizione e il corpo. `expect` confronta il valore **ottenuto**, per primo, con quello **atteso**."
+            },
+            {
+              "type": "code",
+              "title": "Un carrello e due controlli",
+              "runtime": "none",
+              "code": "import 'package:test/test.dart';\n\n// Di solito sta in lib/ e si importa.\nclass Carrello {\n  final Map<String, int> _centesimi = {};\n\n  int get totale => _centesimi.values.fold(0, (a, b) => a + b);\n\n  void aggiungi(String voce, int centesimi) {\n    if (centesimi < 0) throw ArgumentError.value(centesimi);\n    _centesimi[voce] = centesimi;\n  }\n\n  void togli(String voce) => _centesimi.remove(voce);\n}\n\nvoid main() {\n  test('un carrello nuovo è vuoto', () {\n    expect(Carrello().totale, 0);\n  });\n\n  group('aggiungi', () {\n    test('somma i prezzi', () {\n      final carrello = Carrello()\n        ..aggiungi('pane', 250)\n        ..aggiungi('latte', 180);\n\n      expect(carrello.totale, 430);\n    });\n\n    test('rifiuta un prezzo negativo', () {\n      final carrello = Carrello();\n\n      expect(\n        () => carrello.aggiungi('pane', -1),\n        throwsArgumentError,\n      );\n    });\n  });\n\n  test('togliere una voce assente non cambia nulla', () {\n    final carrello = Carrello()..aggiungi('pane', 250);\n\n    carrello.togli('burro');\n\n    expect(carrello.totale, 250);\n  });\n}\n",
+              "focus": "void main() {\n  test('un carrello nuovo è vuoto', () {\n    expect(Carrello().totale, 0);\n  });\n\n  group('aggiungi', () {\n    test('somma i prezzi', () {\n      final carrello = Carrello()\n        ..aggiungi('pane', 250)\n        ..aggiungi('latte', 180);\n\n      expect(carrello.totale, 430);\n    });"
+            }
+          ],
+          "question": {
+            "question": "Che cosa va al posto del buco?",
+            "options": [
+              "`430, 250 + 180`",
+              "`250 + 180 == 430`",
+              "`250 + 180, 430`"
+            ],
+            "answer": 2,
+            "explanation": "Prima l'ottenuto, poi l'atteso. Se li scambi il test passa lo stesso, ma il giorno in cui fallisce il resoconto racconta tutto al contrario.",
+            "code": "import 'package:test/test.dart';\n\nvoid main() {\n  test('somma due prezzi', () {\n    expect(___);\n  });\n}\n"
+          }
+        },
+        {
+          "title": "Dove stanno e come si lanciano",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Il pacchetto `test` non è nell'SDK: lo aggiungi con `dart pub add dev:test`.\n\nI test stanno in `test/`, in file che finiscono con `_test.dart`. Ogni file è un normale programma, con il suo `main`."
+            },
+            {
+              "type": "code",
+              "title": "Lanciare i test",
+              "language": "shell",
+              "code": "# Tutti i file *_test.dart sotto test/\ndart test\n\n# Un solo file, o solo i test con quel testo nel nome\ndart test test/carrello_test.dart\ndart test --name \"prezzo negativo\"\n\n# In un progetto Flutter\nflutter test\n"
+            },
+            {
+              "type": "details",
+              "title": "Perché tra le dev_dependencies?",
+              "text": "Serve a chi sviluppa, non a chi usa il programma. Chi dipende dal tuo pacchetto riceve solo le `dependencies`."
+            },
+            {
+              "type": "details",
+              "title": "E in un progetto Flutter?",
+              "text": "C'è già `flutter_test`: offre le stesse funzioni, più quelle per i widget."
+            }
+          ],
+          "question": {
+            "question": "Hai scritto `test/carrello.dart` con tre test. `dart test` non ne esegue nessuno. Perché?",
+            "options": [
+              "Il nome deve finire con `_test.dart`",
+              "Manca un `group` attorno ai test",
+              "Il file va in `lib/`"
+            ],
+            "answer": 0,
+            "explanation": "Il comando cerca i file `*_test.dart`. Puoi ancora lanciare quel file indicando il percorso, ma quando lanci tutto non viene visto."
+          }
+        },
+        {
+          "title": "Aspetti un errore? Passa una funzione",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "A volte il comportamento giusto è un errore: un prezzo negativo va rifiutato.\n\nA `expect` passa una **funzione**, non il risultato. Sarà lui a eseguirla e a guardare che cosa lancia."
+            },
+            {
+              "type": "code",
+              "title": "Un prezzo negativo",
+              "runtime": "none",
+              "code": "import 'package:test/test.dart';\n\n// Di solito sta in lib/ e si importa.\nclass Carrello {\n  final Map<String, int> _centesimi = {};\n\n  int get totale => _centesimi.values.fold(0, (a, b) => a + b);\n\n  void aggiungi(String voce, int centesimi) {\n    if (centesimi < 0) throw ArgumentError.value(centesimi);\n    _centesimi[voce] = centesimi;\n  }\n\n  void togli(String voce) => _centesimi.remove(voce);\n}\n\nvoid main() {\n  test('un carrello nuovo è vuoto', () {\n    expect(Carrello().totale, 0);\n  });\n\n  group('aggiungi', () {\n    test('somma i prezzi', () {\n      final carrello = Carrello()\n        ..aggiungi('pane', 250)\n        ..aggiungi('latte', 180);\n\n      expect(carrello.totale, 430);\n    });\n\n    test('rifiuta un prezzo negativo', () {\n      final carrello = Carrello();\n\n      expect(\n        () => carrello.aggiungi('pane', -1),\n        throwsArgumentError,\n      );\n    });\n  });\n\n  test('togliere una voce assente non cambia nulla', () {\n    final carrello = Carrello()..aggiungi('pane', 250);\n\n    carrello.togli('burro');\n\n    expect(carrello.totale, 250);\n  });\n}\n",
+              "focus": "    test('rifiuta un prezzo negativo', () {\n      final carrello = Carrello();\n\n      expect(\n        () => carrello.aggiungi('pane', -1),\n        throwsArgumentError,\n      );\n    });"
+            }
+          ],
+          "question": {
+            "question": "Che cosa fa questo test?",
+            "options": [
+              "Passa: `parse` lancia proprio quell'errore",
+              "Fallisce: l'errore parte prima di `expect`",
+              "Non viene eseguito"
+            ],
+            "answer": 1,
+            "explanation": "Gli argomenti si calcolano prima della chiamata. Scrivi `() => int.parse('pane')`. Con un metodo `void`, come `aggiungi`, la forma sbagliata non compila nemmeno.",
+            "code": "import 'package:test/test.dart';\n\nvoid main() {\n  test('rifiuta un testo', () {\n    expect(int.parse('pane'), throwsFormatException);\n  });\n}\n"
+          }
+        },
+        {
+          "title": "Il nome racconta che cosa si è rotto",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Un test fallisce, e la prima cosa che leggi è il suo nome. Deve bastare quello: scrivi il **comportamento**, non il nome del metodo.\n\n`group` raccoglie i test sulla stessa cosa, e il suo nome precede il loro. Nel resoconto leggi `aggiungi somma i prezzi`."
+            }
+          ],
+          "question": {
+            "question": "Quale nome ti aiuta di più quando il test fallisce?",
+            "options": [
+              "test numero 2 di aggiungi",
+              "aggiungi funziona",
+              "rifiuta un prezzo negativo"
+            ],
+            "answer": 2,
+            "explanation": "Sai subito quale promessa del codice non vale più, senza aprire il file. Gli altri due ti costringono a leggere il test."
+          }
+        },
+        {
+          "title": "Una cosa per test, e prova i bordi",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Un buon test prepara, agisce e verifica **una** cosa sola. Non dipende dagli altri né dall'ordine.\n\nPoi vai a cercare i bordi: vuoto, zero, negativo, assente. I bug stanno lì."
+            },
+            {
+              "type": "code",
+              "title": "Prepara, agisci, verifica",
+              "runtime": "none",
+              "code": "import 'package:test/test.dart';\n\n// Di solito sta in lib/ e si importa.\nclass Carrello {\n  final Map<String, int> _centesimi = {};\n\n  int get totale => _centesimi.values.fold(0, (a, b) => a + b);\n\n  void aggiungi(String voce, int centesimi) {\n    if (centesimi < 0) throw ArgumentError.value(centesimi);\n    _centesimi[voce] = centesimi;\n  }\n\n  void togli(String voce) => _centesimi.remove(voce);\n}\n\nvoid main() {\n  test('un carrello nuovo è vuoto', () {\n    expect(Carrello().totale, 0);\n  });\n\n  group('aggiungi', () {\n    test('somma i prezzi', () {\n      final carrello = Carrello()\n        ..aggiungi('pane', 250)\n        ..aggiungi('latte', 180);\n\n      expect(carrello.totale, 430);\n    });\n\n    test('rifiuta un prezzo negativo', () {\n      final carrello = Carrello();\n\n      expect(\n        () => carrello.aggiungi('pane', -1),\n        throwsArgumentError,\n      );\n    });\n  });\n\n  test('togliere una voce assente non cambia nulla', () {\n    final carrello = Carrello()..aggiungi('pane', 250);\n\n    carrello.togli('burro');\n\n    expect(carrello.totale, 250);\n  });\n}\n",
+              "focus": "  test('togliere una voce assente non cambia nulla', () {\n    final carrello = Carrello()..aggiungi('pane', 250);\n\n    carrello.togli('burro');\n\n    expect(carrello.totale, 250);\n  });"
+            }
+          ],
+          "question": {
+            "question": "Con tre voti funziona. Quale test trova il bug?",
+            "options": [
+              "Una lista vuota",
+              "Gli stessi voti in un altro ordine",
+              "Una lista di dieci voti"
+            ],
+            "answer": 0,
+            "explanation": "Con zero voti `reduce` non ha da dove partire e lancia. È il bordo classico: il caso in cui non c'è niente.",
+            "code": "double media(List<int> voti) =>\n    voti.reduce((a, b) => a + b) / voti.length;\n"
+          }
+        },
+        {
+          "title": "Rompi il codice apposta",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Il test passa al primo colpo? Prova a rompere il codice. Un test che non fallisce mai non controlla niente.\n\nPer lo stesso motivo, quando trovi un bug scrivi **prima** il test che lo mostra, poi la correzione."
+            }
+          ],
+          "question": {
+            "question": "Per prova cancelli la riga con `remove`. Che cosa fa il test?",
+            "options": [
+              "Fallisce: il pane è ancora nel carrello",
+              "Passa lo stesso: confronta il carrello con sé stesso",
+              "Non parte"
+            ],
+            "answer": 1,
+            "explanation": "Ecco un test che non controlla niente, e l'hai scoperto rompendo il codice. Il controllo giusto è `expect(carrello, isEmpty)`.",
+            "code": "import 'package:test/test.dart';\n\nvoid main() {\n  test('togli elimina la voce', () {\n    final carrello = {'pane': 250};\n    carrello.remove('pane');\n    expect(carrello, carrello);\n  });\n}\n"
+          }
+        }
+      ],
+      "takeaways": [
+        "I test stanno in `test/`, in file `_test.dart`, e si lanciano con `dart test`.",
+        "`expect(ottenuto, atteso)`: prima il valore reale, poi quello che ti aspetti.",
+        "Per controllare un errore passa a `expect` una funzione.",
+        "Una cosa per test, un nome che la racconta, e i bordi per primi."
+      ],
+      "updates": [],
+      "exercise": {
+        "prompt": "`slug` trasforma un titolo in un pezzo di indirizzo web. I test in `main` dicono come deve comportarsi: scrivi la funzione che li fa passare tutti.\n\n`prova` fa le veci di `test` ed `expect`, perché nel playground il pacchetto non c'è.",
+        "runtime": "dart",
+        "starter": "String slug(String titolo) => throw UnimplementedError();\n\nvoid prova(String nome, String ottenuto, String atteso) {\n  if (ottenuto != atteso) {\n    throw StateError('$nome: \"$ottenuto\" invece di \"$atteso\"');\n  }\n  print('ok  $nome');\n}\n\nvoid main() {\n  prova('usa le minuscole', slug('Dart'), 'dart');\n  prova('unisce con i trattini', slug('Il mio blog'), 'il-mio-blog');\n  prova('scarta la punteggiatura', slug('Ciao, Ada!'), 'ciao-ada');\n  prova('ignora gli spazi ai bordi', slug('  Dart 3  '), 'dart-3');\n  prova('accetta un titolo vuoto', slug(''), '');\n  print('✅ Tutti i test passano');\n}\n",
+        "solution": "String slug(String titolo) => titolo\n    .toLowerCase()\n    .split(RegExp('[^a-z0-9]+'))\n    .where((parola) => parola.isNotEmpty)\n    .join('-');\n\nvoid prova(String nome, String ottenuto, String atteso) {\n  if (ottenuto != atteso) {\n    throw StateError('$nome: \"$ottenuto\" invece di \"$atteso\"');\n  }\n  print('ok  $nome');\n}\n\nvoid main() {\n  prova('usa le minuscole', slug('Dart'), 'dart');\n  prova('unisce con i trattini', slug('Il mio blog'), 'il-mio-blog');\n  prova('scarta la punteggiatura', slug('Ciao, Ada!'), 'ciao-ada');\n  prova('ignora gli spazi ai bordi', slug('  Dart 3  '), 'dart-3');\n  prova('accetta un titolo vuoto', slug(''), '');\n  print('✅ Tutti i test passano');\n}\n"
+      }
+    },
+    {
+      "id": "09-08",
+      "title": "Matcher: dire che cosa ti aspetti",
+      "goal": "Scegliere il matcher che dà il messaggio più utile, e scriverne di tuoi.",
+      "bookSections": [
+        "9.2.1"
+      ],
+      "bookPages": "302-305",
+      "steps": [
+        {
+          "title": "Il matcher giusto racconta l'errore",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Il test fallisce e leggi: \"atteso true, ottenuto false\". Quale lista? Che cosa c'era dentro? Non si sa.\n\nIl secondo parametro di `expect` è un **matcher**: sa se un valore va bene e, se non va, spiega perché. Con `contains(3)` leggi la lista intera."
+            },
+            {
+              "type": "code",
+              "title": "Stesso controllo, due messaggi",
+              "code": "import 'package:test/test.dart';\n\nvoid main() {\n  test('il 3 è stato registrato', () {\n    final voti = [7, 9];\n    // Dice solo: atteso true, ottenuto false.\n    // expect(voti.contains(3), isTrue);\n\n    // Dice anche che la lista era [7, 9].\n    expect(voti, contains(3));\n  });\n}\n"
+            }
+          ],
+          "question": {
+            "question": "Vuoi controllare che la lista abbia 3 elementi. Quale forma ti dice di più se il test fallisce?",
+            "options": [
+              "`expect(lista.length, 3)`",
+              "`expect(lista.length == 3, isTrue)`",
+              "`expect(lista, hasLength(3))`"
+            ],
+            "answer": 2,
+            "explanation": "Il controllo è lo stesso, cambia il messaggio. `hasLength` ha in mano tutta la lista e te la mostra; gli altri vedono solo un numero o un sì e no."
+          }
+        },
+        {
+          "title": "Un matcher per ogni cosa",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Un valore semplice viene avvolto in `equals`, che confronta liste, mappe e set in profondità. Per il resto scegli qui. La `m` è un altro matcher: si possono annidare, come in `everyElement(greaterThan(3))`."
+            },
+            {
+              "type": "table",
+              "headers": [
+                "Per",
+                "Matcher"
+              ],
+              "rows": [
+                [
+                  "valori",
+                  "`equals(x)`, `same(x)`, `isNull`, `isTrue`, `isNot(m)`"
+                ],
+                [
+                  "numeri",
+                  "`greaterThan(3)`, `inInclusiveRange(1, 6)`, `closeTo(0.3, 0.001)`, `isNaN`"
+                ],
+                [
+                  "testo",
+                  "`startsWith('Ci')`, `contains('ao')`, `matches(r'^\\d+$')`"
+                ],
+                [
+                  "raccolte",
+                  "`isEmpty`, `hasLength(3)`, `everyElement(m)`, `unorderedEquals([...])`, `containsPair('id', 7)`"
+                ],
+                [
+                  "tipi",
+                  "`isA<T>()`, con `.having(...)` per le proprietà"
+                ],
+                [
+                  "errori",
+                  "`throwsFormatException`, `throwsStateError`, `throwsA(m)`"
+                ],
+                [
+                  "combinare",
+                  "`allOf(a, b)`, `anyOf(a, b)`"
+                ]
+              ]
+            }
+          ],
+          "question": {
+            "question": "Ti basta che i voti ci siano tutti, in qualsiasi ordine. Che cosa va al posto del buco?",
+            "options": [
+              "`equals`",
+              "`unorderedEquals`",
+              "`everyElement`"
+            ],
+            "answer": 1,
+            "explanation": "`equals` pretende anche lo stesso ordine. `everyElement` chiede che ogni voto rispetti una condizione, qui essere uguale a tutta la lista.",
+            "code": "import 'package:test/test.dart';\n\nvoid main() {\n  test('ci sono tutti i voti', () {\n    final voti = [28, 30, 24];\n    expect(voti, ___([24, 28, 30]));\n  });\n}\n"
+          }
+        },
+        {
+          "title": "I decimali vogliono una tolleranza",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "`0.1 + 0.2` non fa 0.3: fa 0.30000000000000004. Capita spesso, quando fai calcoli con i decimali.\n\nQuindi mai l'uguaglianza. `closeTo(0.3, 1e-9)` accetta uno scarto minuscolo."
+            },
+            {
+              "type": "code",
+              "title": "Con una tolleranza",
+              "runtime": "none",
+              "code": "import 'package:test/test.dart';\n\nclass SaldoInsufficiente implements Exception {\n  const SaldoInsufficiente(this.mancano);\n\n  final int mancano;\n}\n\nint preleva(int saldo, int importo) => importo <= saldo\n    ? saldo - importo\n    : throw SaldoInsufficiente(importo - saldo);\n\nvoid main() {\n  test('i decimali si confrontano con una tolleranza', () {\n    expect(0.1 + 0.2, isNot(0.3));\n    expect(0.1 + 0.2, closeTo(0.3, 1e-9));\n  });\n\n  test('una lista, con e senza ordine', () {\n    final voti = [28, 30, 24];\n    expect(voti, [28, 30, 24]);\n    expect(voti, unorderedEquals([24, 28, 30]));\n    expect(voti, everyElement(inInclusiveRange(18, 30)));\n  });\n\n  test('più condizioni insieme', () {\n    expect('ada@example.com', allOf(contains('@'), endsWith('.com')));\n  });\n\n  test(\"un'eccezione con i suoi dati\", () {\n    expect(\n      () => preleva(50, 80),\n      throwsA(\n        isA<SaldoInsufficiente>().having(\n          (errore) => errore.mancano,\n          'mancano',\n          30,\n        ),\n      ),\n    );\n  });\n}\n",
+              "focus": "  test('i decimali si confrontano con una tolleranza', () {\n    expect(0.1 + 0.2, isNot(0.3));\n    expect(0.1 + 0.2, closeTo(0.3, 1e-9));\n  });"
+            }
+          ],
+          "question": {
+            "question": "Che cosa va al posto del buco?",
+            "options": [
+              "`closeTo(1, 1e-9)`",
+              "`same(1.0)`",
+              "`equals(1.0)`"
+            ],
+            "answer": 0,
+            "explanation": "Sommando dieci volte 0.1 si accumulano piccoli errori. `equals` li vede e fallisce, `same` è ancora più severo: vuole proprio lo stesso oggetto.",
+            "code": "import 'package:test/test.dart';\n\nvoid main() {\n  test('dieci monete da 10 centesimi', () {\n    final totale = List.filled(10, 0.1).reduce((a, b) => a + b);\n    expect(totale, ___);\n  });\n}\n"
+          }
+        },
+        {
+          "title": "isA e having: tipo e proprietà",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Con un oggetto tuo controlli prima il tipo, con `isA<T>()`, poi un campo, con `.having`: come leggerlo, il nome per il messaggio, il valore o il matcher atteso. Puoi concatenarne quanti ne servono.\n\nDentro `throwsA` funziona anche con le eccezioni."
+            },
+            {
+              "type": "code",
+              "title": "Un'eccezione con i suoi dati",
+              "runtime": "none",
+              "code": "import 'package:test/test.dart';\n\nclass SaldoInsufficiente implements Exception {\n  const SaldoInsufficiente(this.mancano);\n\n  final int mancano;\n}\n\nint preleva(int saldo, int importo) => importo <= saldo\n    ? saldo - importo\n    : throw SaldoInsufficiente(importo - saldo);\n\nvoid main() {\n  test('i decimali si confrontano con una tolleranza', () {\n    expect(0.1 + 0.2, isNot(0.3));\n    expect(0.1 + 0.2, closeTo(0.3, 1e-9));\n  });\n\n  test('una lista, con e senza ordine', () {\n    final voti = [28, 30, 24];\n    expect(voti, [28, 30, 24]);\n    expect(voti, unorderedEquals([24, 28, 30]));\n    expect(voti, everyElement(inInclusiveRange(18, 30)));\n  });\n\n  test('più condizioni insieme', () {\n    expect('ada@example.com', allOf(contains('@'), endsWith('.com')));\n  });\n\n  test(\"un'eccezione con i suoi dati\", () {\n    expect(\n      () => preleva(50, 80),\n      throwsA(\n        isA<SaldoInsufficiente>().having(\n          (errore) => errore.mancano,\n          'mancano',\n          30,\n        ),\n      ),\n    );\n  });\n}\n",
+              "focus": "  test(\"un'eccezione con i suoi dati\", () {\n    expect(\n      () => preleva(50, 80),\n      throwsA(\n        isA<SaldoInsufficiente>().having(\n          (errore) => errore.mancano,\n          'mancano',\n          30,\n        ),\n      ),\n    );\n  });"
+            }
+          ],
+          "question": {
+            "question": "Per un refuso `preleva` lancia un `TypeError` invece di `SaldoInsufficiente`. Quale controllo se ne accorge?",
+            "options": [
+              "`throwsA(anything)`",
+              "`throwsA(isA<SaldoInsufficiente>())`",
+              "`throwsA(isA<Object>())`"
+            ],
+            "answer": 1,
+            "explanation": "Gli altri due accettano qualsiasi errore: il test passa anche quando a lanciare è un refuso. Con `throwsA` sii sempre preciso."
+          }
+        },
+        {
+          "title": "Un matcher tutto tuo",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Lo stesso controllo torna in molti test? Estendi `Matcher` e scrivi:\n\n- `matches`: va bene o no?\n- `describe`: che cosa era atteso\n- `describeMismatch`: che cosa non va, se vuoi spiegarlo"
+            },
+            {
+              "type": "code",
+              "title": "Nessun elemento ripetuto",
+              "runtime": "none",
+              "code": "import 'package:test/test.dart';\n\nconst senzaDoppioni = _SenzaDoppioni();\n\nclass _SenzaDoppioni extends Matcher {\n  const _SenzaDoppioni();\n\n  @override\n  bool matches(Object? valore, Map<Object?, Object?> stato) {\n    if (valore is! Iterable<Object?>) return false;\n    final visti = <Object?>{};\n    final doppioni = [\n      for (final voce in valore)\n        if (!visti.add(voce)) voce,\n    ];\n    stato['doppioni'] = doppioni;\n    return doppioni.isEmpty;\n  }\n\n  @override\n  Description describe(Description atteso) =>\n      atteso.add('nessun elemento ripetuto');\n\n  @override\n  Description describeMismatch(\n    Object? valore,\n    Description motivo,\n    Map<Object?, Object?> stato,\n    bool verbose,\n  ) => switch (stato['doppioni']) {\n    final List<Object?> voci =>\n      motivo.addAll('ripete ', ', ', '', voci),\n    _ => motivo.add('non è una raccolta'),\n  };\n}\n\nvoid main() {\n  test('gli invitati compaiono una volta', () {\n    expect(['Ada', 'Alan', 'Ada'], senzaDoppioni);\n  });\n}\n",
+              "focus": "  @override\n  bool matches(Object? valore, Map<Object?, Object?> stato) {\n    if (valore is! Iterable<Object?>) return false;\n    final visti = <Object?>{};\n    final doppioni = [\n      for (final voce in valore)\n        if (!visti.add(voce)) voce,\n    ];\n    stato['doppioni'] = doppioni;\n    return doppioni.isEmpty;\n  }\n\n  @override\n  Description describe(Description atteso) =>\n      atteso.add('nessun elemento ripetuto');"
+            }
+          ],
+          "question": {
+            "question": "Che cosa va al posto del buco?",
+            "options": [
+              "`valore.isEven`",
+              "`atteso.add('pari')`",
+              "`valore is int && valore.isEven`"
+            ],
+            "answer": 2,
+            "explanation": "`matches` risponde sì o no, e può ricevere qualsiasi cosa: prima controlli il tipo. Descrivere l'attesa è il lavoro di `describe`.",
+            "code": "import 'package:test/test.dart';\n\nclass Pari extends Matcher {\n  const Pari();\n\n  @override\n  bool matches(Object? valore, Map<Object?, Object?> stato) =>\n      ___;\n\n  @override\n  Description describe(Description atteso) =>\n      atteso.add('un numero pari');\n}\n"
+          }
+        },
+        {
+          "title": "Chi scrive le righe del resoconto",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "`describe` scrive `Expected:`, `describeMismatch` scrive `Which:`.\n\nLa mappa `stato` è il foglietto che `matches` lascia a `describeMismatch`: qui ci sono i doppioni già trovati, così non rifai il lavoro."
+            },
+            {
+              "type": "code",
+              "title": "Cosa stampa quando fallisce",
+              "language": "shell",
+              "code": "Expected: nessun elemento ripetuto\n  Actual: ['Ada', 'Alan', 'Ada']\n   Which: ripete 'Ada'\n"
+            }
+          ],
+          "question": {
+            "question": "Il tuo matcher controlla che una lista sia ordinata. Vuoi leggere nel resoconto **quale** elemento è fuori posto. Dove lo scrivi?",
+            "options": [
+              "In `describeMismatch`",
+              "In `describe`",
+              "In `matches`"
+            ],
+            "answer": 0,
+            "explanation": "`describe` non conosce il valore: dice solo che cosa volevi. `matches` risponde sì o no, e al massimo lascia un indizio nella mappa."
+          }
+        }
+      ],
+      "takeaways": [
+        "Il matcher giusto spiega da solo perché il test è fallito.",
+        "I decimali si confrontano con `closeTo`, mai con l'uguaglianza.",
+        "`isA<T>().having(...)` controlla tipo e proprietà, anche delle eccezioni.",
+        "Un `Matcher` tuo ha `matches`, `describe` e, per il motivo, `describeMismatch`."
+      ],
+      "updates": [
+        {
+          "kind": "added",
+          "since": "test 1.28",
+          "text": "Ci sono matcher per le liste ordinate: `isSorted()`, `isSortedBy(...)` e simili. Inoltre `equals` ora considera `NaN` uguale a sé stesso; `isNaN`, usato dal libro, resta il più chiaro.",
+          "url": "https://pub.dev/packages/test/changelog"
+        },
+        {
+          "kind": "added",
+          "since": "checks 0.4",
+          "text": "Il team Dart lavora a un'alternativa con controlli tipizzati, `package:checks`: nella versione 0.4 si scrive `check(lista).isNotEmpty`. È ancora sperimentale, e per il codice di produzione la pagina stessa indica `test` e `matcher`.",
+          "url": "https://pub.dev/packages/checks"
+        }
+      ],
+      "exercise": {
+        "prompt": "Scrivi un matcher per le liste crescenti.\n\n- `matches`: vero se ogni numero è maggiore del precedente\n- `describeMismatch`: indica il primo che non lo è, per esempio `dopo 5 viene 4`\n\n`Matcher` qui è ridotto all'essenziale.",
+        "runtime": "dart",
+        "starter": "abstract class Matcher {\n  const Matcher();\n\n  bool matches(List<int> valore);\n  String describeMismatch(List<int> valore);\n}\n\nclass Crescente extends Matcher {\n  const Crescente();\n\n  @override\n  bool matches(List<int> valore) => throw UnimplementedError();\n\n  @override\n  String describeMismatch(List<int> valore) =>\n      throw UnimplementedError();\n}\n\nvoid main() {\n  const crescente = Crescente();\n  for (final buona in [<int>[], [7], [1, 5, 9]]) {\n    if (!crescente.matches(buona)) {\n      throw StateError('$buona è crescente');\n    }\n  }\n  for (final (lista, atteso) in [\n    ([1, 5, 4, 2], 'dopo 5 viene 4'),\n    ([3, 3], 'dopo 3 viene 3'),\n  ]) {\n    if (crescente.matches(lista)) {\n      throw StateError('$lista non è crescente');\n    }\n    final motivo = crescente.describeMismatch(lista);\n    if (motivo != atteso) {\n      throw StateError('\"$motivo\" invece di \"$atteso\"');\n    }\n  }\n  print('✅ Il matcher decide e spiega');\n}\n",
+        "solution": "abstract class Matcher {\n  const Matcher();\n\n  bool matches(List<int> valore);\n  String describeMismatch(List<int> valore);\n}\n\nclass Crescente extends Matcher {\n  const Crescente();\n\n  // L'indice del primo numero fuori posto, -1 se non c'è.\n  int _errore(List<int> valore) {\n    for (var i = 1; i < valore.length; i++) {\n      if (valore[i] <= valore[i - 1]) return i;\n    }\n    return -1;\n  }\n\n  @override\n  bool matches(List<int> valore) => _errore(valore) == -1;\n\n  @override\n  String describeMismatch(List<int> valore) {\n    final i = _errore(valore);\n    return 'dopo ${valore[i - 1]} viene ${valore[i]}';\n  }\n}\n\nvoid main() {\n  const crescente = Crescente();\n  for (final buona in [<int>[], [7], [1, 5, 9]]) {\n    if (!crescente.matches(buona)) {\n      throw StateError('$buona è crescente');\n    }\n  }\n  for (final (lista, atteso) in [\n    ([1, 5, 4, 2], 'dopo 5 viene 4'),\n    ([3, 3], 'dopo 3 viene 3'),\n  ]) {\n    if (crescente.matches(lista)) {\n      throw StateError('$lista non è crescente');\n    }\n    final motivo = crescente.describeMismatch(lista);\n    if (motivo != atteso) {\n      throw StateError('\"$motivo\" invece di \"$atteso\"');\n    }\n  }\n  print('✅ Il matcher decide e spiega');\n}\n"
+      }
+    },
+    {
+      "id": "09-09",
+      "title": "Testare future e stream",
+      "goal": "Provare codice asincrono senza attese inutili né falsi successi.",
+      "bookSections": [
+        "9.2.2"
+      ],
+      "bookPages": "305-308",
+      "steps": [
+        {
+          "title": "Un Future nel test? Attendilo",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Il codice da provare è asincrono. Scrivi il test come il codice che lo usa: corpo `async`, `await`, poi `expect`. Chi esegue i test aspetta che il corpo finisca."
+            },
+            {
+              "type": "code",
+              "title": "Il prezzo del pane",
+              "runtime": "none",
+              "code": "import 'package:test/test.dart';\n\nFuture<int> prezzo(String codice) async {\n  await Future.pause(const Duration(milliseconds: 10));\n  return switch (codice) {\n    'pane' => 250,\n    _ => throw ArgumentError.value(codice, 'codice'),\n  };\n}\n\nvoid main() {\n  test('trova il prezzo', () async {\n    expect(await prezzo('pane'), 250);\n  });\n\n  test('rifiuta un codice sconosciuto', () async {\n    await expectLater(prezzo('boh'), throwsArgumentError);\n  });\n\n  test('senza await, con completion', () {\n    expect(prezzo('pane'), completion(greaterThan(200)));\n  });\n}\n",
+              "focus": "  test('trova il prezzo', () async {\n    expect(await prezzo('pane'), 250);\n  });"
+            },
+            {
+              "type": "details",
+              "title": "Si può fare senza await?",
+              "text": "Sì, con il matcher `completion`: `expect(prezzo('pane'), completion(greaterThan(200)))`. Riceve il future e guarda il valore quando arriva."
+            }
+          ],
+          "question": {
+            "question": "Che cosa va al posto del buco?",
+            "options": [
+              "`prezzo('pane')`",
+              "`await prezzo('pane')`",
+              "`prezzo('pane').then(print)`"
+            ],
+            "answer": 1,
+            "explanation": "Senza `await` confronti un `Future` con il numero 250, e non sono mai uguali.",
+            "code": "import 'package:test/test.dart';\n\nFuture<int> prezzo(String codice) async => 250;\n\nvoid main() {\n  test('trova il prezzo', () async {\n    expect(___, 250);\n  });\n}\n"
+          }
+        },
+        {
+          "title": "Senza await il test può mentire",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "È l'errore più insidioso: il `Future` parte, ma nessuno lo aspetta. Il test finisce **prima** del controllo, e un test finito senza errori è un test superato.\n\nRegola: se c'è un `Future`, attendilo o restituiscilo."
+            },
+            {
+              "type": "details",
+              "title": "Però a volte l'errore l'ho visto",
+              "text": "Se il future è già pronto, o se altri test sono ancora in corso, l'errore può comparire. In ritardo, e per caso. Non contarci."
+            }
+          ],
+          "question": {
+            "question": "`carica()` restituisce 2, ma dopo un secondo. Com'è l'esito?",
+            "options": [
+              "Superato: finisce prima del controllo",
+              "Fallito: 2 non è 1",
+              "In attesa, fino al timeout"
+            ],
+            "answer": 0,
+            "explanation": "Il corpo non è `async` e non restituisce il future. Quando arriva il 2, il test è già chiuso.",
+            "code": "import 'package:test/test.dart';\n\nFuture<int> carica() =>\n    Future.delayed(const Duration(seconds: 1), () => 2);\n\nvoid main() {\n  test('carica il valore', () {\n    carica().then((v) => expect(v, 1));\n  });\n}\n"
+          }
+        },
+        {
+          "title": "Per gli errori: await expectLater",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Il future deve fallire? Dai il **future**, non il suo valore, a `expectLater`, con `throwsA` o un parente come `throwsArgumentError`.\n\nE attendilo: così le righe dopo partono a controllo concluso."
+            },
+            {
+              "type": "code",
+              "title": "Un codice che non esiste",
+              "runtime": "none",
+              "code": "import 'package:test/test.dart';\n\nFuture<int> prezzo(String codice) async {\n  await Future.pause(const Duration(milliseconds: 10));\n  return switch (codice) {\n    'pane' => 250,\n    _ => throw ArgumentError.value(codice, 'codice'),\n  };\n}\n\nvoid main() {\n  test('trova il prezzo', () async {\n    expect(await prezzo('pane'), 250);\n  });\n\n  test('rifiuta un codice sconosciuto', () async {\n    await expectLater(prezzo('boh'), throwsArgumentError);\n  });\n\n  test('senza await, con completion', () {\n    expect(prezzo('pane'), completion(greaterThan(200)));\n  });\n}\n",
+              "focus": "  test('rifiuta un codice sconosciuto', () async {\n    await expectLater(prezzo('boh'), throwsArgumentError);\n  });"
+            }
+          ],
+          "question": {
+            "question": "Che cosa va al posto del buco?",
+            "options": [
+              "`expect`",
+              "`completion`",
+              "`expectLater`"
+            ],
+            "answer": 2,
+            "explanation": "`expect` non restituisce niente da attendere. `expectLater` fa lo stesso controllo e ti dà un `Future` che finisce con lui.",
+            "code": "import 'package:test/test.dart';\n\nFuture<int> prezzo(String codice) async =>\n    throw ArgumentError.value(codice);\n\nvoid main() {\n  test('rifiuta un codice sconosciuto', () async {\n    await ___(prezzo('boh'), throwsArgumentError);\n  });\n}\n"
+          }
+        },
+        {
+          "title": "Uno stream è una fila di eventi",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Uno stream non ha un valore solo, quindi descrivi che cosa deve passare. `emitsInOrder([...])` elenca gli eventi in ordine: valori, matcher, o questi matcher fatti per gli stream:"
+            },
+            {
+              "type": "table",
+              "headers": [
+                "Matcher",
+                "Che cosa aspetta"
+              ],
+              "rows": [
+                [
+                  "`emits(m)`",
+                  "il prossimo evento"
+                ],
+                [
+                  "`emitsError(m)`",
+                  "il prossimo evento è un errore"
+                ],
+                [
+                  "`emitsThrough(m)`",
+                  "salta tutto fino a quell'evento"
+                ],
+                [
+                  "`neverEmits(m)`",
+                  "non arriva mai, fino alla chiusura"
+                ],
+                [
+                  "`emitsDone`",
+                  "lo stream si chiude qui"
+                ]
+              ]
+            }
+          ],
+          "question": {
+            "question": "Le percentuali non ti interessano, basta che arrivi `fatto`. Che cosa va al posto del buco?",
+            "options": [
+              "`emits`",
+              "`emitsThrough`",
+              "`neverEmits`"
+            ],
+            "answer": 1,
+            "explanation": "`emits` guarda solo il prossimo evento, che è `10%`. `emitsThrough` scarta quelli prima e si ferma su `fatto`.",
+            "code": "import 'package:test/test.dart';\n\nvoid main() {\n  test('prima o poi finisce', () async {\n    final log = Stream.fromIterable(['10%', '60%', 'fatto']);\n    await expectLater(log, ___('fatto'));\n  });\n}\n"
+          }
+        },
+        {
+          "title": "Chiudi la lista con emitsDone",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "`emitsInOrder` guarda solo gli eventi che elenchi. Se dopo ne arrivano altri, non dice niente. Per escluderli metti `emitsDone` in fondo.\n\nSe gli eventi sono oggetti tuoi, `isA<T>().having(...)` ne controlla le proprietà."
+            },
+            {
+              "type": "code",
+              "title": "I passi di un'installazione",
+              "runtime": "none",
+              "code": "import 'dart:async';\n\nimport 'package:test/test.dart';\n\nclass Passo {\n  const Passo(this.numero, this.nome);\n\n  final int numero;\n  final String nome;\n}\n\nStream<Passo> installa({bool lento = false}) async* {\n  yield const Passo(1, 'scarico');\n  if (lento) throw TimeoutException('server lento');\n  yield const Passo(2, 'verifico');\n}\n\nMatcher passo(int numero) =>\n    isA<Passo>().having((p) => p.numero, 'numero', numero);\n\nvoid main() {\n  test('racconta i passi e si chiude', () async {\n    await expectLater(\n      installa(),\n      emitsInOrder([passo(1), passo(2), emitsDone]),\n    );\n  });\n\n  test('segnala il server lento', () async {\n    await expectLater(\n      installa(lento: true),\n      emitsInOrder([passo(1), emitsError(isA<TimeoutException>())]),\n    );\n  });\n\n  test('avvisa una volta per passo', () {\n    var atteso = 1;\n    // Deve essere chiamata esattamente 2 volte, e il test\n    // aspetta che succeda.\n    final avviso = expectAsync1<void, Passo>((passo) {\n      expect(passo.numero, atteso++);\n    }, count: 2);\n\n    installa().listen(avviso);\n  });\n}\n",
+              "focus": "void main() {\n  test('racconta i passi e si chiude', () async {\n    await expectLater(\n      installa(),\n      emitsInOrder([passo(1), passo(2), emitsDone]),\n    );\n  });\n\n  test('segnala il server lento', () async {\n    await expectLater(\n      installa(lento: true),\n      emitsInOrder([passo(1), emitsError(isA<TimeoutException>())]),\n    );\n  });"
+            }
+          ],
+          "question": {
+            "question": "Che cosa fa questo test?",
+            "options": [
+              "Passa: guarda solo i primi due eventi",
+              "Fallisce: c'è un 3 di troppo",
+              "Aspetta fino al timeout"
+            ],
+            "answer": 0,
+            "explanation": "Il 3 passa inosservato. Con `emitsInOrder([1, 2, emitsDone])` il test fallirebbe.",
+            "code": "import 'package:test/test.dart';\n\nvoid main() {\n  test('conta fino a due', () async {\n    final numeri = Stream.fromIterable([1, 2, 3]);\n    await expectLater(numeri, emitsInOrder([1, 2]));\n  });\n}\n"
+          }
+        },
+        {
+          "title": "Conta le chiamate a una callback",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Il codice da provare accetta una funzione e non restituisce né un future né uno stream. Come sai se l'ha chiamata?\n\n`expectAsync1` avvolge la callback. Il test aspetta che venga chiamata `count` volte, di base una, e fallisce se le chiamate sono di più. Il numero nel nome è quello dei **parametri**, da `expectAsync0` a `expectAsync6`."
+            },
+            {
+              "type": "code",
+              "title": "Un avviso per ogni passo",
+              "runtime": "none",
+              "code": "import 'dart:async';\n\nimport 'package:test/test.dart';\n\nclass Passo {\n  const Passo(this.numero, this.nome);\n\n  final int numero;\n  final String nome;\n}\n\nStream<Passo> installa({bool lento = false}) async* {\n  yield const Passo(1, 'scarico');\n  if (lento) throw TimeoutException('server lento');\n  yield const Passo(2, 'verifico');\n}\n\nMatcher passo(int numero) =>\n    isA<Passo>().having((p) => p.numero, 'numero', numero);\n\nvoid main() {\n  test('racconta i passi e si chiude', () async {\n    await expectLater(\n      installa(),\n      emitsInOrder([passo(1), passo(2), emitsDone]),\n    );\n  });\n\n  test('segnala il server lento', () async {\n    await expectLater(\n      installa(lento: true),\n      emitsInOrder([passo(1), emitsError(isA<TimeoutException>())]),\n    );\n  });\n\n  test('avvisa una volta per passo', () {\n    var atteso = 1;\n    // Deve essere chiamata esattamente 2 volte, e il test\n    // aspetta che succeda.\n    final avviso = expectAsync1<void, Passo>((passo) {\n      expect(passo.numero, atteso++);\n    }, count: 2);\n\n    installa().listen(avviso);\n  });\n}\n",
+              "focus": "  test('avvisa una volta per passo', () {\n    var atteso = 1;\n    // Deve essere chiamata esattamente 2 volte, e il test\n    // aspetta che succeda.\n    final avviso = expectAsync1<void, Passo>((passo) {\n      expect(passo.numero, atteso++);\n    }, count: 2);\n\n    installa().listen(avviso);\n  });"
+            }
+          ],
+          "question": {
+            "question": "La callback di `Timer` non riceve parametri. Che cosa va al posto del buco?",
+            "options": [
+              "`expectAsync1`",
+              "`completion`",
+              "`expectAsync0`"
+            ],
+            "answer": 2,
+            "explanation": "Zero parametri, quindi `expectAsync0`. Il test resta aperto finché il timer non scatta, e una seconda chiamata lo farebbe fallire.",
+            "code": "import 'package:test/test.dart';\n\nvoid main() {\n  test('il timer scatta una volta', () {\n    Timer(const Duration(milliseconds: 5), ___(() {}));\n  });\n}\n"
+          }
+        },
+        {
+          "title": "Un'ora in un millisecondo",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Il promemoria suona tra un'ora, e il test non può aspettarla. `fakeAsync`, del pacchetto `fake_async`, usa un tempo finto che fai avanzare tu con `elapse`.\n\nTimer e `Future.delayed` scattano senza attese vere, sempre nello stesso ordine."
+            },
+            {
+              "type": "code",
+              "title": "Un'ora in un millisecondo",
+              "runtime": "none",
+              "code": "import 'dart:async';\n\nimport 'package:fake_async/fake_async.dart';\nimport 'package:test/test.dart';\n\nclass Promemoria {\n  Promemoria(this.avvisa);\n\n  final void Function() avvisa;\n  Timer? _timer;\n\n  void tra(Duration attesa) {\n    _timer?.cancel();\n    _timer = Timer(attesa, avvisa);\n  }\n}\n\nvoid main() {\n  test('reimpostarlo annulla quello di prima', () {\n    fakeAsync((tempo) {\n      var avvisi = 0;\n      final promemoria = Promemoria(() => avvisi++)\n        ..tra(const Duration(minutes: 30));\n\n      tempo.elapse(const Duration(minutes: 29));\n      promemoria.tra(const Duration(hours: 1));\n\n      tempo.elapse(const Duration(minutes: 59));\n      expect(avvisi, 0);\n\n      tempo.elapse(const Duration(minutes: 1));\n      expect(avvisi, 1);\n    });\n  });\n}\n",
+              "focus": "  test('reimpostarlo annulla quello di prima', () {\n    fakeAsync((tempo) {\n      var avvisi = 0;\n      final promemoria = Promemoria(() => avvisi++)\n        ..tra(const Duration(minutes: 30));\n\n      tempo.elapse(const Duration(minutes: 29));\n      promemoria.tra(const Duration(hours: 1));\n\n      tempo.elapse(const Duration(minutes: 59));\n      expect(avvisi, 0);\n\n      tempo.elapse(const Duration(minutes: 1));\n      expect(avvisi, 1);\n    });\n  });"
+            }
+          ],
+          "question": {
+            "question": "Quanto vale `avvisi()`?",
+            "options": [
+              "Zero",
+              "Uno",
+              "Lo sai solo dopo 59 minuti veri"
+            ],
+            "answer": 0,
+            "explanation": "Il tempo finto è arrivato a 59 minuti, e il timer scatta a 60. Aggiungi un altro `elapse` di un minuto e diventa uno.",
+            "code": "import 'package:fake_async/fake_async.dart';\n\nint avvisi() => fakeAsync((tempo) {\n  var quanti = 0;\n  Timer(const Duration(hours: 1), () => quanti++);\n  tempo.elapse(const Duration(minutes: 59));\n  return quanti;\n});\n"
+          }
+        }
+      ],
+      "takeaways": [
+        "Se nel test c'è un `Future`, attendilo: altrimenti può passare senza aver controllato nulla.",
+        "Errori di un future: `await expectLater(future, throwsA(...))`.",
+        "Stream: `emitsInOrder`, con `emitsDone` in fondo per escludere eventi in più.",
+        "`fakeAsync` fa passare il tempo a comando."
+      ],
+      "updates": [
+        {
+          "kind": "added",
+          "since": "Dart 3.13",
+          "text": "`Future.pause(durata)` prende il posto di `Future.delayed(durata)` quando non c'è una callback da eseguire, come nelle attese simulate dal libro.",
+          "url": "https://github.com/dart-lang/sdk/blob/main/CHANGELOG.md#3130"
+        }
+      ],
+      "exercise": {
+        "prompt": "Scrivi una piccola `throwsA` per codice asincrono. `attendiErrore<E>` esegue l'azione, poi:\n\n- se fallisce con un errore di tipo `E`, termina senza dire nulla\n- se riesce, lancia uno `StateError`\n- se fallisce con un altro tipo, lascia passare l'errore originale",
+        "runtime": "dart",
+        "starter": "Future<void> attendiErrore<E extends Object>(\n  Future<Object?> Function() azione,\n) async {\n  throw UnimplementedError();\n}\n\nFuture<int> leggi(String testo) async {\n  await Future.pause(const Duration(milliseconds: 5));\n  return int.parse(testo);\n}\n\nFuture<String> esito(Future<void> controllo) async {\n  try {\n    await controllo;\n    return 'passa';\n  } on StateError {\n    return 'nessun errore';\n  } on FormatException {\n    return 'errore diverso';\n  }\n}\n\nFuture<void> main() async {\n  final esiti = [\n    await esito(attendiErrore<FormatException>(() => leggi('x'))),\n    await esito(attendiErrore<FormatException>(() => leggi('7'))),\n    await esito(attendiErrore<RangeError>(() => leggi('x'))),\n  ];\n  const attesi = ['passa', 'nessun errore', 'errore diverso'];\n  if (esiti.join(', ') != attesi.join(', ')) {\n    throw StateError('Ho ottenuto $esiti invece di $attesi');\n  }\n  print('✅ $esiti');\n}\n",
+        "solution": "Future<void> attendiErrore<E extends Object>(\n  Future<Object?> Function() azione,\n) async {\n  try {\n    await azione();\n  } on E {\n    return;\n  }\n  throw StateError('Atteso $E, ma non è fallita');\n}\n\nFuture<int> leggi(String testo) async {\n  await Future.pause(const Duration(milliseconds: 5));\n  return int.parse(testo);\n}\n\nFuture<String> esito(Future<void> controllo) async {\n  try {\n    await controllo;\n    return 'passa';\n  } on StateError {\n    return 'nessun errore';\n  } on FormatException {\n    return 'errore diverso';\n  }\n}\n\nFuture<void> main() async {\n  final esiti = [\n    await esito(attendiErrore<FormatException>(() => leggi('x'))),\n    await esito(attendiErrore<FormatException>(() => leggi('7'))),\n    await esito(attendiErrore<RangeError>(() => leggi('x'))),\n  ];\n  const attesi = ['passa', 'nessun errore', 'errore diverso'];\n  if (esiti.join(', ') != attesi.join(', ')) {\n    throw StateError('Ho ottenuto $esiti invece di $attesi');\n  }\n  print('✅ $esiti');\n}\n"
+      }
+    },
+    {
+      "id": "09-10",
+      "title": "setUp, configurazione e copertura",
+      "goal": "Togliere le ripetizioni dai test e scoprire quale codice nessuno prova.",
+      "bookSections": [
+        "9.2.3",
+        "9.2.4"
+      ],
+      "bookPages": "308-312",
+      "steps": [
+        {
+          "title": "setUp prepara, tearDown ripulisce",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Tre test partono dalla stessa cartella vuota. Prepararla in ognuno è rumore.\n\n`setUp` gira **prima di ogni test**, `tearDown` **dopo ognuno**, anche se è fallito. Così ogni test riceve un ambiente nuovo e non dipende dagli altri."
+            },
+            {
+              "type": "code",
+              "title": "Una cartella nuova per ogni test",
+              "runtime": "none",
+              "code": "import 'dart:io';\n\nimport 'package:test/test.dart';\n\nclass Appunti {\n  Appunti(this.cartella);\n\n  final Directory cartella;\n\n  void salva(String nome, String testo) =>\n      File('${cartella.path}/$nome.txt').writeAsStringSync(testo);\n\n  int get quanti => cartella.listSync().length;\n}\n\nvoid main() {\n  late Directory cartella;\n  late Appunti appunti;\n\n  setUp(() async {\n    cartella = await Directory.systemTemp.createTemp('appunti');\n    appunti = Appunti(cartella);\n  });\n\n  tearDown(() => cartella.delete(recursive: true));\n\n  test('parte vuoto', () {\n    expect(appunti.quanti, 0);\n  });\n\n  group('con un appunto', () {\n    // Gira dopo il setUp esterno, e solo per questo gruppo.\n    setUp(() => appunti.salva('spesa', 'pane'));\n\n    test('lo conta', () {\n      expect(appunti.quanti, 1);\n    });\n\n    test('lo stesso nome lo sostituisce', () {\n      appunti.salva('spesa', 'pane e latte');\n      expect(appunti.quanti, 1);\n    });\n  });\n}\n",
+              "focus": "  late Directory cartella;\n  late Appunti appunti;\n\n  setUp(() async {\n    cartella = await Directory.systemTemp.createTemp('appunti');\n    appunti = Appunti(cartella);\n  });\n\n  tearDown(() => cartella.delete(recursive: true));\n\n  test('parte vuoto', () {\n    expect(appunti.quanti, 0);\n  });"
+            },
+            {
+              "type": "details",
+              "title": "E se la risorsa nasce in un test solo?",
+              "text": "Chiudila con `addTearDown(risorsa.close)`, nella riga dopo quella che la crea. Viene eseguita anche se un `expect` successivo fallisce."
+            }
+          ],
+          "question": {
+            "question": "Il test fallisce, e il file resta sul disco. Dove andava la pulizia?",
+            "options": [
+              "Nella prima riga del test",
+              "In un secondo test",
+              "In `tearDown`"
+            ],
+            "answer": 2,
+            "explanation": "Un `expect` fallito interrompe il corpo: la riga dopo non parte. `tearDown` invece gira comunque.",
+            "code": "import 'dart:io';\nimport 'package:test/test.dart';\n\nvoid main() {\n  test('salva il testo', () {\n    final file = File('prova.txt')..writeAsStringSync('ciao');\n    expect(file.readAsStringSync(), 'Ciao');\n    file.deleteSync();\n  });\n}\n"
+          }
+        },
+        {
+          "title": "Un gruppo può avere il suo setUp",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Due test partono da un appunto già salvato, gli altri no.\n\nMetti un `setUp` **dentro il `group`**: gira dopo quello esterno, e solo per i test di quel gruppo."
+            },
+            {
+              "type": "code",
+              "title": "Un setUp solo per il gruppo",
+              "runtime": "none",
+              "code": "import 'dart:io';\n\nimport 'package:test/test.dart';\n\nclass Appunti {\n  Appunti(this.cartella);\n\n  final Directory cartella;\n\n  void salva(String nome, String testo) =>\n      File('${cartella.path}/$nome.txt').writeAsStringSync(testo);\n\n  int get quanti => cartella.listSync().length;\n}\n\nvoid main() {\n  late Directory cartella;\n  late Appunti appunti;\n\n  setUp(() async {\n    cartella = await Directory.systemTemp.createTemp('appunti');\n    appunti = Appunti(cartella);\n  });\n\n  tearDown(() => cartella.delete(recursive: true));\n\n  test('parte vuoto', () {\n    expect(appunti.quanti, 0);\n  });\n\n  group('con un appunto', () {\n    // Gira dopo il setUp esterno, e solo per questo gruppo.\n    setUp(() => appunti.salva('spesa', 'pane'));\n\n    test('lo conta', () {\n      expect(appunti.quanti, 1);\n    });\n\n    test('lo stesso nome lo sostituisce', () {\n      appunti.salva('spesa', 'pane e latte');\n      expect(appunti.quanti, 1);\n    });\n  });\n}\n",
+              "focus": "  group('con un appunto', () {\n    // Gira dopo il setUp esterno, e solo per questo gruppo.\n    setUp(() => appunti.salva('spesa', 'pane'));\n\n    test('lo conta', () {\n      expect(appunti.quanti, 1);\n    });\n\n    test('lo stesso nome lo sostituisce', () {\n      appunti.salva('spesa', 'pane e latte');\n      expect(appunti.quanti, 1);\n    });\n  });"
+            }
+          ],
+          "question": {
+            "question": "Che cosa va al posto del buco perché il test passi?",
+            "options": [
+              "`11`",
+              "`10`",
+              "`1`"
+            ],
+            "answer": 0,
+            "explanation": "Prima gira il `setUp` esterno, che mette 1. Poi quello del gruppo aggiunge 10.",
+            "code": "import 'package:test/test.dart';\n\nvoid main() {\n  var conto = 0;\n  setUp(() => conto = 1);\n\n  group('con il bonus', () {\n    setUp(() => conto += 10);\n    test('conta', () => expect(conto, ___));\n  });\n}\n"
+          }
+        },
+        {
+          "title": "setUpAll gira una volta sola",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Creare la risorsa è lento? `setUpAll` e `tearDownAll` girano **una volta** per tutto il gruppo o il file.\n\nLo stato però resta condiviso: usali solo se i test non lo modificano, altrimenti si influenzano a vicenda."
+            }
+          ],
+          "question": {
+            "question": "Che cosa va al posto del buco perché il test passi?",
+            "options": [
+              "`33`",
+              "`31`",
+              "`13`"
+            ],
+            "answer": 1,
+            "explanation": "`setUpAll` aggiunge 1, una volta. `setUp` aggiunge 10 prima di ognuno dei tre test.",
+            "code": "import 'package:test/test.dart';\n\nvoid main() {\n  var conto = 0;\n  setUpAll(() => conto += 1);\n  setUp(() => conto += 10);\n\n  test('primo', () {});\n  test('secondo', () {});\n  test('terzo', () => expect(conto, ___));\n}\n"
+          }
+        },
+        {
+          "title": "test e group si possono configurare",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Un test più lento degli altri, uno da saltare per ora: glielo dici con un parametro."
+            },
+            {
+              "type": "table",
+              "headers": [
+                "Parametro",
+                "Che cosa fa"
+              ],
+              "rows": [
+                [
+                  "`skip`",
+                  "salta il test: `true`, o il motivo, che leggi con `--reporter expanded`"
+                ],
+                [
+                  "`timeout`",
+                  "di base un test fallisce dopo 30 secondi senza progressi"
+                ],
+                [
+                  "`retry`",
+                  "quante volte riprovare prima di darlo per fallito"
+                ],
+                [
+                  "`onPlatform`",
+                  "impostazioni diverse per sistema o browser"
+                ],
+                [
+                  "`tags`",
+                  "etichette per scegliere che cosa lanciare"
+                ]
+              ]
+            }
+          ],
+          "question": {
+            "question": "Un test fallisce una volta su dieci. Aggiungi `retry: 3` e torna verde. Risolto?",
+            "options": [
+              "No: il problema c'è ancora, ora è nascosto",
+              "Sì: era solo sfortuna",
+              "Sì, ma solo se tutti i test hanno `retry`"
+            ],
+            "answer": 0,
+            "explanation": "`retry` è un cerotto. Un test che ogni tanto fallisce segnala un problema vero: cercalo, invece di riprovare finché passa."
+          }
+        },
+        {
+          "title": "Un test con regole sue",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Questo test è lento, quindi ha un'etichetta e più tempo. Su Windows il tempo raddoppia: `Timeout.factor(2)` moltiplica quello che c'è già. Nel browser viene saltato."
+            },
+            {
+              "type": "code",
+              "title": "Configurare un test",
+              "runtime": "none",
+              "code": "import 'dart:io';\n\nimport 'package:test/test.dart';\n\nvoid main() {\n  test(\n    'importa un archivio grande',\n    () {\n      expect(Platform.numberOfProcessors, isPositive);\n    },\n    tags: 'lento',\n    timeout: const Timeout(Duration(minutes: 2)),\n    onPlatform: const {\n      'windows': Timeout.factor(2),\n      'browser': Skip('usa dart:io'),\n    },\n  );\n\n  test(\n    'esporta in PDF',\n    () {},\n    skip: 'in attesa del nuovo formato',\n  );\n}\n",
+              "focus": "  test(\n    'importa un archivio grande',\n    () {\n      expect(Platform.numberOfProcessors, isPositive);\n    },\n    tags: 'lento',\n    timeout: const Timeout(Duration(minutes: 2)),\n    onPlatform: const {\n      'windows': Timeout.factor(2),\n      'browser': Skip('usa dart:io'),\n    },\n  );"
+            }
+          ],
+          "question": {
+            "question": "Dopo quanto tempo senza progressi fallisce su Windows?",
+            "options": [
+              "30 secondi",
+              "2 minuti",
+              "4 minuti"
+            ],
+            "answer": 2,
+            "explanation": "Il test ne concede 2, e il fattore di Windows li raddoppia. I 30 secondi valgono per chi non dice niente."
+          }
+        },
+        {
+          "title": "Le etichette si dichiarano nel progetto",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "In `dart_test.yaml` scrivi le regole per tutto il pacchetto. I tag che usi vanno dichiarati qui, e possono avere una configurazione loro.\n\nMentre lavori, lancia solo i test veloci: `dart test --exclude-tags lento`."
+            },
+            {
+              "type": "code",
+              "title": "dart_test.yaml",
+              "language": "yaml",
+              "code": "# Vale per tutto il pacchetto. I tag usati vanno dichiarati.\ntags:\n  lento:\n    timeout: 3x\n"
+            }
+          ],
+          "question": {
+            "question": "Un test ha il tag `lento` e nessun timeout suo. Quanto tempo gli dà `3x`?",
+            "options": [
+              "3 secondi",
+              "90 secondi",
+              "3 minuti"
+            ],
+            "answer": 1,
+            "explanation": "`3x` moltiplica per tre il tempo di base, che è di 30 secondi."
+          }
+        },
+        {
+          "title": "Quale codice nessuno prova?",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "La **copertura** dice quali righe sono state eseguite durante i test. Il risultato è un file in formato LCOV, che gli editor e i servizi di CI sanno leggere.\n\n`genhtml`, del pacchetto di sistema `lcov`, lo trasforma in pagine da sfogliare."
+            },
+            {
+              "type": "code",
+              "title": "Raccogliere la copertura",
+              "language": "shell",
+              "code": "# Test veloci soltanto\ndart test --exclude-tags lento\n\n# Copertura in formato LCOV, poi in HTML\ndart test --coverage-path=coverage/lcov.info\ngenhtml coverage/lcov.info -o coverage/html\n\n# In un progetto Flutter: scrive coverage/lcov.info\nflutter test --coverage\n\n# In CI: fallisce sotto l'80%\ndart pub add dev:coverage\ndart run coverage:test_with_coverage --fail-under=80\n"
+            }
+          ],
+          "question": {
+            "question": "La CI deve bloccare chi scende sotto l'80%. Che cosa lanci?",
+            "options": [
+              "`flutter test --coverage`",
+              "`dart test --exclude-tags lento`",
+              "`dart run coverage:test_with_coverage --fail-under=80`"
+            ],
+            "answer": 2,
+            "explanation": "`--coverage` scrive il file ma non giudica. `--fail-under` fa fallire il comando, e la CI si ferma."
+          }
+        },
+        {
+          "title": "Eseguita non vuol dire giusta",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Leggi la percentuale al contrario. Una riga **scoperta** è di sicuro senza test. Una riga coperta è stata solo eseguita: se nessun `expect` guarda il risultato, può essere sbagliata lo stesso.\n\nCerca i buchi, non il 100%."
+            },
+            {
+              "type": "details",
+              "title": "E le righe che non meritano un test?",
+              "text": "Per esempio il codice generato. Escludile con un commento, scritto esattamente così:\n\n- `// coverage:ignore-line` per una riga\n- `// coverage:ignore-start` e `// coverage:ignore-end` per un blocco\n- `// coverage:ignore-file` per tutto il file"
+            }
+          ],
+          "question": {
+            "question": "La copertura di `somma` è del 100%. Il test trova il bug?",
+            "options": [
+              "Sì, la riga è stata eseguita",
+              "No: nessuno guarda il risultato",
+              "No: manca un `setUp`"
+            ],
+            "answer": 1,
+            "explanation": "La copertura registra l'esecuzione, non i controlli. Con `expect(somma(2, 2), 4)` il bug salterebbe fuori.",
+            "code": "import 'package:test/test.dart';\n\nint somma(int a, int b) => a - b;\n\nvoid main() {\n  test('somma due numeri', () {\n    somma(2, 2);\n  });\n}\n"
+          }
+        }
+      ],
+      "takeaways": [
+        "`setUp` e `tearDown` girano attorno a ogni test, le varianti `All` una volta sola.",
+        "Un ambiente nuovo per ogni test evita che si influenzino.",
+        "`dart test --coverage-path=...` scrive la copertura in formato LCOV.",
+        "La copertura trova il codice mai eseguito, non dimostra che il resto sia giusto."
+      ],
+      "updates": [
+        {
+          "kind": "added",
+          "since": "test 1.27",
+          "text": "Il libro raccoglie la copertura con `coverage`, attivato globalmente. Ora basta il runner: `dart test --coverage-path=coverage/lcov.info`, con `--branch-coverage` per contare anche i rami.",
+          "url": "https://pub.dev/packages/test/changelog"
+        },
+        {
+          "kind": "changed",
+          "since": "Dart 3.10",
+          "text": "Per installare uno strumento per tutto il computer `dart install` sostituisce `dart pub global activate`, usato dal libro. In un progetto conviene comunque una `dev_dependency` lanciata con `dart run`.",
+          "url": "https://dart.dev/tools/dart-install"
+        },
+        {
+          "kind": "added",
+          "since": "test 1.34",
+          "text": "`skip('motivo')` dentro il corpo salta il test quando la condizione si conosce solo a runtime. I test riusciti solo grazie a `retry` compaiono come instabili nel resoconto.",
+          "url": "https://pub.dev/packages/test/changelog"
+        }
+      ]
+    }
+  ]
+}

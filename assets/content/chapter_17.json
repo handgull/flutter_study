@@ -1,0 +1,1895 @@
+{
+  "number": 17,
+  "title": "Animazioni",
+  "part": "flutter",
+  "summary": "Dal contenitore che cambia misura da solo alle sequenze comandate da un controller: far muovere un'interfaccia perché si capisca meglio, e scegliere ogni volta lo strumento giusto.",
+  "lessons": [
+    {
+      "id": "17-01",
+      "title": "Animazioni implicite e curve",
+      "goal": "Animare un widget cambiando solo i suoi valori.",
+      "bookSections": [
+        "17.1"
+      ],
+      "bookPages": "574-580",
+      "steps": [
+        {
+          "title": "Di' solo dove vuoi arrivare",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Una scheda passa di colpo da piccola a grande, e l'occhio si perde. Vuoi vederla crescere.\n\nPrendi il widget normale, metti `Animated` davanti al nome e dagli una `duration`, obbligatoria. Poi cambia un valore con `setState`: al percorso pensa lui."
+            },
+            {
+              "type": "code",
+              "title": "Una scheda che si apre",
+              "runtime": "flutter",
+              "code": "import 'package:material_ui/material_ui.dart';\n\nvoid main() => runApp(\n  const MaterialApp(\n    home: Scaffold(body: Center(child: Biglietto())),\n  ),\n);\n\nclass Biglietto extends StatefulWidget {\n  const Biglietto({super.key});\n\n  @override\n  State<Biglietto> createState() => _BigliettoState();\n}\n\nclass _BigliettoState extends State<Biglietto> {\n  static const _tempo = Duration(milliseconds: 350);\n\n  bool _aperto = false;\n\n  @override\n  Widget build(BuildContext context) => GestureDetector(\n    onTap: () => setState(() => _aperto = !_aperto),\n    child: AnimatedContainer(\n      duration: _tempo,\n      curve: Curves.easeOutCubic,\n      width: 260,\n      height: _aperto ? 180 : 72,\n      padding: const EdgeInsets.all(20),\n      decoration: BoxDecoration(\n        color: _aperto ? Colors.indigo : Colors.blueGrey,\n        borderRadius: BorderRadius.circular(_aperto ? 28 : 12),\n      ),\n      child: Align(\n        alignment: Alignment.topLeft,\n        child: AnimatedDefaultTextStyle(\n          duration: _tempo,\n          style: TextStyle(\n            color: Colors.white,\n            fontSize: _aperto ? 26 : 16,\n          ),\n          child: const Text('Posto 12B'),\n        ),\n      ),\n    ),\n  );\n}\n",
+              "focus": "  Widget build(BuildContext context) => GestureDetector(\n    onTap: () => setState(() => _aperto = !_aperto),\n    child: AnimatedContainer(\n      duration: _tempo,\n      curve: Curves.easeOutCubic,\n      width: 260,\n      height: _aperto ? 180 : 72,\n      padding: const EdgeInsets.all(20),\n      decoration: BoxDecoration(\n        color: _aperto ? Colors.indigo : Colors.blueGrey,\n        borderRadius: BorderRadius.circular(_aperto ? 28 : 12),\n      ),"
+            },
+            {
+              "type": "note",
+              "text": "Premi **Prova** e tocca la scheda. Toccala di nuovo mentre si apre: torna indietro da dove è, senza scatti."
+            }
+          ],
+          "question": {
+            "question": "Questa scheda compare nella pagina. Che cosa vedi muoversi?",
+            "options": [
+              "La larghezza, da 0 a 200",
+              "Niente",
+              "Tutto, in ciclo"
+            ],
+            "answer": 1,
+            "explanation": "Il widget confronta il valore nuovo con quello di prima. Alla prima costruzione un prima non c'è, e dopo la larghezza non cambia mai.",
+            "code": "Widget card() => AnimatedContainer(\n  duration: Durations.medium2, // 300 ms\n  width: 200,\n  height: 80,\n  color: Colors.teal,\n);\n"
+          }
+        },
+        {
+          "title": "Implicite prima, esplicite se serve",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Quelle che hai appena visto sono animazioni **implicite**: tu dici il valore finale, loro trovano la strada.\n\nLe **esplicite**, più avanti, ti mettono in mano il telecomando: avvii, fermi, ripeti. Comincia sempre dalle implicite: coprono la maggior parte dei casi e non hanno niente da chiudere in `dispose`."
+            },
+            {
+              "type": "details",
+              "title": "Quando un'animazione è di troppo?",
+              "text": "Un'animazione serve a far capire cosa è successo: da dove arriva un pannello, quale elemento è cambiato, che il tocco è stato sentito.\n\nSe non spiega niente, è solo un'attesa in più."
+            }
+          ],
+          "question": {
+            "question": "Un'icona deve ruotare finché il download non finisce. Basta un'implicita?",
+            "options": [
+              "Sì, con `AnimatedRotation` e una durata lunghissima",
+              "Sì, basta non dare la durata",
+              "No: deve ripetersi, e la fermi tu"
+            ],
+            "answer": 2,
+            "explanation": "Le implicite vanno da un valore a un altro e si fermano. Ripetere, mettere in pausa e tornare indietro a comando sono il lavoro delle esplicite."
+          }
+        },
+        {
+          "title": "La curva decide il ritmo",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "`duration` dice quanto dura, `curve` con che ritmo. Se non la scegli vale `Curves.linear`, velocità costante: sembra meccanica, perché nella realtà niente parte e si ferma di colpo.\n\n- ciò che **entra**: `easeOut`, che frena\n- ciò che **esce**: `easeIn`, che accelera\n- ciò che **si sposta** restando visibile: `easeInOut`"
+            },
+            {
+              "type": "code",
+              "title": "Sei curve, stessa durata",
+              "runtime": "flutter",
+              "code": "import 'package:material_ui/material_ui.dart';\n\nvoid main() => runApp(const MaterialApp(home: Gara()));\n\nclass Gara extends StatefulWidget {\n  const Gara({super.key});\n\n  @override\n  State<Gara> createState() => _GaraState();\n}\n\nclass _GaraState extends State<Gara> {\n  static final _curve = <String, Curve>{\n    'linear': Curves.linear,\n    'easeOut': Curves.easeOut,\n    'easeInOut': Curves.easeInOut,\n    'bounceOut': Curves.bounceOut,\n    'bounceOut.flipped': Curves.bounceOut.flipped,\n    'una mia': const Cubic(0.2, 1.6, 0.4, 1),\n  };\n\n  bool _arrivo = false;\n\n  @override\n  Widget build(BuildContext context) => Scaffold(\n    floatingActionButton: FloatingActionButton(\n      onPressed: () => setState(() => _arrivo = !_arrivo),\n      child: const Icon(Icons.flag),\n    ),\n    body: ListView(\n      padding: const EdgeInsets.all(24),\n      children: [\n        for (final MapEntry(key: nome, value: curva)\n            in _curve.entries) ...[\n          Text(nome),\n          AnimatedAlign(\n            duration: const Duration(seconds: 1),\n            curve: curva,\n            alignment: _arrivo\n                ? Alignment.centerRight\n                : Alignment.centerLeft,\n            child: const Icon(Icons.pets, size: 32),\n          ),\n        ],\n      ],\n    ),\n  );\n}\n",
+              "focus": "  static final _curve = <String, Curve>{\n    'linear': Curves.linear,\n    'easeOut': Curves.easeOut,\n    'easeInOut': Curves.easeInOut,\n    'bounceOut': Curves.bounceOut,\n    'bounceOut.flipped': Curves.bounceOut.flipped,\n    'una mia': const Cubic(0.2, 1.6, 0.4, 1),\n  };"
+            },
+            {
+              "type": "details",
+              "title": "Quali altre curve ci sono?",
+              "text": "- `ease` e `fastOutSlowIn`: per l'uso quotidiano.\n- `slowMiddle`: rallenta a metà strada.\n- le `bounce…`: rimbalzano.\n- le `…Back` e le `elastic…`: sforano, all'inizio o alla fine, e tornano indietro.\n\n`flipped` rovescia una curva: ciò che accadeva alla fine passa all'inizio, come il rimbalzo nella penultima corsia.\n\nNessuna ti convince? Un `Cubic` ne disegna una con quattro numeri. La documentazione di `Curves` le mostra tutte in movimento."
+            }
+          ],
+          "question": {
+            "question": "Il pannello entra da destra e deve posarsi con dolcezza. Quale curva?",
+            "options": [
+              "`Curves.easeIn`",
+              "`Curves.easeOut`",
+              "`Curves.linear`"
+            ],
+            "answer": 1,
+            "explanation": "`easeOut` parte veloce e frena, come un oggetto che si posa. Con `easeIn` la velocità è massima proprio all'arrivo: il pannello sembra sbattere contro il bordo.",
+            "code": "Widget panel(bool open) => AnimatedSlide(\n  offset: open ? Offset.zero : const Offset(1, 0),\n  duration: Durations.medium2,\n  curve: ___,\n  child: const Text('Filtri'),\n);\n"
+          }
+        },
+        {
+          "title": "C'è un widget per ogni proprietà",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Dimensioni, posizione, trasparenza: cerca qui il widget animato per ciò che vuoi cambiare."
+            },
+            {
+              "type": "table",
+              "headers": [
+                "Vuoi animare",
+                "Widget"
+              ],
+              "rows": [
+                [
+                  "dimensioni, colore, bordi, margini",
+                  "`AnimatedContainer`, `AnimatedPadding`"
+                ],
+                [
+                  "posizione",
+                  "`AnimatedAlign`, `AnimatedPositioned` (in uno `Stack`), `AnimatedSlide`"
+                ],
+                [
+                  "trasparenza, scala, rotazione",
+                  "`AnimatedOpacity`, `AnimatedScale`, `AnimatedRotation`"
+                ],
+                [
+                  "stile del testo",
+                  "`AnimatedDefaultTextStyle`"
+                ],
+                [
+                  "dimensione che segue il contenuto",
+                  "`AnimatedSize`"
+                ]
+              ]
+            }
+          ],
+          "question": {
+            "question": "Aprendo il menu, la freccia deve girare piano di mezzo giro. Quale widget?",
+            "options": [
+              "`AnimatedRotation`",
+              "`AnimatedAlign`",
+              "`AnimatedSlide`"
+            ],
+            "answer": 0,
+            "explanation": "`AnimatedRotation` gira il figlio, e `turns: 0.5` è mezzo giro. Gli altri due cambiano la posizione.",
+            "code": "Widget arrow(bool open) => ___(\n  turns: open ? 0.5 : 0,\n  duration: Durations.medium2,\n  child: const Icon(Icons.expand_more),\n);\n"
+          }
+        },
+        {
+          "title": "onEnd: quando il movimento è finito",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Un messaggio svanisce, e solo dopo vuoi toglierlo dalla lista. I widget della tabella hanno `onEnd`: viene chiamata quando il movimento finisce."
+            },
+            {
+              "type": "note",
+              "text": "Se la usi per far ripartire l'animazione all'infinito, hai superato i limiti delle implicite."
+            }
+          ],
+          "question": {
+            "question": "`visible` diventa `false`. Quando viene chiamata `remove`?",
+            "options": [
+              "Subito",
+              "A ogni frame",
+              "Quando il testo è sparito del tutto"
+            ],
+            "answer": 2,
+            "explanation": "`onEnd` arriva a movimento finito, qui dopo 300 millisecondi. È il posto giusto per il passo successivo.",
+            "code": "Widget message(bool visible, VoidCallback remove) =>\n    AnimatedOpacity(\n      opacity: visible ? 1 : 0,\n      duration: Durations.medium2,\n      onEnd: remove,\n      child: const Text('Salvato'),\n    );\n"
+          }
+        }
+      ],
+      "takeaways": [
+        "Cambi un valore, e il widget `Animated…` fa il percorso. Interrotto a metà, riparte da dove si trova.",
+        "`curve` cambia il ritmo, non la durata. Quella predefinita è lineare.",
+        "Parti dalle implicite: nessun controller da creare e chiudere."
+      ],
+      "updates": [
+        {
+          "kind": "added",
+          "since": "Flutter 3.16",
+          "text": "Accanto a `Curves` ora ci sono le curve e le durate di Material 3, nelle classi `Easing` e `Durations`: per esempio `Easing.emphasizedDecelerate` per ciò che entra, e `Durations.medium2` per 300 millisecondi. Le curve di Material 2 hanno preso il nome `legacy`.",
+          "url": "https://flutter.dev/blog/whats-new-in-flutter-3-16"
+        }
+      ],
+      "exercise": {
+        "prompt": "Questo cuore cambia colore e grandezza di colpo. Rendi graduali tutti e due i cambiamenti, in 300 millisecondi e senza controller. La grandezza deve superare un po' la misura finale, poi fermarsi: usa `Curves.easeOutBack`.",
+        "runtime": "flutter",
+        "starter": "import 'package:material_ui/material_ui.dart';\n\nvoid main() => runApp(\n  const MaterialApp(home: Scaffold(body: Center(child: Cuore()))),\n);\n\nclass Cuore extends StatefulWidget {\n  const Cuore({super.key});\n\n  @override\n  State<Cuore> createState() => _CuoreState();\n}\n\nclass _CuoreState extends State<Cuore> {\n  bool _piace = false;\n\n  @override\n  Widget build(BuildContext context) => GestureDetector(\n    onTap: () => setState(() => _piace = !_piace),\n    child: Transform.scale(\n      scale: _piace ? 1.5 : 1,\n      child: Container(\n        padding: const EdgeInsets.all(24),\n        decoration: BoxDecoration(\n          color: _piace ? Colors.pink : Colors.grey,\n          shape: BoxShape.circle,\n        ),\n        child: const Icon(Icons.favorite, color: Colors.white),\n      ),\n    ),\n  );\n}\n",
+        "solution": "import 'package:material_ui/material_ui.dart';\n\nvoid main() => runApp(\n  const MaterialApp(home: Scaffold(body: Center(child: Cuore()))),\n);\n\nclass Cuore extends StatefulWidget {\n  const Cuore({super.key});\n\n  @override\n  State<Cuore> createState() => _CuoreState();\n}\n\nclass _CuoreState extends State<Cuore> {\n  static const _tempo = Duration(milliseconds: 300);\n\n  bool _piace = false;\n\n  @override\n  Widget build(BuildContext context) => GestureDetector(\n    onTap: () => setState(() => _piace = !_piace),\n    child: AnimatedScale(\n      duration: _tempo,\n      curve: Curves.easeOutBack,\n      scale: _piace ? 1.5 : 1,\n      child: AnimatedContainer(\n        duration: _tempo,\n        padding: const EdgeInsets.all(24),\n        decoration: BoxDecoration(\n          color: _piace ? Colors.pink : Colors.grey,\n          shape: BoxShape.circle,\n        ),\n        child: const Icon(Icons.favorite, color: Colors.white),\n      ),\n    ),\n  );\n}\n"
+      }
+    },
+    {
+      "id": "17-02",
+      "title": "Sostituire un widget con un altro",
+      "goal": "Passare da un contenuto a un altro senza uno scambio brusco.",
+      "bookSections": [
+        "17.1"
+      ],
+      "bookPages": "577-578",
+      "steps": [
+        {
+          "title": "Se cambia il widget intero: AnimatedSwitcher",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Tocchi \"aggiorna\", e i dati lasciano il posto a una rotellina. Qui non cambia una proprietà: cambia il **widget intero**.\n\nMetti il figlio in un `AnimatedSwitcher`. Quando gliene dai uno diverso, fa uscire il vecchio ed entrare il nuovo."
+            },
+            {
+              "type": "code",
+              "title": "Dai dati alla rotellina, e ritorno",
+              "code": "import 'package:material_ui/material_ui.dart';\n\nvoid main() => runApp(const MaterialApp(home: Dati()));\n\nclass Dati extends StatefulWidget {\n  const Dati({super.key});\n\n  @override\n  State<Dati> createState() => _DatiState();\n}\n\nclass _DatiState extends State<Dati> {\n  bool _carica = false;\n\n  @override\n  Widget build(BuildContext context) => Scaffold(\n    body: Center(\n      child: AnimatedSwitcher(\n        duration: const Duration(milliseconds: 600),\n        child: _carica\n            ? const CircularProgressIndicator()\n            : const Text('Ecco i tuoi dati'),\n      ),\n    ),\n    floatingActionButton: FloatingActionButton(\n      onPressed: () => setState(() => _carica = !_carica),\n      child: const Icon(Icons.refresh),\n    ),\n  );\n}\n",
+              "runtime": "flutter",
+              "focus": "      child: AnimatedSwitcher(\n        duration: const Duration(milliseconds: 600),\n        child: _carica\n            ? const CircularProgressIndicator()\n            : const Text('Ecco i tuoi dati'),\n      ),"
+            }
+          ],
+          "question": {
+            "question": "Avvia l'esempio e tocca il pulsante. Che cosa vedi?",
+            "options": [
+              "Uno scambio di colpo: nessuno ha scelto un effetto",
+              "Il testo sfuma mentre la rotellina appare",
+              "La rotellina entra da destra"
+            ],
+            "answer": 1,
+            "explanation": "Senza altre indicazioni l'effetto è una dissolvenza. Per sceglierne un altro c'è `transitionBuilder`, che vedi tra poco."
+          }
+        },
+        {
+          "title": "Stesso tipo di widget? Serve una key",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Un contatore passa da 1 a 2, ma resta un `Text`. Per Flutter due figli con lo **stesso tipo e la stessa key** sono lo stesso widget, aggiornato. L'`AnimatedSwitcher` non se ne accorge, e niente si anima.\n\nUna `ValueKey` legata al contenuto li rende diversi."
+            },
+            {
+              "type": "code",
+              "title": "La key cambia con il numero",
+              "runtime": "flutter",
+              "code": "import 'package:material_ui/material_ui.dart';\n\nvoid main() => runApp(const MaterialApp(home: Biglietti()));\n\nclass Biglietti extends StatefulWidget {\n  const Biglietti({super.key});\n\n  @override\n  State<Biglietti> createState() => _BigliettiState();\n}\n\nclass _BigliettiState extends State<Biglietti> {\n  int _quanti = 1;\n\n  @override\n  Widget build(BuildContext context) => Scaffold(\n    body: Center(\n      child: AnimatedSwitcher(\n        duration: const Duration(milliseconds: 300),\n        transitionBuilder: (child, animation) => SlideTransition(\n          position: animation.drive(\n            Tween(begin: const Offset(0, 0.5), end: Offset.zero),\n          ),\n          child: FadeTransition(opacity: animation, child: child),\n        ),\n        child: Text(\n          '$_quanti',\n          key: ValueKey(_quanti), // toglila: sparisce l'effetto\n          style: const TextStyle(fontSize: 72),\n        ),\n      ),\n    ),\n    floatingActionButton: FloatingActionButton(\n      onPressed: () => setState(() => _quanti++),\n      child: const Icon(Icons.add),\n    ),\n  );\n}\n",
+              "focus": "        child: Text(\n          '$_quanti',\n          key: ValueKey(_quanti), // toglila: sparisce l'effetto\n          style: const TextStyle(fontSize: 72),\n        ),"
+            },
+            {
+              "type": "note",
+              "text": "Prova a togliere la `key`: l'effetto sparisce."
+            },
+            {
+              "type": "details",
+              "title": "E se i due figli sono di tipo diverso?",
+              "text": "Allora la key non serve: basta che cambi il tipo **o** la key. Per questo la rotellina e il testo di prima si scambiavano senza.\n\nVale lo stesso per un `CircularProgressIndicator` che diventa una `ListView`."
+            }
+          ],
+          "question": {
+            "question": "`status` passa da \"In attesa\" a \"Pagato\". Quale key fa partire l'effetto?",
+            "options": [
+              "`const ValueKey('status')`",
+              "`ValueKey(status.runtimeType)`",
+              "`ValueKey(status)`"
+            ],
+            "answer": 2,
+            "explanation": "La key deve cambiare insieme al testo. Le altre due restano uguali con qualunque stato, quindi per Flutter il widget è sempre lo stesso.",
+            "code": "Widget badge(String status) => AnimatedSwitcher(\n  duration: Durations.medium2,\n  child: Text(status, key: ___),\n);\n"
+          }
+        },
+        {
+          "title": "Scegli tu come entra e come esce",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "`transitionBuilder` riceve il figlio e un'animazione, e lo avvolge nell'effetto che vuoi. Vale per tutti e due i figli: per chi **entra** l'animazione va da 0 a 1, per chi **esce** da 1 a 0.\n\nQui `Offset(0, 0.5)` vuol dire mezza altezza più in basso."
+            },
+            {
+              "type": "code",
+              "title": "Il numero nuovo sale dal basso",
+              "runtime": "flutter",
+              "code": "import 'package:material_ui/material_ui.dart';\n\nvoid main() => runApp(const MaterialApp(home: Biglietti()));\n\nclass Biglietti extends StatefulWidget {\n  const Biglietti({super.key});\n\n  @override\n  State<Biglietti> createState() => _BigliettiState();\n}\n\nclass _BigliettiState extends State<Biglietti> {\n  int _quanti = 1;\n\n  @override\n  Widget build(BuildContext context) => Scaffold(\n    body: Center(\n      child: AnimatedSwitcher(\n        duration: const Duration(milliseconds: 300),\n        transitionBuilder: (child, animation) => SlideTransition(\n          position: animation.drive(\n            Tween(begin: const Offset(0, 0.5), end: Offset.zero),\n          ),\n          child: FadeTransition(opacity: animation, child: child),\n        ),\n        child: Text(\n          '$_quanti',\n          key: ValueKey(_quanti), // toglila: sparisce l'effetto\n          style: const TextStyle(fontSize: 72),\n        ),\n      ),\n    ),\n    floatingActionButton: FloatingActionButton(\n      onPressed: () => setState(() => _quanti++),\n      child: const Icon(Icons.add),\n    ),\n  );\n}\n",
+              "focus": "      child: AnimatedSwitcher(\n        duration: const Duration(milliseconds: 300),\n        transitionBuilder: (child, animation) => SlideTransition(\n          position: animation.drive(\n            Tween(begin: const Offset(0, 0.5), end: Offset.zero),\n          ),\n          child: FadeTransition(opacity: animation, child: child),\n        ),"
+            }
+          ],
+          "question": {
+            "question": "Il numero nuovo sale dal basso. E quello vecchio?",
+            "options": [
+              "Torna giù, da dove era venuto",
+              "Continua verso l'alto",
+              "Resta fermo e sparisce"
+            ],
+            "answer": 0,
+            "explanation": "Usa la stessa animazione, ma da 1 a 0: rifà la strada all'indietro mentre sfuma."
+          }
+        },
+        {
+          "title": "Due figli fissi: AnimatedCrossFade",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Il riassunto o la ricetta intera? I figli sono due e li conosci già. `AnimatedCrossFade` li riceve entrambi, e `crossFadeState` dice quale mostrare.\n\nIn più anima la **dimensione**: il resto della pagina scorre, invece di saltare."
+            },
+            {
+              "type": "code",
+              "title": "Riassunto o dettaglio",
+              "runtime": "flutter",
+              "code": "import 'package:material_ui/material_ui.dart';\n\nvoid main() => runApp(\n  const MaterialApp(home: Scaffold(body: Ricetta())),\n);\n\nclass Ricetta extends StatefulWidget {\n  const Ricetta({super.key});\n\n  @override\n  State<Ricetta> createState() => _RicettaState();\n}\n\nclass _RicettaState extends State<Ricetta> {\n  bool _intera = false;\n\n  @override\n  Widget build(BuildContext context) => ListView(\n    children: [\n      AnimatedCrossFade(\n        duration: const Duration(milliseconds: 250),\n        crossFadeState: _intera\n            ? CrossFadeState.showSecond\n            : CrossFadeState.showFirst,\n        firstChild: const ListTile(title: Text('Focaccia')),\n        secondChild: const Column(\n          children: [\n            ListTile(title: Text('Focaccia')),\n            ListTile(title: Text('Farina, 500 g')),\n            ListTile(title: Text('Acqua, 350 g')),\n          ],\n        ),\n      ),\n      TextButton(\n        onPressed: () => setState(() => _intera = !_intera),\n        child: Text(_intera ? 'Riduci' : 'Mostra tutto'),\n      ),\n    ],\n  );\n}\n",
+              "focus": "      AnimatedCrossFade(\n        duration: const Duration(milliseconds: 250),\n        crossFadeState: _intera\n            ? CrossFadeState.showSecond\n            : CrossFadeState.showFirst,\n        firstChild: const ListTile(title: Text('Focaccia')),\n        secondChild: const Column(\n          children: [\n            ListTile(title: Text('Focaccia')),\n            ListTile(title: Text('Farina, 500 g')),\n            ListTile(title: Text('Acqua, 350 g')),\n          ],\n        ),\n      ),"
+            }
+          ],
+          "question": {
+            "question": "Un paragrafo passa da due righe a dieci, e il testo sotto deve scendere piano. Che cosa usi?",
+            "options": [
+              "`AnimatedOpacity` sul paragrafo lungo",
+              "`AnimatedCrossFade`",
+              "`AnimatedSwitcher`"
+            ],
+            "answer": 1,
+            "explanation": "Tra i tre è l'unico che anima anche lo spazio occupato. `AnimatedSwitcher` prende subito la misura del figlio più grande, e il resto della pagina salta."
+          }
+        },
+        {
+          "title": "Quale dei due scegliere",
+          "blocks": [
+            {
+              "type": "table",
+              "headers": [
+                "",
+                "AnimatedSwitcher",
+                "AnimatedCrossFade"
+              ],
+              "rows": [
+                [
+                  "Figli",
+                  "quanti vuoi, uno alla volta",
+                  "due, noti in anticipo"
+                ],
+                [
+                  "Parte quando",
+                  "cambia il tipo o la key",
+                  "cambia `crossFadeState`"
+                ],
+                [
+                  "Dimensione",
+                  "cambia di colpo",
+                  "cambia piano"
+                ],
+                [
+                  "Chi esiste",
+                  "chi si vede, e chi sta uscendo",
+                  "sempre tutti e due"
+                ]
+              ]
+            }
+          ],
+          "question": {
+            "question": "Un video pesante deve ripartire da zero ogni volta che appare. Quale scegli?",
+            "options": [
+              "`AnimatedSwitcher`: lo crea quando serve",
+              "`AnimatedCrossFade`: lo tiene pronto",
+              "È uguale"
+            ],
+            "answer": 0,
+            "explanation": "Con `AnimatedCrossFade` i due figli esistono sempre, anche quello nascosto. Il video peserebbe anche da invisibile, e non ripartirebbe da zero."
+          }
+        }
+      ],
+      "takeaways": [
+        "`AnimatedSwitcher` anima il passaggio quando il figlio cambia tipo o key.",
+        "Due figli dello stesso tipo vogliono una `ValueKey` legata al contenuto.",
+        "`AnimatedCrossFade` alterna due figli fissi e anima anche la dimensione."
+      ],
+      "updates": [
+        {
+          "kind": "added",
+          "since": "Flutter 3.47",
+          "text": "Il libro avverte che `AnimatedCrossFade` può tagliare due figli di misura diversa. Tagliare resta il comportamento predefinito, ma ora c'è `clipBehavior`: con `Clip.none` ombre ed effetti che escono dal bordo restano visibili.",
+          "url": "https://docs.flutter.dev/release/release-notes/release-notes-3.47.0"
+        }
+      ],
+      "exercise": {
+        "prompt": "Le icone \"play\" e \"pausa\" si scambiano di colpo. Con un `AnimatedSwitcher` da 250 millisecondi fai apparire la nuova mentre ruota e cresce. Nel `transitionBuilder` metti una `ScaleTransition` dentro una `RotationTransition`, tutte e due sull'animazione che ricevi.",
+        "runtime": "flutter",
+        "starter": "import 'package:material_ui/material_ui.dart';\n\nvoid main() => runApp(\n  const MaterialApp(home: Scaffold(body: Center(child: Lettore()))),\n);\n\nclass Lettore extends StatefulWidget {\n  const Lettore({super.key});\n\n  @override\n  State<Lettore> createState() => _LettoreState();\n}\n\nclass _LettoreState extends State<Lettore> {\n  bool _suona = false;\n\n  @override\n  Widget build(BuildContext context) => IconButton(\n    iconSize: 72,\n    tooltip: _suona ? 'Pausa' : 'Riproduci',\n    onPressed: () => setState(() => _suona = !_suona),\n    icon: Icon(_suona ? Icons.pause : Icons.play_arrow),\n  );\n}\n",
+        "solution": "import 'package:material_ui/material_ui.dart';\n\nvoid main() => runApp(\n  const MaterialApp(home: Scaffold(body: Center(child: Lettore()))),\n);\n\nclass Lettore extends StatefulWidget {\n  const Lettore({super.key});\n\n  @override\n  State<Lettore> createState() => _LettoreState();\n}\n\nclass _LettoreState extends State<Lettore> {\n  bool _suona = false;\n\n  @override\n  Widget build(BuildContext context) => IconButton(\n    iconSize: 72,\n    tooltip: _suona ? 'Pausa' : 'Riproduci',\n    onPressed: () => setState(() => _suona = !_suona),\n    icon: AnimatedSwitcher(\n      duration: const Duration(milliseconds: 250),\n      transitionBuilder: (child, animation) => RotationTransition(\n        turns: animation,\n        child: ScaleTransition(scale: animation, child: child),\n      ),\n      child: Icon(\n        _suona ? Icons.pause : Icons.play_arrow,\n        key: ValueKey(_suona),\n      ),\n    ),\n  );\n}\n"
+      }
+    },
+    {
+      "id": "17-03",
+      "title": "Hero: un elemento che vola tra le schermate",
+      "goal": "Far volare un elemento da una schermata all'altra.",
+      "bookSections": [
+        "17.1.1"
+      ],
+      "bookPages": "580-583",
+      "steps": [
+        {
+          "title": "Due Hero con lo stesso tag",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Tocchi una miniatura e l'immagine cresce fino a riempire la pagina nuova. L'occhio la segue, e capisce di essere nel dettaglio di **quella** cosa.\n\nAvvolgi l'immagine in un `Hero` su tutte e due le schermate, con lo stesso `tag`. Al volo pensa il `Navigator`."
+            },
+            {
+              "type": "code",
+              "title": "Dall'elenco al dettaglio",
+              "runtime": "flutter",
+              "code": "import 'package:material_ui/material_ui.dart';\n\nvoid main() => runApp(const MaterialApp(home: Miscele()));\n\ntypedef Miscela = ({int id, String nome, Color colore});\n\nconst miscele = <Miscela>[\n  (id: 1, nome: 'Etiopia', colore: Color(0xFFB5651D)),\n  (id: 2, nome: 'Brasile', colore: Color(0xFF6F4E37)),\n  (id: 3, nome: 'Sumatra', colore: Color(0xFF3B2A20)),\n];\n\nclass Miscele extends StatelessWidget {\n  const Miscele({super.key});\n\n  @override\n  Widget build(BuildContext context) => Scaffold(\n    appBar: AppBar(title: const Text('Miscele')),\n    body: ListView(\n      children: [\n        for (final miscela in miscele)\n          ListTile(\n            leading: Chicco(miscela, lato: 40),\n            title: Text(miscela.nome),\n            onTap: () => Navigator.of(context).push(\n              MaterialPageRoute<void>(\n                builder: (_) => Dettaglio(miscela),\n              ),\n            ),\n          ),\n      ],\n    ),\n  );\n}\n\nclass Dettaglio extends StatelessWidget {\n  const Dettaglio(this.miscela, {super.key});\n\n  final Miscela miscela;\n\n  @override\n  Widget build(BuildContext context) => Scaffold(\n    appBar: AppBar(title: Text(miscela.nome)),\n    body: Center(child: Chicco(miscela, lato: 240)),\n  );\n}\n\n/// La stessa forma nelle due schermate: cambia solo la misura.\nclass Chicco extends StatelessWidget {\n  const Chicco(this.miscela, {super.key, required this.lato});\n\n  final Miscela miscela;\n  final double lato;\n\n  @override\n  Widget build(BuildContext context) => Hero(\n    tag: ('miscela', miscela.id),\n    child: Container(\n      width: lato,\n      height: lato,\n      decoration: BoxDecoration(\n        color: miscela.colore,\n        shape: BoxShape.circle,\n      ),\n    ),\n  );\n}\n",
+              "focus": "  @override\n  Widget build(BuildContext context) => Hero(\n    tag: ('miscela', miscela.id),\n    child: Container(\n      width: lato,\n      height: lato,\n      decoration: BoxDecoration(\n        color: miscela.colore,\n        shape: BoxShape.circle,\n      ),\n    ),\n  );"
+            }
+          ],
+          "question": {
+            "question": "Nell'elenco c'è `Hero(tag: ('foto', id), …)`. Che cosa scrivi nel dettaglio perché la foto voli?",
+            "options": [
+              "`('dettaglio', id)`",
+              "`('foto', id)`",
+              "`'foto $id'`"
+            ],
+            "answer": 1,
+            "explanation": "I due tag devono essere uguali: è l'unico legame tra le due schermate. Due record con gli stessi valori lo sono.",
+            "code": "Widget detail(int id, Widget photo) => Hero(\n  tag: ___,\n  child: photo,\n);\n"
+          }
+        },
+        {
+          "title": "Un tag per ogni elemento",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Il `tag` deve essere **unico dentro una schermata**. Con due elementi uguali Flutter non saprebbe quale far partire. Fallo nascere dall'identificativo del dato, non da un testo fisso."
+            }
+          ],
+          "question": {
+            "question": "Apri il dettaglio da questo elenco, in debug. Che cosa succede?",
+            "options": [
+              "Vola la riga toccata",
+              "Volano tutte le righe insieme",
+              "Un errore: il tag è ripetuto"
+            ],
+            "answer": 2,
+            "explanation": "Ogni riga ha lo stesso tag, `'foto'`. Con `('foto', id)` ognuna avrebbe il suo.",
+            "code": "Widget list(List<int> ids) => ListView(\n  children: [\n    for (final id in ids)\n      ListTile(\n        leading: const Hero(tag: 'foto', child: Icon(Icons.image)),\n        title: Text('Foto $id'),\n      ),\n  ],\n);\n"
+          }
+        },
+        {
+          "title": "La destinazione pronta dal primo frame",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Il punto di arrivo si misura **all'inizio** della transizione. Se la pagina nuova mostra prima un caricamento, il suo `Hero` non c'è ancora, e il volo non parte."
+            }
+          ],
+          "question": {
+            "question": "Il dettaglio mostra una rotellina per mezzo secondo, poi la foto nel suo `Hero`. Come fai volare la foto?",
+            "options": [
+              "Allunghi la durata del volo",
+              "Passi al dettaglio la foto che l'elenco ha già, e carichi solo il resto",
+              "Metti un `Hero` anche attorno alla rotellina, con un tag suo"
+            ],
+            "answer": 1,
+            "explanation": "Così l'`Hero` esiste già al primo frame. Con un tag diverso i due widget non si legano."
+          }
+        },
+        {
+          "title": "In volo è fuori dalla pagina",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Durante il volo il `Navigator` toglie il figlio dalle due pagine e lo disegna in un livello **sopra a tutto**, spostandolo e ridimensionandolo fino all'arrivo.\n\nLassù non ci sono più gli inherited widget della pagina: un `Text` può perdere lo stile. Avvolgilo in un `Material` trasparente, **dentro** l'`Hero`."
+            },
+            {
+              "type": "details",
+              "title": "Ci sono altre regole?",
+              "text": "- I due figli dovrebbero somigliarsi: in volo si vede quello di arrivo.\n- Un `Hero` non può stare dentro un altro."
+            }
+          ],
+          "question": {
+            "question": "Il titolo cambia stile mentre vola. Che cosa metti nel buco?",
+            "options": [
+              "`MaterialType.transparency`",
+              "`MaterialType.canvas`",
+              "`MaterialType.card`"
+            ],
+            "answer": 0,
+            "explanation": "Il `Material` dentro l'`Hero` viaggia con il testo e gli ridà lo stile. Trasparente, così non aggiunge uno sfondo.",
+            "code": "Widget title(int id, String text) => Hero(\n  tag: ('titolo', id),\n  child: Material(\n    type: ___,\n    child: Text(text),\n  ),\n);\n"
+          }
+        },
+        {
+          "title": "Regola il volo, senza esagerare",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Uno o due elementi in volo guidano lo sguardo, cinque lo confondono. Quando serve una regolazione:"
+            },
+            {
+              "type": "table",
+              "headers": [
+                "Parametro",
+                "Che cosa fa"
+              ],
+              "rows": [
+                [
+                  "`curve`, `reverseCurve`",
+                  "il ritmo, all'andata e al ritorno"
+                ],
+                [
+                  "`flightShuttleBuilder`",
+                  "disegni tu il widget in volo"
+                ],
+                [
+                  "`placeholderBuilder`",
+                  "riempie il buco nella pagina di partenza"
+                ],
+                [
+                  "`transitionOnUserGestures`",
+                  "fa volare anche con il gesto indietro, come quello di iOS: va messo su tutti e due gli `Hero`"
+                ],
+                [
+                  "`HeroMode(enabled: false)`",
+                  "spegne gli `Hero` di un sottoalbero"
+                ]
+              ]
+            }
+          ],
+          "question": {
+            "question": "Con la freccia in alto la foto vola indietro. Trascinando dal bordo, su iPhone, no. Che cosa aggiungi?",
+            "options": [
+              "`HeroMode(enabled: true)` attorno alla pagina",
+              "`transitionOnUserGestures: true` sull'`Hero` del dettaglio",
+              "`transitionOnUserGestures: true` su tutti e due gli `Hero`"
+            ],
+            "answer": 2,
+            "explanation": "Con il gesto il volo è spento, se non lo chiedi. E devono chiederlo tutti e due, partenza e arrivo."
+          }
+        }
+      ],
+      "takeaways": [
+        "Due `Hero` con lo stesso `tag`, uno per schermata: al volo pensa il `Navigator`.",
+        "Il `tag` nasce dall'identificativo del dato, ed è unico nella schermata.",
+        "La destinazione deve avere il suo `Hero` già al primo frame."
+      ],
+      "updates": [
+        {
+          "kind": "added",
+          "since": "Flutter 3.44",
+          "text": "Ai tempi del libro il ritmo del volo era fisso, `Curves.fastOutSlowIn`. Ora è solo il valore predefinito: `Hero` ha `curve` e `reverseCurve`.",
+          "url": "https://docs.flutter.dev/release/release-notes/release-notes-3.44.0"
+        }
+      ]
+    },
+    {
+      "id": "17-04",
+      "title": "AnimationController e AnimatedBuilder",
+      "goal": "Avviare, fermare e ripetere un'animazione quando lo decidi tu.",
+      "bookSections": [
+        "17.2"
+      ],
+      "bookPages": "583-587",
+      "steps": [
+        {
+          "title": "Il telecomando ha tre pezzi",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Un timer deve partire, fermarsi a metà e riprendere. Un'implicita non sa farlo: serve un'animazione **esplicita**.\n\n- `AnimationController` produce un numero, di solito da 0 a 1, che cambia a ogni frame\n- `vsync` gli dà il ritmo dei frame: è lo `State`, grazie a un mixin\n- `AnimatedBuilder` ascolta e ridisegna"
+            },
+            {
+              "type": "code",
+              "title": "Un timer per il caffè",
+              "runtime": "flutter",
+              "code": "import 'package:material_ui/material_ui.dart';\n\nvoid main() => runApp(const MaterialApp(home: Infusione()));\n\nclass Infusione extends StatefulWidget {\n  const Infusione({super.key});\n\n  @override\n  State<Infusione> createState() => _InfusioneState();\n}\n\nclass _InfusioneState extends State<Infusione>\n    with SingleTickerProviderStateMixin {\n  late final _controller = AnimationController(\n    vsync: this,\n    duration: const Duration(seconds: 8),\n  );\n\n  @override\n  void dispose() {\n    _controller.dispose(); // sempre, e prima di super\n    super.dispose();\n  }\n\n  void _premi() {\n    if (_controller.isAnimating) {\n      _controller.stop(); // resta dov'è\n    } else if (_controller.isCompleted) {\n      _controller.forward(from: 0); // da capo\n    } else {\n      _controller.forward(); // riprende\n    }\n  }\n\n  @override\n  Widget build(BuildContext context) => Scaffold(\n    body: Center(\n      child: GestureDetector(\n        onTap: _premi,\n        child: AnimatedBuilder(\n          animation: _controller,\n          // Costruito una volta sola e passato al builder.\n          child: const Icon(Icons.coffee, size: 64),\n          builder: (context, child) => Stack(\n            alignment: Alignment.center,\n            children: [\n              SizedBox.square(\n                dimension: 180,\n                child: CircularProgressIndicator(\n                  value: _controller.value,\n                  strokeWidth: 12,\n                ),\n              ),\n              child!,\n            ],\n          ),\n        ),\n      ),\n    ),\n  );\n}\n",
+              "focus": "class _InfusioneState extends State<Infusione>\n    with SingleTickerProviderStateMixin {\n  late final _controller = AnimationController(\n    vsync: this,\n    duration: const Duration(seconds: 8),\n  );"
+            }
+          ],
+          "question": {
+            "question": "Che cosa manca a questo `State` per poter fare da `vsync`?",
+            "options": [
+              "`AutomaticKeepAliveClientMixin`",
+              "`SingleTickerProviderStateMixin`",
+              "`WidgetsBindingObserver`"
+            ],
+            "answer": 1,
+            "explanation": "È il mixin che dà allo `State` il ritmo dei frame, da passare al controller con `vsync: this`. Gli altri due esistono, ma fanno altro.",
+            "code": "class PulseState extends State<StatefulWidget> with ___ {\n  late final pulse = AnimationController(vsync: this);\n\n  @override\n  void dispose() {\n    pulse.dispose();\n    super.dispose();\n  }\n\n  @override\n  Widget build(BuildContext context) => const Placeholder();\n}\n"
+          }
+        },
+        {
+          "title": "Uno solo, creato nello State",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Il controller si crea **una volta**, in un campo dello `State`, e si chiude in `dispose`, prima di `super.dispose()`.\n\nSe lo dimentichi mentre è in moto, continua a chiedere frame. In debug Flutter te lo dice con un errore."
+            },
+            {
+              "type": "details",
+              "title": "Come la faccio partire da sola?",
+              "text": "Chiama `forward()` o `repeat()` in `initState`.\n\nAttento alla forma breve, `late final c = AnimationController(…)..repeat()`: un campo `late` nasce quando qualcuno lo legge per la prima volta, e l'animazione parte solo allora."
+            }
+          ],
+          "question": {
+            "question": "Che cosa non va in questo codice?",
+            "options": [
+              "Manca `setState` a ogni frame",
+              "A ogni `build` nasce un controller nuovo, e nessuno lo chiude",
+              "`repeat` vuole il numero di giri"
+            ],
+            "answer": 1,
+            "explanation": "In `build` ne nasce uno a ogni ricostruzione. Mettilo in un campo dello `State`, con il suo `dispose`.",
+            "code": "class LiveState extends State<StatefulWidget>\n    with SingleTickerProviderStateMixin {\n  @override\n  Widget build(BuildContext context) {\n    final pulse = AnimationController(\n      vsync: this,\n      duration: Durations.long1,\n    )..repeat();\n    return FadeTransition(opacity: pulse, child: const Text('Live'));\n  }\n}\n"
+          }
+        },
+        {
+          "title": "I tasti del telecomando",
+          "blocks": [
+            {
+              "type": "table",
+              "headers": [
+                "Comando",
+                "Che cosa fa"
+              ],
+              "rows": [
+                [
+                  "`forward()`",
+                  "va dal valore attuale alla fine"
+                ],
+                [
+                  "`forward(from: 0)`",
+                  "riparte da capo"
+                ],
+                [
+                  "`reverse()`",
+                  "torna verso l'inizio, un frame alla volta"
+                ],
+                [
+                  "`toggle()`",
+                  "inverte la direzione"
+                ],
+                [
+                  "`repeat()`",
+                  "ricomincia, senza fine"
+                ],
+                [
+                  "`stop()`",
+                  "si ferma dov'è"
+                ],
+                [
+                  "`reset()`",
+                  "salta all'inizio e si ferma"
+                ]
+              ]
+            }
+          ],
+          "question": {
+            "question": "Vuoi rivedere l'animazione da capo, una volta. Che cosa scrivi?",
+            "options": [
+              "`forward()`",
+              "`repeat()`",
+              "`forward(from: 0)`"
+            ],
+            "answer": 2,
+            "explanation": "`forward()` va dal valore attuale alla fine: da 1 non ha strada da fare, e non vedi niente. `repeat()` non si fermerebbe più.",
+            "code": "void replay(AnimationController timer) {\n  // È già arrivato alla fine: vale 1.\n  timer.___;\n}\n"
+          }
+        },
+        {
+          "title": "AnimatedBuilder ridisegna solo un pezzo",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Il numero cambia 60 volte al secondo, o 120. Rifare tutta la pagina ogni volta è uno spreco: `AnimatedBuilder` richiama solo il suo `builder`.\n\nCiò che non cambia mettilo in `child`: si costruisce una volta, e il builder lo riceve pronto."
+            },
+            {
+              "type": "code",
+              "title": "Un timer per il caffè, la parte che si muove",
+              "runtime": "flutter",
+              "code": "import 'package:material_ui/material_ui.dart';\n\nvoid main() => runApp(const MaterialApp(home: Infusione()));\n\nclass Infusione extends StatefulWidget {\n  const Infusione({super.key});\n\n  @override\n  State<Infusione> createState() => _InfusioneState();\n}\n\nclass _InfusioneState extends State<Infusione>\n    with SingleTickerProviderStateMixin {\n  late final _controller = AnimationController(\n    vsync: this,\n    duration: const Duration(seconds: 8),\n  );\n\n  @override\n  void dispose() {\n    _controller.dispose(); // sempre, e prima di super\n    super.dispose();\n  }\n\n  void _premi() {\n    if (_controller.isAnimating) {\n      _controller.stop(); // resta dov'è\n    } else if (_controller.isCompleted) {\n      _controller.forward(from: 0); // da capo\n    } else {\n      _controller.forward(); // riprende\n    }\n  }\n\n  @override\n  Widget build(BuildContext context) => Scaffold(\n    body: Center(\n      child: GestureDetector(\n        onTap: _premi,\n        child: AnimatedBuilder(\n          animation: _controller,\n          // Costruito una volta sola e passato al builder.\n          child: const Icon(Icons.coffee, size: 64),\n          builder: (context, child) => Stack(\n            alignment: Alignment.center,\n            children: [\n              SizedBox.square(\n                dimension: 180,\n                child: CircularProgressIndicator(\n                  value: _controller.value,\n                  strokeWidth: 12,\n                ),\n              ),\n              child!,\n            ],\n          ),\n        ),\n      ),\n    ),\n  );\n}\n",
+              "focus": "        child: AnimatedBuilder(\n          animation: _controller,\n          // Costruito una volta sola e passato al builder.\n          child: const Icon(Icons.coffee, size: 64),\n          builder: (context, child) => Stack(\n            alignment: Alignment.center,\n            children: [\n              SizedBox.square(\n                dimension: 180,\n                child: CircularProgressIndicator(\n                  value: _controller.value,\n                  strokeWidth: 12,\n                ),\n              ),\n              child!,\n            ],"
+            },
+            {
+              "type": "details",
+              "title": "E se chiamo setState in un listener?",
+              "text": "Vedi la stessa cosa, ma ricostruisci tutta la schermata a ogni frame.\n\n`AnimatedBuilder` è un `ListenableBuilder`, con un nome adatto alle animazioni. Un widget `const` può stare anche dentro il builder: è sempre la stessa istanza, e Flutter non lo ricostruisce."
+            }
+          ],
+          "question": {
+            "question": "La mappa non cambia mai, ma viene ricostruita a ogni frame. Come rimedi?",
+            "options": [
+              "La passi come `child` e la riusi nel builder",
+              "Chiami `setState` al posto di `AnimatedBuilder`",
+              "Accorci la durata"
+            ],
+            "answer": 0,
+            "explanation": "Il `child` si costruisce una volta sola. Con `setState` ricostruiresti ancora più roba.",
+            "code": "Widget spin(Animation<double> angle, Widget Function() drawMap) =>\n    AnimatedBuilder(\n      animation: angle,\n      builder: (context, child) => Transform.rotate(\n        angle: angle.value,\n        child: drawMap(),\n      ),\n    );\n"
+          }
+        },
+        {
+          "title": "Un ritmo anche per il controller",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Il numero del controller cresce a velocità costante. Per dargli un ritmo scrivi `_controller.drive(CurveTween(curve: Curves.easeOut))`: non c'è niente da chiudere.\n\nAl ritorno vuoi un'altra curva? C'è `CurvedAnimation`, con `reverseCurve`. Va creata una volta e chiusa in `dispose`, come il controller."
+            },
+            {
+              "type": "code",
+              "title": "Andata e ritorno con due curve",
+              "runtime": "flutter",
+              "code": "import 'dart:math';\n\nimport 'package:material_ui/material_ui.dart';\n\nvoid main() => runApp(\n  const MaterialApp(home: Scaffold(body: Center(child: Freccia()))),\n);\n\nclass Freccia extends StatefulWidget {\n  const Freccia({super.key});\n\n  @override\n  State<Freccia> createState() => _FrecciaState();\n}\n\nclass _FrecciaState extends State<Freccia>\n    with SingleTickerProviderStateMixin {\n  late final _controller = AnimationController(\n    vsync: this,\n    duration: const Duration(milliseconds: 500),\n    reverseDuration: const Duration(milliseconds: 200),\n  );\n  late final _ritmo = CurvedAnimation(\n    parent: _controller,\n    curve: Curves.elasticOut,\n    reverseCurve: Curves.easeIn,\n  );\n\n  @override\n  void dispose() {\n    _ritmo.dispose();\n    _controller.dispose();\n    super.dispose();\n  }\n\n  @override\n  Widget build(BuildContext context) => IconButton(\n    iconSize: 64,\n    tooltip: 'Apri o chiudi',\n    onPressed: _controller.toggle, // inverte la direzione\n    icon: AnimatedBuilder(\n      animation: _ritmo,\n      child: const Icon(Icons.expand_more),\n      builder: (context, child) => Transform.rotate(\n        angle: _ritmo.value * pi,\n        child: child,\n      ),\n    ),\n  );\n}\n",
+              "focus": "  late final _ritmo = CurvedAnimation(\n    parent: _controller,\n    curve: Curves.elasticOut,\n    reverseCurve: Curves.easeIn,\n  );\n\n  @override\n  void dispose() {\n    _ritmo.dispose();\n    _controller.dispose();\n    super.dispose();\n  }"
+            },
+            {
+              "type": "details",
+              "title": "Perché va chiusa anche lei?",
+              "text": "Una `CurvedAnimation` si registra come ascoltatore del controller. Creata in `build`, a ogni ricostruzione ne resterebbe agganciata una nuova, e nessuno la staccherebbe.\n\n`ReverseAnimation(_controller)` legge la stessa corsa al contrario, da 1 a 0: comoda per ciò che esce mentre altro entra."
+            }
+          ],
+          "question": {
+            "question": "Vuoi `easeOut` senza avere niente da chiudere. Che cosa passi a `drive`?",
+            "options": [
+              "`Curves.easeOut`",
+              "`CurveTween(curve: Curves.easeOut)`",
+              "`CurvedAnimation(parent: c, curve: Curves.easeOut)`"
+            ],
+            "answer": 1,
+            "explanation": "`CurveTween` prepara la curva per `drive`, che da sola non la accetta. `CurvedAnimation` si usa senza `drive`, e andrebbe chiusa.",
+            "code": "Animation<double> soft(AnimationController c) => c.drive(___);\n"
+          }
+        },
+        {
+          "title": "Transform gira senza spostare gli altri",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "`Transform.rotate` gira il figlio **nel disegno**, dopo il layout: chi gli sta intorno non si muove. Vale anche per `Transform.scale` e `Transform.translate`.\n\nÈ quasi sempre ciò che vuoi, perché rifare il layout a ogni frame costa."
+            },
+            {
+              "type": "code",
+              "title": "La freccia che gira",
+              "runtime": "flutter",
+              "code": "import 'dart:math';\n\nimport 'package:material_ui/material_ui.dart';\n\nvoid main() => runApp(\n  const MaterialApp(home: Scaffold(body: Center(child: Freccia()))),\n);\n\nclass Freccia extends StatefulWidget {\n  const Freccia({super.key});\n\n  @override\n  State<Freccia> createState() => _FrecciaState();\n}\n\nclass _FrecciaState extends State<Freccia>\n    with SingleTickerProviderStateMixin {\n  late final _controller = AnimationController(\n    vsync: this,\n    duration: const Duration(milliseconds: 500),\n    reverseDuration: const Duration(milliseconds: 200),\n  );\n  late final _ritmo = CurvedAnimation(\n    parent: _controller,\n    curve: Curves.elasticOut,\n    reverseCurve: Curves.easeIn,\n  );\n\n  @override\n  void dispose() {\n    _ritmo.dispose();\n    _controller.dispose();\n    super.dispose();\n  }\n\n  @override\n  Widget build(BuildContext context) => IconButton(\n    iconSize: 64,\n    tooltip: 'Apri o chiudi',\n    onPressed: _controller.toggle, // inverte la direzione\n    icon: AnimatedBuilder(\n      animation: _ritmo,\n      child: const Icon(Icons.expand_more),\n      builder: (context, child) => Transform.rotate(\n        angle: _ritmo.value * pi,\n        child: child,\n      ),\n    ),\n  );\n}\n",
+              "focus": "    icon: AnimatedBuilder(\n      animation: _ritmo,\n      child: const Icon(Icons.expand_more),\n      builder: (context, child) => Transform.rotate(\n        angle: _ritmo.value * pi,\n        child: child,\n      ),\n    ),"
+            }
+          ],
+          "question": {
+            "question": "`A` viene disegnata tre volte più grande. E `B`?",
+            "options": [
+              "Si sposta a destra per farle posto",
+              "Cresce anche lei",
+              "Resta dov'era, e le due si sovrappongono"
+            ],
+            "answer": 2,
+            "explanation": "Per il layout `A` occupa ancora lo spazio di prima. Cambia solo il disegno.",
+            "code": "final row = Row(\n  children: [\n    Transform.scale(scale: 3, child: const Text('A')),\n    const Text('B'),\n  ],\n);\n"
+          }
+        },
+        {
+          "title": "Come sai che ha finito",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Lo stato si legge con `isAnimating`, `isCompleted` (fermo alla fine) e `isDismissed` (fermo all'inizio).\n\nPer essere avvisato hai due strade. `addListener` scatta a ogni valore. `addStatusListener` solo quando l'animazione parte, cambia verso o arriva in fondo."
+            },
+            {
+              "type": "note",
+              "text": "Attento a `stop()`: ferma tutto a metà e non avvisa nessuno."
+            }
+          ],
+          "question": {
+            "question": "Quando il caffè è pronto deve suonare. Che cosa va nel buco?",
+            "options": [
+              "`addStatusListener`",
+              "`addListener`",
+              "`forward`"
+            ],
+            "answer": 0,
+            "explanation": "Ti interessa solo la fine, e a dirtela è lo stato. `addListener` non riceve lo stato, e verrebbe chiamato a ogni valore.",
+            "code": "void whenReady(AnimationController timer, VoidCallback ring) {\n  timer.___((status) {\n    if (status.isCompleted) ring();\n  });\n}\n"
+          }
+        }
+      ],
+      "takeaways": [
+        "Il controller produce un numero a ogni frame, e `vsync` gli dà il ritmo.",
+        "Crealo una volta nello `State` e chiudilo in `dispose`, come le `CurvedAnimation`.",
+        "`AnimatedBuilder` ricostruisce solo il builder: in `child` va ciò che non cambia."
+      ],
+      "updates": [
+        {
+          "kind": "added",
+          "since": "Flutter 3.24",
+          "text": "Il libro sceglie tra `forward` e `reverse` guardando `isCompleted`, così un tocco a metà dell'andata non fa niente. `toggle()` inverte sempre la direzione, e `isForwardOrCompleted` dice da che parte si sta andando.",
+          "url": "https://flutter.dev/blog/whats-new-in-flutter-3-24"
+        },
+        {
+          "kind": "added",
+          "since": "Flutter 3.27",
+          "text": "`repeat` accetta `count`: per tre giri basta `repeat(count: 3)`, senza contarli in un listener.",
+          "url": "https://docs.flutter.dev/release/release-notes/release-notes-3.27.0"
+        },
+        {
+          "kind": "changed",
+          "since": "Flutter 3.47",
+          "text": "Per il libro basta chiudere il controller. Chiuderlo libera anche la `CurvedAnimation`, ma la documentazione ora chiede di chiudere pure lei quando non serve più, e di non crearla mai in `build`. Se `reverseCurve` non serve, consiglia `drive` con un `CurveTween`.",
+          "url": "https://api.flutter.dev/flutter/animation/CurvedAnimation-class.html"
+        },
+        {
+          "kind": "added",
+          "since": "Flutter 3.32",
+          "text": "Oltre alle curve ci sono le molle, che il libro non tratta: si avviano con `animateWith` e una `SpringSimulation`. `SpringDescription.withDurationAndBounce` ne descrive una con durata e rimbalzo, invece che con massa e rigidità.",
+          "url": "https://docs.flutter.dev/release/release-notes/release-notes-3.32.0"
+        }
+      ],
+      "exercise": {
+        "prompt": "A ogni tocco la campanella deve suonare: oscilla tre volte in circa un secondo, tra -0.3 e 0.3 radianti, poi torna dritta. Un aiuto: `sin` di `dart:math` disegna un'onda lunga `2 * pi`, che vale zero all'inizio e alla fine. Ricordati di chiudere il controller.",
+        "runtime": "flutter",
+        "starter": "import 'package:material_ui/material_ui.dart';\n\nvoid main() => runApp(\n  const MaterialApp(\n    home: Scaffold(body: Center(child: Campanella())),\n  ),\n);\n\nclass Campanella extends StatefulWidget {\n  const Campanella({super.key});\n\n  @override\n  State<Campanella> createState() => _CampanellaState();\n}\n\nclass _CampanellaState extends State<Campanella> {\n  // 1. il mixin  2. il controller  3. dispose\n\n  @override\n  Widget build(BuildContext context) => GestureDetector(\n    onTap: () {}, // 4. fai partire il controller\n    // 5. AnimatedBuilder con Transform.rotate\n    child: const Icon(Icons.notifications, size: 96),\n  );\n}\n",
+        "solution": "import 'dart:math';\n\nimport 'package:material_ui/material_ui.dart';\n\nvoid main() => runApp(\n  const MaterialApp(\n    home: Scaffold(body: Center(child: Campanella())),\n  ),\n);\n\nclass Campanella extends StatefulWidget {\n  const Campanella({super.key});\n\n  @override\n  State<Campanella> createState() => _CampanellaState();\n}\n\nclass _CampanellaState extends State<Campanella>\n    with SingleTickerProviderStateMixin {\n  late final _controller = AnimationController(\n    vsync: this,\n    duration: const Duration(milliseconds: 900),\n  );\n\n  @override\n  void dispose() {\n    _controller.dispose();\n    super.dispose();\n  }\n\n  @override\n  Widget build(BuildContext context) => GestureDetector(\n    onTap: () => _controller.forward(from: 0),\n    child: AnimatedBuilder(\n      animation: _controller,\n      child: const Icon(Icons.notifications, size: 96),\n      // Tre onde complete: il seno vale 0 all'inizio e alla fine.\n      builder: (context, child) => Transform.rotate(\n        angle: 0.3 * sin(_controller.value * 3 * 2 * pi),\n        child: child,\n      ),\n    ),\n  );\n}\n"
+      }
+    },
+    {
+      "id": "17-05",
+      "title": "Tween: da un numero a qualsiasi valore",
+      "goal": "Trasformare lo 0-1 dell'animazione in misure, colori e posizioni.",
+      "bookSections": [
+        "17.2.1",
+        "17.2.1.1"
+      ],
+      "bookPages": "588-592",
+      "steps": [
+        {
+          "title": "Il Tween traduce lo 0-1",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Il controller conta da 0 a 1. A te però servono 240 pixel, o un colore.\n\nIl traduttore è il `Tween`, da \"between\". Conosce un inizio e una fine, e per ogni punto `t` del percorso calcola il valore in mezzo: `begin + (end - begin) * t`. Del tempo non sa niente: è una formula."
+            },
+            {
+              "type": "details",
+              "title": "Il controller può partire da un altro numero?",
+              "text": "Sì: `lowerBound` e `upperBound` spostano gli estremi. Ma il risultato resta un `double`: per tutto il resto serve un tween."
+            }
+          ],
+          "question": {
+            "question": "Ecco la formula. Che cosa stampa?",
+            "options": [
+              "`10.5`",
+              "`15.5`",
+              "`0.5`"
+            ],
+            "answer": 1,
+            "explanation": "Da 10 a 21 ci sono 11. A metà strada ne hai fatti 5.5, che si sommano al 10 di partenza.",
+            "code": "double tween(double begin, double end, double t) =>\n    begin + (end - begin) * t;\n\nvoid main() {\n  print(tween(10, 21, 0.5));\n}\n"
+          }
+        },
+        {
+          "title": "drive collega il Tween al controller",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "`drive` riceve il tween e restituisce un'`Animation` con il valore già tradotto. `chain` mette una curva prima del tween.\n\nIl controller intanto continua a contare da 0 a 1. Sono i tween a leggerlo, ognuno nella propria unità."
+            },
+            {
+              "type": "code",
+              "title": "Un solo controller, due proprietà",
+              "runtime": "flutter",
+              "code": "import 'package:material_ui/material_ui.dart';\n\nvoid main() => runApp(const MaterialApp(home: Batteria()));\n\nclass Batteria extends StatefulWidget {\n  const Batteria({super.key});\n\n  @override\n  State<Batteria> createState() => _BatteriaState();\n}\n\nclass _BatteriaState extends State<Batteria>\n    with SingleTickerProviderStateMixin {\n  late final _controller = AnimationController(\n    vsync: this,\n    duration: const Duration(seconds: 2),\n  );\n\n  late final _larghezza = _controller.drive(\n    Tween(begin: 8.0, end: 240.0)\n        .chain(CurveTween(curve: Curves.easeOut)),\n  );\n  late final _colore = _controller.drive(\n    ColorTween(begin: Colors.red, end: Colors.green),\n  );\n\n  @override\n  void dispose() {\n    _controller.dispose();\n    super.dispose();\n  }\n\n  @override\n  Widget build(BuildContext context) => Scaffold(\n    body: Center(\n      child: Container(\n        width: 248,\n        padding: const EdgeInsets.all(4),\n        decoration: BoxDecoration(border: Border.all(width: 2)),\n        alignment: Alignment.centerLeft,\n        height: 60,\n        child: AnimatedBuilder(\n          animation: _controller,\n          builder: (context, _) => Container(\n            width: _larghezza.value,\n            color: _colore.value,\n          ),\n        ),\n      ),\n    ),\n    floatingActionButton: FloatingActionButton(\n      onPressed: () => _controller.forward(from: 0),\n      child: const Icon(Icons.bolt),\n    ),\n  );\n}\n",
+              "focus": "  late final _larghezza = _controller.drive(\n    Tween(begin: 8.0, end: 240.0)\n        .chain(CurveTween(curve: Curves.easeOut)),\n  );\n  late final _colore = _controller.drive(\n    ColorTween(begin: Colors.red, end: Colors.green),\n  );"
+            },
+            {
+              "type": "details",
+              "title": "E tween.animate(controller)?",
+              "text": "È la stessa cosa di `controller.drive(tween)`, scritta al contrario. Nel codice degli altri la trovi spesso."
+            }
+          ],
+          "question": {
+            "question": "Larghezza, colore e bordo devono cambiare insieme. Quanti controller servono?",
+            "options": [
+              "Tre, uno per proprietà",
+              "Quattro: uno coordina gli altri",
+              "Uno, con tre tween"
+            ],
+            "answer": 2,
+            "explanation": "Il controller è l'orologio, il tween la traduzione. Tutti leggono lo stesso orologio, quindi restano insieme per forza."
+          }
+        },
+        {
+          "title": "Per i colori c'è ColorTween",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Il `Tween` generico somma, sottrae e moltiplica. Un `Color` non sa farlo: `Tween<Color>` **compila**, poi va in errore in esecuzione, al primo valore intermedio.\n\nPer questi tipi c'è un tween apposta."
+            },
+            {
+              "type": "table",
+              "headers": [
+                "Tipo",
+                "Tween"
+              ],
+              "rows": [
+                [
+                  "`double`, `Offset`",
+                  "`Tween(begin: …, end: …)`"
+                ],
+                [
+                  "`EdgeInsets`, `Alignment`",
+                  "`Tween` va bene; `EdgeInsetsTween` e `AlignmentTween` lo dicono meglio"
+                ],
+                [
+                  "`int`",
+                  "`IntTween` arrotonda, `StepTween` arrotonda per difetto"
+                ],
+                [
+                  "`Color`",
+                  "`ColorTween`"
+                ],
+                [
+                  "`BoxDecoration`, `TextStyle`",
+                  "`DecorationTween`, `TextStyleTween`"
+                ],
+                [
+                  "più tappe in fila",
+                  "`TweenSequence`"
+                ]
+              ]
+            }
+          ],
+          "question": {
+            "question": "Un'etichetta passa dal blu al rosso. Che cosa va nel buco?",
+            "options": [
+              "`ColorTween`",
+              "`Tween`",
+              "`Tween<Color>`"
+            ],
+            "answer": 0,
+            "explanation": "`ColorTween` mescola i due colori con `Color.lerp`. Anche gli altri due compilano, ed è questo il guaio: l'errore arriva solo con l'app aperta.",
+            "code": "Animation<Color?> warm(AnimationController controller) =>\n    controller.drive(\n      ___(begin: Colors.blue, end: Colors.red),\n    );\n"
+          }
+        },
+        {
+          "title": "Un'implicita fatta su misura",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "I gradi di un termometro devono scorrere, e nessun `Animated…` lo fa. `TweenAnimationBuilder` crea l'implicita al volo: un tween, una durata, un builder. Niente controller, niente `dispose`.\n\nCon un `end` diverso riparte dal valore **attuale**. `begin` conta solo alla prima apparizione."
+            },
+            {
+              "type": "code",
+              "title": "Un termometro senza controller",
+              "runtime": "flutter",
+              "code": "import 'package:material_ui/material_ui.dart';\n\nvoid main() => runApp(const MaterialApp(home: Termometro()));\n\nclass Termometro extends StatefulWidget {\n  const Termometro({super.key});\n\n  @override\n  State<Termometro> createState() => _TermometroState();\n}\n\nclass _TermometroState extends State<Termometro> {\n  double _gradi = 18;\n\n  @override\n  Widget build(BuildContext context) => Scaffold(\n    body: Center(\n      child: TweenAnimationBuilder<double>(\n        // Un tween nuovo a ogni build: il widget ne diventa padrone.\n        tween: Tween(end: _gradi),\n        duration: const Duration(milliseconds: 800),\n        curve: Curves.easeOutCubic,\n        builder: (context, gradi, _) => Text(\n          '${gradi.toStringAsFixed(1)}°',\n          style: TextStyle(\n            fontSize: 64,\n            color: Color.lerp(Colors.blue, Colors.red, gradi / 40),\n          ),\n        ),\n      ),\n    ),\n    floatingActionButton: FloatingActionButton(\n      onPressed: () => setState(\n        () => _gradi = _gradi == 18 ? 34 : 18,\n      ),\n      child: const Icon(Icons.thermostat),\n    ),\n  );\n}\n",
+              "focus": "      child: TweenAnimationBuilder<double>(\n        // Un tween nuovo a ogni build: il widget ne diventa padrone.\n        tween: Tween(end: _gradi),\n        duration: const Duration(milliseconds: 800),\n        curve: Curves.easeOutCubic,\n        builder: (context, gradi, _) => Text(\n          '${gradi.toStringAsFixed(1)}°',\n          style: TextStyle(\n            fontSize: 64,\n            color: Color.lerp(Colors.blue, Colors.red, gradi / 40),\n          ),\n        ),\n      ),"
+            },
+            {
+              "type": "details",
+              "title": "Che cos'altro devo sapere sul suo tween?",
+              "text": "- Se ometti `begin`, il widget nasce già arrivato.\n- Il widget modifica il tween che gli dai: creane uno nuovo in `build`, non tenerlo in un campo.\n- Come `AnimatedBuilder`, accetta un `child` per la parte che non cambia."
+            }
+          ],
+          "question": {
+            "question": "Il termometro è arrivato a 34. Gli passi `Tween(begin: 0, end: 18)`. Che cosa vedi?",
+            "options": [
+              "I gradi scendono da 34 a 18",
+              "I gradi salgono da 0 a 18",
+              "Il numero salta subito a 18"
+            ],
+            "answer": 0,
+            "explanation": "Si comporta come tutte le implicite: riparte da dove si trova. `begin` contava solo la prima volta."
+          }
+        },
+        {
+          "title": "Senza fine: RepeatingAnimationBuilder",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Il puntino \"in diretta\" pulsa, e non smette mai. `RepeatingAnimationBuilder` è comodo come il widget di prima, ma riparte da solo.\n\n`paused` lo ferma dov'è, e poi lo fa riprendere. Nell'esempio parte fermo: tocca il puntino."
+            },
+            {
+              "type": "code",
+              "title": "Un puntino che pulsa",
+              "runtime": "flutter",
+              "code": "import 'package:material_ui/material_ui.dart';\n\nvoid main() => runApp(\n  const MaterialApp(home: Scaffold(body: Center(child: InDiretta()))),\n);\n\nclass InDiretta extends StatefulWidget {\n  const InDiretta({super.key});\n\n  @override\n  State<InDiretta> createState() => _InDirettaState();\n}\n\nclass _InDirettaState extends State<InDiretta> {\n  bool _inOnda = false;\n\n  @override\n  Widget build(BuildContext context) => GestureDetector(\n    onTap: () => setState(() => _inOnda = !_inOnda),\n    child: RepeatingAnimationBuilder(\n      animatable: Tween(begin: 0.6, end: 1.0),\n      duration: const Duration(milliseconds: 700),\n      curve: Curves.easeInOut,\n      repeatMode: RepeatMode.reverse,\n      paused: !_inOnda,\n      builder: (context, scala, child) =>\n          Transform.scale(scale: scala, child: child),\n      child: Icon(\n        Icons.circle,\n        color: _inOnda ? Colors.red : Colors.grey,\n        size: 72,\n      ),\n    ),\n  );\n}\n",
+              "focus": "    child: RepeatingAnimationBuilder(\n      animatable: Tween(begin: 0.6, end: 1.0),\n      duration: const Duration(milliseconds: 700),\n      curve: Curves.easeInOut,\n      repeatMode: RepeatMode.reverse,\n      paused: !_inOnda,\n      builder: (context, scala, child) =>\n          Transform.scale(scale: scala, child: child),\n      child: Icon(\n        Icons.circle,\n        color: _inOnda ? Colors.red : Colors.grey,\n        size: 72,\n      ),\n    ),"
+            }
+          ],
+          "question": {
+            "question": "Nell'esempio cambi `RepeatMode.reverse` in `RepeatMode.restart` e tocchi il puntino. Che cosa vedi?",
+            "options": [
+              "Il puntino cresce una volta e si ferma",
+              "Il puntino cresce, poi salta di colpo alla misura piccola",
+              "Niente di diverso"
+            ],
+            "answer": 1,
+            "explanation": "`restart` ricomincia da capo a ogni giro, da 1.0 a 0.6 senza passaggi. `reverse` invece torna indietro per la stessa strada."
+          }
+        }
+      ],
+      "takeaways": [
+        "Un `Tween` è una formula: traduce lo 0-1 del controller in un valore di un altro tipo.",
+        "`Tween<Color>` compila ma fallisce: per i colori c'è `ColorTween`.",
+        "`TweenAnimationBuilder` è un'implicita su misura, senza controller.",
+        "`RepeatingAnimationBuilder` fa lo stesso per le animazioni senza fine."
+      ],
+      "updates": [
+        {
+          "kind": "added",
+          "since": "Flutter 3.41",
+          "text": "`RepeatingAnimationBuilder` è nuovo: nel libro un'animazione che si ripete richiede per forza un `AnimationController`, con il suo mixin e il suo `dispose`.",
+          "url": "https://flutter.dev/blog/whats-new-in-flutter-3-41"
+        }
+      ],
+      "exercise": {
+        "prompt": "Scrivi il tuo `ColorTween`. Qui un colore è un record di tre numeri da 0 a 255. `mescola` restituisce il colore a distanza `t` tra `a` e `b`: un canale alla volta, arrotondato. Attento: con una curva come `easeOutBack` `t` può superare 1, ma un canale deve restare tra 0 e 255.",
+        "runtime": "dart",
+        "starter": "typedef Rgb = (int, int, int);\n\nRgb mescola(Rgb a, Rgb b, double t) {\n  throw UnimplementedError();\n}\n\nvoid main() {\n  const rosso = (200, 0, 40);\n  const verde = (0, 100, 40);\n\n  _verifica(mescola(rosso, verde, 0), rosso, 'inizio');\n  _verifica(mescola(rosso, verde, 1), verde, 'fine');\n  _verifica(mescola(rosso, verde, 0.25), (150, 25, 40), 'un quarto');\n  _verifica(mescola(rosso, verde, 1.1), (0, 110, 40), 'oltre 1');\n  print('✅ La sfumatura è continua e non esce dai limiti');\n}\n\nvoid _verifica(Rgb trovato, Rgb atteso, String caso) {\n  if (trovato != atteso) {\n    throw StateError('$caso: atteso $atteso, non $trovato');\n  }\n}\n",
+        "solution": "typedef Rgb = (int, int, int);\n\nRgb mescola(Rgb a, Rgb b, double t) {\n  int canale(int da, int al) =>\n      (da + (al - da) * t).round().clamp(0, 255);\n\n  return (canale(a.$1, b.$1), canale(a.$2, b.$2), canale(a.$3, b.$3));\n}\n\nvoid main() {\n  const rosso = (200, 0, 40);\n  const verde = (0, 100, 40);\n\n  _verifica(mescola(rosso, verde, 0), rosso, 'inizio');\n  _verifica(mescola(rosso, verde, 1), verde, 'fine');\n  _verifica(mescola(rosso, verde, 0.25), (150, 25, 40), 'un quarto');\n  _verifica(mescola(rosso, verde, 1.1), (0, 110, 40), 'oltre 1');\n  print('✅ La sfumatura è continua e non esce dai limiti');\n}\n\nvoid _verifica(Rgb trovato, Rgb atteso, String caso) {\n  if (trovato != atteso) {\n    throw StateError('$caso: atteso $atteso, non $trovato');\n  }\n}\n"
+      }
+    },
+    {
+      "id": "17-06",
+      "title": "I widget Transition, pronti e tuoi",
+      "goal": "Animare senza builder con i widget Transition, e scriverne uno.",
+      "bookSections": [
+        "17.2.2",
+        "17.3.2"
+      ],
+      "bookPages": "592-595, 603-605",
+      "steps": [
+        {
+          "title": "Il builder è già scritto",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Hai un controller e vuoi una dissolvenza. `AnimatedBuilder` va bene, ma per gli effetti comuni il lavoro è già fatto. Sono i widget che finiscono in `Transition`, e ognuno fa una cosa sola.\n\nMolti hanno un gemello implicito. `AnimatedOpacity` ha una durata e fa da sé. `FadeTransition` riceve un'animazione, e obbedisce al **tuo** controller."
+            }
+          ],
+          "question": {
+            "question": "Il controller muove già altre due proprietà. Che cosa usi per la dissolvenza?",
+            "options": [
+              "`AnimatedOpacity`",
+              "`Opacity`",
+              "`FadeTransition`"
+            ],
+            "answer": 2,
+            "explanation": "`FadeTransition` resta agganciata allo stesso comando. Un'implicita ha un orologio suo: se fermi il controller, lei continua.",
+            "code": "Widget fade(AnimationController controller, Widget card) =>\n    ___(opacity: controller, child: card);\n"
+          }
+        },
+        {
+          "title": "Ognuno ha la sua unità di misura",
+          "blocks": [
+            {
+              "type": "table",
+              "headers": [
+                "Widget",
+                "Che cosa riceve"
+              ],
+              "rows": [
+                [
+                  "`FadeTransition`",
+                  "`opacity`, da 0 a 1"
+                ],
+                [
+                  "`ScaleTransition`",
+                  "`scale`, 1 è la misura normale"
+                ],
+                [
+                  "`RotationTransition`",
+                  "`turns`, in giri: 0.5 è mezzo giro"
+                ],
+                [
+                  "`SlideTransition`",
+                  "`position`, un `Offset` in multipli della misura del figlio"
+                ],
+                [
+                  "`SizeTransition`",
+                  "`sizeFactor`: scopre il figlio lungo un asse"
+                ],
+                [
+                  "`AlignTransition`, `PositionedTransition`",
+                  "posizione nel genitore o nello `Stack`"
+                ],
+                [
+                  "`DecoratedBoxTransition`, `DefaultTextStyleTransition`",
+                  "decorazione e stile del testo"
+                ],
+                [
+                  "`MatrixTransition`",
+                  "`onTransform`: una `Matrix4` calcolata da te"
+                ]
+              ]
+            },
+            {
+              "type": "note",
+              "text": "`turns` conta i giri: con un controller da 0 a 1 fai un giro intero. `Transform.rotate` invece vuole i radianti. È facile confonderli."
+            }
+          ],
+          "question": {
+            "question": "Dove si trova questo riquadro?",
+            "options": [
+              "1 pixel più a destra",
+              "200 pixel più a destra",
+              "Fuori dallo schermo, sempre"
+            ],
+            "answer": 1,
+            "explanation": "L'`Offset` è in multipli della misura del figlio. Esce dallo schermo solo se il figlio è largo quanto lo schermo, come nelle transizioni di pagina.",
+            "code": "const box = SlideTransition(\n  position: AlwaysStoppedAnimation(Offset(1, 0)),\n  child: SizedBox(width: 200, height: 50),\n);\n"
+          }
+        },
+        {
+          "title": "Si annidano, e costano poco",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Le transizioni stanno una dentro l'altra, tutte sullo stesso controller. Qui l'avviso si fa spazio e intanto appare.\n\nCostano poco: il `build` della pagina viene chiamato all'apertura, poi si muovono solo loro."
+            },
+            {
+              "type": "code",
+              "title": "Un avviso che si apre",
+              "runtime": "flutter",
+              "code": "import 'package:material_ui/material_ui.dart';\n\nvoid main() => runApp(const MaterialApp(home: Pagina()));\n\nclass Pagina extends StatefulWidget {\n  const Pagina({super.key});\n\n  @override\n  State<Pagina> createState() => _PaginaState();\n}\n\nclass _PaginaState extends State<Pagina>\n    with SingleTickerProviderStateMixin {\n  late final _controller = AnimationController(\n    vsync: this,\n    duration: const Duration(milliseconds: 300),\n  );\n  late final _ritmo = _controller.drive(\n    CurveTween(curve: Curves.easeOut),\n  );\n\n  @override\n  void dispose() {\n    _controller.dispose();\n    super.dispose();\n  }\n\n  @override\n  Widget build(BuildContext context) => Scaffold(\n    body: Column(\n      children: [\n        // Mentre si fa spazio, il testo appare.\n        SizeTransition(\n          sizeFactor: _ritmo,\n          child: FadeTransition(\n            opacity: _ritmo,\n            child: const ColoredBox(\n              color: Colors.amber,\n              child: ListTile(title: Text('Sei offline')),\n            ),\n          ),\n        ),\n        const ListTile(title: Text('Le tue note')),\n        TextButton(\n          onPressed: _controller.toggle,\n          child: const Text('Simula'),\n        ),\n      ],\n    ),\n  );\n}\n",
+              "focus": "        SizeTransition(\n          sizeFactor: _ritmo,\n          child: FadeTransition(\n            opacity: _ritmo,\n            child: const ColoredBox(\n              color: Colors.amber,\n              child: ListTile(title: Text('Sei offline')),\n            ),\n          ),\n        ),"
+            },
+            {
+              "type": "details",
+              "title": "Perché non un Opacity in un AnimatedBuilder?",
+              "text": "`FadeTransition` agisce direttamente sul disegno, senza ricostruire nessun widget. Preferiscila.\n\nLa trasparenza ha comunque un costo, anche in `AnimatedOpacity`: il figlio va disegnato prima in un'immagine d'appoggio. Falla sfumare su un pezzo piccolo, non su tutta la pagina."
+            }
+          ],
+          "question": {
+            "question": "Premi \"Simula\". Mentre l'avviso si apre, quante volte viene richiamato il `build` della pagina?",
+            "options": [
+              "Nessuna",
+              "Una a ogni frame",
+              "Due, una per transizione"
+            ],
+            "answer": 0,
+            "explanation": "Le transizioni ascoltano il controller per conto loro. La pagina è già costruita, e non c'è motivo di rifarla."
+          }
+        },
+        {
+          "title": "Invisibile, ma ancora toccabile",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "A `opacity` 0 il figlio di `FadeTransition` non si vede, ma è ancora lì e **riceve i tocchi**.\n\nSe contiene pulsanti, avvolgilo in un `IgnorePointer`."
+            }
+          ],
+          "question": {
+            "question": "`opacity` vale 0, e l'utente tocca il punto dov'era il pulsante. Che cosa succede?",
+            "options": [
+              "Niente: il pulsante non c'è più",
+              "Un errore",
+              "Parte `delete`"
+            ],
+            "answer": 2,
+            "explanation": "La trasparenza riguarda solo il disegno. Un `IgnorePointer` attivo mentre è nascosto evita la sorpresa.",
+            "code": "Widget toolbar(Animation<double> opacity, VoidCallback delete) =>\n    FadeTransition(\n      opacity: opacity,\n      child: TextButton(\n        onPressed: delete,\n        child: const Text('Elimina'),\n      ),\n    );\n"
+          }
+        },
+        {
+          "title": "Un effetto tuo, con un nome",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Un alone luminoso ti serve in tre pagine. Dagli un nome, che per convenzione finisce in `Transition`.\n\nEstendi `AnimatedWidget` e passa l'animazione a `super(listenable: …)`: il `build` viene richiamato a ogni valore."
+            },
+            {
+              "type": "code",
+              "title": "Una transizione tua",
+              "runtime": "flutter",
+              "code": "import 'package:material_ui/material_ui.dart';\n\nvoid main() => runApp(\n  const MaterialApp(home: Scaffold(body: Center(child: Demo()))),\n);\n\n/// Un alone che cresce attorno al figlio.\nclass AloneTransition extends AnimatedWidget {\n  const AloneTransition({\n    super.key,\n    required Animation<double> intensita,\n    required this.child,\n  }) : super(listenable: intensita);\n\n  final Widget child;\n\n  @override\n  Widget build(BuildContext context) {\n    final intensita = (listenable as Animation<double>).value;\n    return DecoratedBox(\n      decoration: BoxDecoration(\n        shape: BoxShape.circle,\n        boxShadow: [\n          BoxShadow(\n            color: Colors.orange,\n            blurRadius: 60 * intensita,\n            spreadRadius: 12 * intensita,\n          ),\n        ],\n      ),\n      child: child,\n    );\n  }\n}\n\nclass Demo extends StatefulWidget {\n  const Demo({super.key});\n\n  @override\n  State<Demo> createState() => _DemoState();\n}\n\nclass _DemoState extends State<Demo>\n    with SingleTickerProviderStateMixin {\n  late final _controller = AnimationController(\n    vsync: this,\n    duration: const Duration(seconds: 1),\n  );\n\n  @override\n  void dispose() {\n    _controller.dispose();\n    super.dispose();\n  }\n\n  void _premi() => _controller.isAnimating\n      ? _controller.stop()\n      : _controller.repeat(reverse: true);\n\n  @override\n  Widget build(BuildContext context) => GestureDetector(\n    onTap: _premi,\n    child: AloneTransition(\n      intensita: _controller,\n      child: const CircleAvatar(\n        radius: 48,\n        child: Icon(Icons.lightbulb, size: 48),\n      ),\n    ),\n  );\n}\n",
+              "focus": "class AloneTransition extends AnimatedWidget {\n  const AloneTransition({\n    super.key,\n    required Animation<double> intensita,\n    required this.child,\n  }) : super(listenable: intensita);\n\n  final Widget child;\n\n  @override\n  Widget build(BuildContext context) {\n    final intensita = (listenable as Animation<double>).value;"
+            },
+            {
+              "type": "details",
+              "title": "AnimatedBuilder o AnimatedWidget?",
+              "text": "Fanno la stessa cosa. `AnimatedBuilder` si scrive sul posto, per un uso solo. `AnimatedWidget` ha un nome, si riusa e si prova da solo in un test."
+            }
+          ],
+          "question": {
+            "question": "Il controller si muove, ma il sole resta sempre uguale. Perché?",
+            "options": [
+              "La `size` di un'icona non si può animare",
+              "Nessuno ascolta l'animazione: deve estendere `AnimatedWidget`",
+              "Manca `const` davanti a `Icon`"
+            ],
+            "answer": 1,
+            "explanation": "Uno `StatelessWidget` legge il valore una volta e poi tace. `AnimatedWidget` ascolta, e rifà il `build` a ogni valore.",
+            "code": "class SunTransition extends StatelessWidget {\n  const SunTransition({super.key, required this.light});\n\n  final Animation<double> light;\n\n  @override\n  Widget build(BuildContext context) =>\n      Icon(Icons.sunny, size: 24 + 24 * light.value);\n}\n"
+          }
+        }
+      ],
+      "takeaways": [
+        "I widget `Transition` seguono la tua `Animation`, gli impliciti fanno da soli.",
+        "`SlideTransition` ragiona in multipli del figlio, `RotationTransition` in giri.",
+        "Per la trasparenza usa `FadeTransition`, che non ricostruisce widget.",
+        "Un effetto che riusi merita un `AnimatedWidget` con un nome."
+      ],
+      "updates": [
+        {
+          "kind": "added",
+          "since": "Flutter 3.16",
+          "text": "`MatrixTransition` non c'è nel libro: applica una `Matrix4` calcolata dal valore dell'animazione, per effetti come una carta che si gira. `ScaleTransition` e `RotationTransition` ora sono costruite su di lei.",
+          "url": "https://flutter.dev/blog/whats-new-in-flutter-3-16"
+        },
+        {
+          "kind": "deprecated",
+          "since": "Flutter 3.44",
+          "text": "In `SizeTransition` il numero `axisAlignment` lascia il posto ad `alignment`, che accetta un `Alignment` e controlla tutti e due gli assi.",
+          "url": "https://docs.flutter.dev/release/release-notes/release-notes-3.44.0"
+        }
+      ],
+      "exercise": {
+        "prompt": "Completa `EntrataTransition`: il figlio appare mentre sale dal basso, di metà della sua altezza. Le tre righe della pagina la usano già, tutte con lo stesso controller. Premi il pulsante: devono entrare insieme.",
+        "runtime": "flutter",
+        "starter": "import 'package:material_ui/material_ui.dart';\n\nvoid main() => runApp(const MaterialApp(home: Ordini()));\n\nclass EntrataTransition extends StatelessWidget {\n  const EntrataTransition({\n    super.key,\n    required this.animation,\n    required this.child,\n  });\n\n  final Animation<double> animation;\n  final Widget child;\n\n  @override\n  Widget build(BuildContext context) => child; // da completare\n}\n\nclass Ordini extends StatefulWidget {\n  const Ordini({super.key});\n\n  @override\n  State<Ordini> createState() => _OrdiniState();\n}\n\nclass _OrdiniState extends State<Ordini>\n    with SingleTickerProviderStateMixin {\n  late final _controller = AnimationController(\n    vsync: this,\n    duration: const Duration(milliseconds: 600),\n    value: 1, // comincia dalla fine: le righe si vedono\n  );\n\n  @override\n  void dispose() {\n    _controller.dispose();\n    super.dispose();\n  }\n\n  @override\n  Widget build(BuildContext context) => Scaffold(\n    body: Column(\n      children: [\n        for (final nome in ['Pane', 'Latte', 'Uova'])\n          EntrataTransition(\n            animation: _controller,\n            child: ListTile(title: Text(nome)),\n          ),\n      ],\n    ),\n    floatingActionButton: FloatingActionButton(\n      onPressed: () => _controller.forward(from: 0),\n      child: const Icon(Icons.replay),\n    ),\n  );\n}\n",
+        "solution": "import 'package:material_ui/material_ui.dart';\n\nvoid main() => runApp(const MaterialApp(home: Ordini()));\n\nclass EntrataTransition extends StatelessWidget {\n  const EntrataTransition({\n    super.key,\n    required this.animation,\n    required this.child,\n  });\n\n  final Animation<double> animation;\n  final Widget child;\n\n  static final _salita = Tween(\n    begin: const Offset(0, 0.5),\n    end: Offset.zero,\n  ).chain(CurveTween(curve: Curves.easeOut));\n\n  @override\n  Widget build(BuildContext context) => SlideTransition(\n    position: animation.drive(_salita),\n    child: FadeTransition(opacity: animation, child: child),\n  );\n}\n\nclass Ordini extends StatefulWidget {\n  const Ordini({super.key});\n\n  @override\n  State<Ordini> createState() => _OrdiniState();\n}\n\nclass _OrdiniState extends State<Ordini>\n    with SingleTickerProviderStateMixin {\n  late final _controller = AnimationController(\n    vsync: this,\n    duration: const Duration(milliseconds: 600),\n    value: 1, // comincia dalla fine: le righe si vedono\n  );\n\n  @override\n  void dispose() {\n    _controller.dispose();\n    super.dispose();\n  }\n\n  @override\n  Widget build(BuildContext context) => Scaffold(\n    body: Column(\n      children: [\n        for (final nome in ['Pane', 'Latte', 'Uova'])\n          EntrataTransition(\n            animation: _controller,\n            child: ListTile(title: Text(nome)),\n          ),\n      ],\n    ),\n    floatingActionButton: FloatingActionButton(\n      onPressed: () => _controller.forward(from: 0),\n      child: const Icon(Icons.replay),\n    ),\n  );\n}\n"
+      }
+    },
+    {
+      "id": "17-07",
+      "title": "Transizioni tra schermate",
+      "goal": "Cambiare il modo in cui una pagina entra ed esce.",
+      "bookSections": [
+        "17.2.3"
+      ],
+      "bookPages": "595-597",
+      "steps": [
+        {
+          "title": "Quella giusta di solito c'è già",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "`MaterialPageRoute` usa la transizione della piattaforma:\n\n- iOS e macOS: scorre di lato\n- Android: segue il gesto indietro\n- Windows e Linux: fa uno zoom\n\nL'utente la riconosce: per la navigazione normale tienila. Una tua ha senso dove la pagina **non è un passo avanti**: un'anteprima, un pannello, un accesso."
+            }
+          ],
+          "question": {
+            "question": "Quale di queste merita una transizione tua?",
+            "options": [
+              "Il dettaglio di un prodotto, aperto dall'elenco",
+              "Un pannello di filtri che copre la mappa",
+              "La seconda pagina di un modulo"
+            ],
+            "answer": 1,
+            "explanation": "Il pannello si apre e si richiude sopra la mappa: non è un passo avanti. Negli altri due casi l'utente avanza, e si aspetta il movimento di sempre."
+          }
+        },
+        {
+          "title": "Per tutta l'app: il tema",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "`MaterialPageRoute` chiede la transizione al tema. Per cambiarla ovunque non toccare le route: imposta `pageTransitionsTheme`, con una voce per piattaforma."
+            },
+            {
+              "type": "code",
+              "title": "La stessa transizione ovunque",
+              "runtime": "flutter",
+              "code": "import 'package:material_ui/material_ui.dart';\n\nvoid main() => runApp(\n  MaterialApp(\n    theme: ThemeData(\n      pageTransitionsTheme: PageTransitionsTheme(\n        builders: {\n          for (final piattaforma in TargetPlatform.values)\n            piattaforma: const FadeForwardsPageTransitionsBuilder(),\n        },\n      ),\n    ),\n    home: Builder(\n      builder: (context) => Scaffold(\n        body: Center(\n          child: FilledButton(\n            onPressed: () => Navigator.of(context).push(\n              MaterialPageRoute<void>(\n                builder: (_) => Scaffold(appBar: AppBar()),\n              ),\n            ),\n            child: const Text('Apri'),\n          ),\n        ),\n      ),\n    ),\n  ),\n);\n",
+              "focus": "    theme: ThemeData(\n      pageTransitionsTheme: PageTransitionsTheme(\n        builders: {\n          for (final piattaforma in TargetPlatform.values)\n            piattaforma: const FadeForwardsPageTransitionsBuilder(),\n        },\n      ),\n    ),"
+            }
+          ],
+          "question": {
+            "question": "L'app apre venti pagine con `MaterialPageRoute`, e vuoi la stessa dissolvenza in tutte. Dove la metti?",
+            "options": [
+              "In un `PageRouteBuilder` a ogni `push`",
+              "In un `AnimatedSwitcher` attorno alla `home`",
+              "Nel `PageTransitionsTheme` del tema"
+            ],
+            "answer": 2,
+            "explanation": "La scrivi una volta sola. Riscrivere ogni `push` funziona, finché qualcuno non ne dimentica uno."
+          }
+        },
+        {
+          "title": "Per una pagina sola: PageRouteBuilder",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "`pageBuilder` costruisce la pagina, una volta. `transitionsBuilder` la avvolge in un widget `Transition`, e riceve l'animazione già pronta."
+            },
+            {
+              "type": "code",
+              "title": "Un pannello che entra di lato",
+              "runtime": "flutter",
+              "code": "import 'package:material_ui/material_ui.dart';\n\nvoid main() => runApp(const MaterialApp(home: Mappa()));\n\nclass Mappa extends StatelessWidget {\n  const Mappa({super.key});\n\n  @override\n  Widget build(BuildContext context) => Scaffold(\n    body: const Center(child: Icon(Icons.map, size: 120)),\n    floatingActionButton: FloatingActionButton(\n      onPressed: () => Navigator.of(context).push(daDestra(\n        const Filtri(),\n      )),\n      child: const Icon(Icons.tune),\n    ),\n  );\n}\n\nfinal _ingresso = Tween(\n  begin: const Offset(1, 0),\n  end: Offset.zero,\n).chain(CurveTween(curve: Curves.easeOutCubic));\n\nRoute<void> daDestra(Widget pagina) => PageRouteBuilder<void>(\n  transitionDuration: const Duration(milliseconds: 350),\n  reverseTransitionDuration: const Duration(milliseconds: 200),\n  pageBuilder: (context, animation, secondaryAnimation) => pagina,\n  transitionsBuilder: (context, animation, secondary, child) =>\n      SlideTransition(\n        position: animation.drive(_ingresso),\n        child: child,\n      ),\n);\n\nclass Filtri extends StatelessWidget {\n  const Filtri({super.key});\n\n  @override\n  Widget build(BuildContext context) => Scaffold(\n    appBar: AppBar(title: const Text('Filtri')),\n    body: const Center(child: Text('Torna indietro per chiudere')),\n  );\n}\n",
+              "focus": "final _ingresso = Tween(\n  begin: const Offset(1, 0),\n  end: Offset.zero,\n).chain(CurveTween(curve: Curves.easeOutCubic));\n\nRoute<void> daDestra(Widget pagina) => PageRouteBuilder<void>(\n  transitionDuration: const Duration(milliseconds: 350),\n  reverseTransitionDuration: const Duration(milliseconds: 200),\n  pageBuilder: (context, animation, secondaryAnimation) => pagina,\n  transitionsBuilder: (context, animation, secondary, child) =>\n      SlideTransition(\n        position: animation.drive(_ingresso),\n        child: child,\n      ),\n);"
+            }
+          ],
+          "question": {
+            "question": "La pagina di accesso deve salire dal basso. Da dove parte?",
+            "options": [
+              "`const Offset(0, 1)`",
+              "`const Offset(1, 0)`",
+              "`const Offset(0, -1)`"
+            ],
+            "answer": 0,
+            "explanation": "La y cresce verso il basso, e 1 è l'altezza intera della pagina. `Offset(1, 0)` entra da destra, `Offset(0, -1)` dall'alto.",
+            "code": "final rise = Tween(begin: ___, end: Offset.zero);\n\nWidget enter(Animation<double> animation, Widget page) =>\n    SlideTransition(\n      position: animation.drive(rise),\n      child: page,\n    );\n"
+          }
+        },
+        {
+          "title": "Il ritorno è gratis",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Scrivi un verso solo. L'animazione va da 0 a 1 quando la pagina entra, e da 1 a 0 quando esce.\n\nIl controller è della route: lo crea lei, e lo chiude quando viene rimossa."
+            },
+            {
+              "type": "details",
+              "title": "A che cosa serve secondaryAnimation?",
+              "text": "È il terzo parametro. Si muove quando **un'altra** pagina copre la tua: serve per farla arretrare un po', come su iOS. Spesso si può ignorare."
+            }
+          ],
+          "question": {
+            "question": "La pagina entra da destra. L'utente torna indietro: che cosa vede?",
+            "options": [
+              "La pagina sparisce di colpo",
+              "La pagina esce verso destra",
+              "La pagina entra di nuovo da destra"
+            ],
+            "answer": 1,
+            "explanation": "È la stessa animazione, da 1 a 0. Con `reverseTransitionDuration` il ritorno può avere una durata diversa."
+          }
+        },
+        {
+          "title": "Che cosa perdi se la cambi",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Su iPhone si torna indietro trascinando dal bordo. Il gesto fa parte della transizione di Cupertino: con una `PageRouteBuilder` **sparisce**. Su Android perdi allo stesso modo l'anteprima del gesto indietro.\n\nSuccede anche cambiando la voce della piattaforma nel tema. Intervieni solo dove serve davvero."
+            }
+          ],
+          "question": {
+            "question": "Nel tema c'è questa voce. Che cosa nota chi usa un iPhone?",
+            "options": [
+              "Niente: vale solo su Android",
+              "Le pagine non si aprono più",
+              "Trascinando dal bordo non torna più indietro"
+            ],
+            "answer": 2,
+            "explanation": "La voce `TargetPlatform.iOS` sostituisce la transizione di Cupertino, e il gesto se ne va con lei.",
+            "code": "const transitions = PageTransitionsTheme(\n  builders: {\n    TargetPlatform.iOS: FadeForwardsPageTransitionsBuilder(),\n  },\n);\n"
+          }
+        },
+        {
+          "title": "Con le Page: createRoute",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Nella navigazione dichiarativa dai al `Navigator` una lista di `Page`. Una `Page` è solo la **descrizione** di una pagina: a trasformarla in route è `createRoute`. Lì restituisci la tua `PageRouteBuilder`.\n\n`settings: this` lega la route alla sua descrizione."
+            },
+            {
+              "type": "code",
+              "title": "Una Page con la sua transizione",
+              "runtime": "flutter",
+              "code": "import 'package:material_ui/material_ui.dart';\n\nvoid main() => runApp(const MaterialApp(home: Museo()));\n\n/// La pagina si apre come sotto una lente.\nclass LentePage<T> extends Page<T> {\n  const LentePage({super.key, required this.child});\n\n  final Widget child;\n\n  @override\n  Route<T> createRoute(BuildContext context) => PageRouteBuilder<T>(\n    settings: this,\n    pageBuilder: (context, _, _) => child,\n    transitionsBuilder: (context, animation, _, child) =>\n        ScaleTransition(\n          scale: animation.drive(CurveTween(curve: Curves.easeOut)),\n          child: child,\n        ),\n  );\n}\n\nclass Museo extends StatefulWidget {\n  const Museo({super.key});\n\n  @override\n  State<Museo> createState() => _MuseoState();\n}\n\nclass _MuseoState extends State<Museo> {\n  bool _scheda = false;\n\n  @override\n  Widget build(BuildContext context) => Navigator(\n    pages: [\n      LentePage<void>(\n        key: const ValueKey('sala'),\n        child: Scaffold(\n          body: Center(\n            child: FilledButton(\n              onPressed: () => setState(() => _scheda = true),\n              child: const Text('Leggi la scheda'),\n            ),\n          ),\n        ),\n      ),\n      if (_scheda)\n        LentePage<void>(\n          key: const ValueKey('scheda'),\n          child: Scaffold(\n            appBar: AppBar(title: const Text('Scheda')),\n          ),\n        ),\n    ],\n    // La pagina è già stata tolta: allinea la tua lista.\n    onDidRemovePage: (page) {\n      if (page.key == const ValueKey('scheda')) _scheda = false;\n    },\n  );\n}\n",
+              "focus": "  @override\n  Route<T> createRoute(BuildContext context) => PageRouteBuilder<T>(\n    settings: this,\n    pageBuilder: (context, _, _) => child,\n    transitionsBuilder: (context, animation, _, child) =>\n        ScaleTransition(\n          scale: animation.drive(CurveTween(curve: Curves.easeOut)),\n          child: child,\n        ),\n  );"
+            },
+            {
+              "type": "details",
+              "title": "E quando la pagina si chiude?",
+              "text": "Il `Navigator` chiama `onDidRemovePage`. La pagina è già stata tolta: lì allinei la tua lista."
+            }
+          ],
+          "question": {
+            "question": "Il `Navigator` non collega la route alla sua pagina. Che cosa manca?",
+            "options": [
+              "`settings: this` nella `PageRouteBuilder`",
+              "Un `AnimationController`",
+              "Una `MaterialPageRoute` attorno al figlio"
+            ],
+            "answer": 0,
+            "explanation": "Senza `settings` la route non sa quale `Page` l'ha creata. Il controller invece è della route, e non lo scrivi mai.",
+            "code": "class FadePage extends Page<void> {\n  const FadePage(this.child);\n  final Widget child;\n\n  @override\n  Route<void> createRoute(BuildContext context) => PageRouteBuilder(\n    pageBuilder: (context, _, _) => child,\n    transitionsBuilder: (context, animation, _, child) =>\n        FadeTransition(opacity: animation, child: child),\n  );\n}\n"
+          }
+        },
+        {
+          "title": "Con go_router: CustomTransitionPage",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Qui la `Page` è già scritta: `CustomTransitionPage`, da restituire nel `pageBuilder` della rotta.\n\nPassale sempre `state.pageKey` come `key`: è così che il `Navigator` riconosce la pagina tra una navigazione e l'altra."
+            },
+            {
+              "type": "code",
+              "title": "Con go_router",
+              "runtime": "none",
+              "code": "import 'package:go_router/go_router.dart';\nimport 'package:material_ui/material_ui.dart';\n\nfinal _salita = Tween(begin: const Offset(0, 1), end: Offset.zero);\n\nfinal router = GoRouter(\n  routes: [\n    GoRoute(\n      path: '/',\n      builder: (context, state) => const Placeholder(),\n      routes: [\n        GoRoute(\n          path: 'accesso',\n          pageBuilder: (context, state) => CustomTransitionPage<void>(\n            key: state.pageKey,\n            transitionDuration: const Duration(milliseconds: 250),\n            transitionsBuilder: (context, animation, _, child) =>\n                SlideTransition(\n                  position: animation.drive(_salita),\n                  child: child,\n                ),\n            child: const Placeholder(),\n          ),\n        ),\n      ],\n    ),\n  ],\n);\n",
+              "focus": "        GoRoute(\n          path: 'accesso',\n          pageBuilder: (context, state) => CustomTransitionPage<void>(\n            key: state.pageKey,\n            transitionDuration: const Duration(milliseconds: 250),\n            transitionsBuilder: (context, animation, _, child) =>\n                SlideTransition(\n                  position: animation.drive(_salita),\n                  child: child,\n                ),\n            child: const Placeholder(),\n          ),\n        ),"
+            }
+          ],
+          "question": {
+            "question": "Quale parametro della rotta riceve una `Page`, e non un widget?",
+            "options": [
+              "`builder`",
+              "`pageBuilder`",
+              "`createRoute`"
+            ],
+            "answer": 1,
+            "explanation": "`builder` restituisce un widget, e la transizione resta quella di sempre. Con `pageBuilder` restituisci la pagina intera, transizione compresa.",
+            "code": "import 'package:go_router/go_router.dart';\n\nfinal login = GoRoute(\n  path: '/accesso',\n  ___: (context, state) => CustomTransitionPage<void>(\n    key: state.pageKey,\n    transitionsBuilder: (context, animation, _, child) =>\n        FadeTransition(opacity: animation, child: child),\n    child: const Placeholder(),\n  ),\n);\n"
+          }
+        }
+      ],
+      "takeaways": [
+        "Per la navigazione normale tieni la transizione della piattaforma.",
+        "`PageTransitionsTheme` cambia tutta l'app, `PageRouteBuilder` una pagina.",
+        "L'animazione va da 0 a 1 entrando e da 1 a 0 uscendo: scrivi un verso solo.",
+        "Con `go_router` la stessa cosa si fa con `CustomTransitionPage`."
+      ],
+      "updates": [
+        {
+          "kind": "added",
+          "since": "Flutter 3.27",
+          "text": "Prima ogni pagina decideva da sola come farsi coprire. Ora quella che entra può fornirle la transizione di uscita, con `delegatedTransition`, così i due movimenti restano d'accordo anche se le pagine hanno stili diversi.",
+          "url": "https://flutter.dev/blog/whats-new-in-flutter-3-27"
+        },
+        {
+          "kind": "changed",
+          "since": "Flutter 3.24",
+          "text": "Un `Navigator` con `pages` voleva la callback `onPopPage`. È deprecata: al suo posto c'è `onDidRemovePage`, chiamata quando la pagina è già stata tolta. Per opporsi all'uscita c'è `canPop` sulla `Page`.",
+          "url": "https://docs.flutter.dev/release/breaking-changes/navigator-and-page-api"
+        },
+        {
+          "kind": "changed",
+          "since": "Flutter 3.38",
+          "text": "Su Android la transizione predefinita non è più lo zoom ma `PredictiveBackPageTransitionsBuilder`, che segue il gesto indietro del sistema. Senza gesto dura 450 millisecondi invece di 300: un test che ne aspettava 300 va aggiornato.",
+          "url": "https://docs.flutter.dev/release/breaking-changes/default-android-page-transition"
+        },
+        {
+          "kind": "changed",
+          "since": "Flutter 3.44",
+          "text": "`CupertinoPageTransitionsBuilder` ora si importa da `cupertino_ui`, non più da Material.",
+          "url": "https://docs.flutter.dev/release/breaking-changes/decouple-page-transition-builders"
+        }
+      ]
+    },
+    {
+      "id": "17-08",
+      "title": "Comporre animazioni e scegliere lo strumento",
+      "goal": "Mettere in fila più movimenti e decidere quale tecnica usare.",
+      "bookSections": [
+        "17.3",
+        "17.3.1"
+      ],
+      "bookPages": "597-602",
+      "steps": [
+        {
+          "title": "Tre domande per scegliere lo strumento",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Gli strumenti ormai sono molti. Chiediti, in quest'ordine:\n\n- cambia un **valore** o un **widget**?\n- deve ripetersi, o obbedire a un comando?\n- l'effetto esiste già pronto?\n\nParti dal più semplice che copre il caso."
+            },
+            {
+              "type": "table",
+              "headers": [
+                "Situazione",
+                "Strumento"
+              ],
+              "rows": [
+                [
+                  "Un valore cambia con `setState`",
+                  "un widget `Animated…`"
+                ],
+                [
+                  "Idem, ma l'implicita non esiste",
+                  "`TweenAnimationBuilder`"
+                ],
+                [
+                  "Un figlio ne sostituisce un altro",
+                  "`AnimatedSwitcher`"
+                ],
+                [
+                  "Gira senza fine, senza comandi",
+                  "`RepeatingAnimationBuilder`"
+                ],
+                [
+                  "Avvio, pausa, ritorno, sequenze",
+                  "`AnimationController` con un widget `…Transition`"
+                ],
+                [
+                  "Idem, con un effetto tutto tuo",
+                  "`AnimatedBuilder` o `AnimatedWidget`"
+                ],
+                [
+                  "Un personaggio o un'illustrazione",
+                  "un file fatto da un grafico, con pacchetti come `lottie` o `rive`"
+                ]
+              ]
+            }
+          ],
+          "question": {
+            "question": "Un rettangolo grigio pulsa finché arrivano i dati, e nessuno lo comanda. Qual è lo strumento più semplice?",
+            "options": [
+              "`AnimatedOpacity`",
+              "`RepeatingAnimationBuilder`",
+              "`AnimationController` con `FadeTransition`"
+            ],
+            "answer": 1,
+            "explanation": "Gira senza fine e senza comandi: niente controller da creare e chiudere. `AnimatedOpacity` va da un valore a un altro e si ferma."
+          }
+        },
+        {
+          "title": "Dieci righe, un controller solo",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Un elenco entra riga dopo riga. Viene voglia di un controller per riga, ognuno avviato con un ritardo.\n\nNon serve. Le animazioni ricche sono quasi sempre animazioni semplici **sfalsate** di poco: un controller solo, e ogni riga usa una fetta del suo percorso."
+            }
+          ],
+          "question": {
+            "question": "Che problema danno dieci controller con dieci ritardi?",
+            "options": [
+              "Flutter ne accetta al massimo otto",
+              "Sono venti cose da coordinare per avviare, fermare e invertire",
+              "Nessuno: è la strada consigliata"
+            ],
+            "answer": 1,
+            "explanation": "Con un controller solo la sequenza parte, si ferma e torna indietro tutta insieme. E un solo `AnimatedOpacity` attorno all'elenco? Farebbe apparire le righe tutte nello stesso momento."
+          }
+        },
+        {
+          "title": "Interval: la fetta di ogni riga",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "La fetta si chiama `Interval`. È una curva che resta a 0 fino al suo inizio, poi sale, poi resta a 1.\n\nQui ogni riga parte 0.1 dopo la precedente e dura 0.6."
+            },
+            {
+              "type": "code",
+              "title": "Un controller, cinque righe",
+              "runtime": "flutter",
+              "code": "import 'package:material_ui/material_ui.dart';\n\nvoid main() => runApp(const MaterialApp(home: Partenze()));\n\nclass Partenze extends StatefulWidget {\n  const Partenze({super.key});\n\n  @override\n  State<Partenze> createState() => _PartenzeState();\n}\n\nclass _PartenzeState extends State<Partenze>\n    with SingleTickerProviderStateMixin {\n  static const _citta = ['Zurigo', 'Milano', 'Roma', 'Praga', 'Oslo'];\n\n  late final _controller = AnimationController(\n    vsync: this,\n    duration: const Duration(milliseconds: 900),\n    value: 1, // comincia dalla fine: le righe sono già visibili\n  );\n\n  // Ognuna parte 0.1 dopo la precedente e dura 0.6.\n  late final _righe = [\n    for (var i = 0; i < _citta.length; i++)\n      _controller.drive(\n        CurveTween(\n          curve: Interval(\n            i * 0.1,\n            i * 0.1 + 0.6,\n            curve: Curves.easeOut,\n          ),\n        ),\n      ),\n  ];\n\n  @override\n  void dispose() {\n    _controller.dispose();\n    super.dispose();\n  }\n\n  @override\n  Widget build(BuildContext context) => Scaffold(\n    body: Column(\n      children: [\n        for (final (i, citta) in _citta.indexed)\n          FadeTransition(\n            opacity: _righe[i],\n            child: SlideTransition(\n              position: _righe[i].drive(\n                Tween(begin: const Offset(0.2, 0), end: Offset.zero),\n              ),\n              child: ListTile(title: Text(citta)),\n            ),\n          ),\n      ],\n    ),\n    floatingActionButton: FloatingActionButton(\n      onPressed: () => _controller.forward(from: 0),\n      child: const Icon(Icons.replay),\n    ),\n  );\n}\n",
+              "focus": "  // Ognuna parte 0.1 dopo la precedente e dura 0.6.\n  late final _righe = [\n    for (var i = 0; i < _citta.length; i++)\n      _controller.drive(\n        CurveTween(\n          curve: Interval(\n            i * 0.1,\n            i * 0.1 + 0.6,\n            curve: Curves.easeOut,\n          ),\n        ),\n      ),\n  ];"
+            }
+          ],
+          "question": {
+            "question": "Il controller dura 800 ms. Dopo 300 ms, quanto vale `slice`?",
+            "options": [
+              "`0`",
+              "`0.375`",
+              "`1`"
+            ],
+            "answer": 0,
+            "explanation": "La fetta comincia a metà della durata, cioè a 400 ms. Poi fa tutto il percorso negli altri 400.",
+            "code": "Animation<double> slice(AnimationController controller) =>\n    controller.drive(\n      CurveTween(curve: const Interval(0.5, 1)),\n    );\n"
+          }
+        },
+        {
+          "title": "Una proprietà, più tappe: TweenSequence",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Un pacco trema: si inclina a destra, poi a sinistra, poi torna dritto. È la **stessa proprietà** che attraversa più tappe.\n\nIn una `TweenSequence` ogni tappa ha un tween e un peso, `weight`: quanta parte del tempo le spetta."
+            },
+            {
+              "type": "code",
+              "title": "Il pacco trema",
+              "runtime": "flutter",
+              "code": "import 'package:material_ui/material_ui.dart';\n\nvoid main() => runApp(\n  const MaterialApp(home: Scaffold(body: Center(child: Pacco()))),\n);\n\nclass Pacco extends StatefulWidget {\n  const Pacco({super.key});\n\n  @override\n  State<Pacco> createState() => _PaccoState();\n}\n\nclass _PaccoState extends State<Pacco>\n    with TickerProviderStateMixin {\n  late final _scossa = AnimationController(\n    vsync: this,\n    duration: const Duration(milliseconds: 400),\n  );\n  late final _volo = AnimationController(\n    vsync: this,\n    duration: const Duration(milliseconds: 600),\n  );\n\n  // Pesi 1, 2, 1: destra, sinistra, e di nuovo al centro.\n  late final _angolo = _scossa.drive(\n    TweenSequence([\n      TweenSequenceItem(\n        tween: Tween(begin: 0.0, end: 0.05),\n        weight: 1,\n      ),\n      TweenSequenceItem(\n        tween: Tween(begin: 0.05, end: -0.05),\n        weight: 2,\n      ),\n      TweenSequenceItem(\n        tween: Tween(begin: -0.05, end: 0.0),\n        weight: 1,\n      ),\n    ]),\n  );\n  late final _salita = _volo.drive(\n    Tween(begin: Offset.zero, end: const Offset(0, -2))\n        .chain(CurveTween(curve: Curves.easeIn)),\n  );\n\n  @override\n  void dispose() {\n    _scossa.dispose();\n    _volo.dispose();\n    super.dispose();\n  }\n\n  Future<void> _spedisci() async {\n    _volo.reset();\n    try {\n      await _scossa.forward(from: 0).orCancel;\n      await _volo.forward().orCancel;\n    } on TickerCanceled {\n      // Interrotta: schermata chiusa, o un altro tocco.\n    }\n  }\n\n  @override\n  Widget build(BuildContext context) => GestureDetector(\n    onTap: _spedisci,\n    child: SlideTransition(\n      position: _salita,\n      child: RotationTransition(\n        turns: _angolo,\n        child: const Icon(Icons.inventory_2, size: 96),\n      ),\n    ),\n  );\n}\n",
+              "focus": "  late final _angolo = _scossa.drive(\n    TweenSequence([\n      TweenSequenceItem(\n        tween: Tween(begin: 0.0, end: 0.05),\n        weight: 1,\n      ),\n      TweenSequenceItem(\n        tween: Tween(begin: 0.05, end: -0.05),\n        weight: 2,\n      ),\n      TweenSequenceItem(\n        tween: Tween(begin: -0.05, end: 0.0),\n        weight: 1,\n      ),\n    ]),\n  );"
+            }
+          ],
+          "question": {
+            "question": "I pesi sono 1, 2, 1 e la durata è 400 ms. Quando comincia la seconda tappa?",
+            "options": [
+              "Dopo 133 ms",
+              "Dopo 200 ms",
+              "Dopo 100 ms"
+            ],
+            "answer": 2,
+            "explanation": "I pesi fanno 4 in tutto, e la prima tappa ne ha 1: un quarto di 400 ms. La seconda dura il doppio."
+          }
+        },
+        {
+          "title": "Vite separate, due controller",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Un'icona gira di continuo, un'altra parte al tocco. Hanno vite separate: qui servono due controller.\n\nOgnuno vuole il suo ticker, cioè chi gli dà il ritmo. Il mixin `Single…` ne concede uno solo: al secondo controller, in debug, hai un errore. Usa `TickerProviderStateMixin`."
+            }
+          ],
+          "question": {
+            "question": "Quale mixin va nel buco?",
+            "options": [
+              "`SingleTickerProviderStateMixin`",
+              "`TickerProviderStateMixin`",
+              "`AutomaticKeepAliveClientMixin`"
+            ],
+            "answer": 1,
+            "explanation": "I controller sono due, quindi servono due ticker. Questo mixin ne crea quanti ne chiedi.",
+            "code": "class ParcelState extends State<StatefulWidget> with ___ {\n  late final shake = AnimationController(vsync: this);\n  late final fly = AnimationController(vsync: this);\n\n  @override\n  void dispose() {\n    shake.dispose();\n    fly.dispose();\n    super.dispose();\n  }\n\n  @override\n  Widget build(BuildContext context) => const Placeholder();\n}\n"
+          }
+        },
+        {
+          "title": "Uno dopo l'altro, con await",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "`forward()` restituisce un `TickerFuture`: con `await` metti in fila i movimenti.\n\nAttento: se l'animazione viene interrotta, quel future non finisce **mai**. Con `orCancel` finisce invece con un errore, `TickerCanceled`, e puoi gestirlo."
+            },
+            {
+              "type": "code",
+              "title": "Prima la scossa, poi il volo",
+              "runtime": "flutter",
+              "code": "import 'package:material_ui/material_ui.dart';\n\nvoid main() => runApp(\n  const MaterialApp(home: Scaffold(body: Center(child: Pacco()))),\n);\n\nclass Pacco extends StatefulWidget {\n  const Pacco({super.key});\n\n  @override\n  State<Pacco> createState() => _PaccoState();\n}\n\nclass _PaccoState extends State<Pacco>\n    with TickerProviderStateMixin {\n  late final _scossa = AnimationController(\n    vsync: this,\n    duration: const Duration(milliseconds: 400),\n  );\n  late final _volo = AnimationController(\n    vsync: this,\n    duration: const Duration(milliseconds: 600),\n  );\n\n  // Pesi 1, 2, 1: destra, sinistra, e di nuovo al centro.\n  late final _angolo = _scossa.drive(\n    TweenSequence([\n      TweenSequenceItem(\n        tween: Tween(begin: 0.0, end: 0.05),\n        weight: 1,\n      ),\n      TweenSequenceItem(\n        tween: Tween(begin: 0.05, end: -0.05),\n        weight: 2,\n      ),\n      TweenSequenceItem(\n        tween: Tween(begin: -0.05, end: 0.0),\n        weight: 1,\n      ),\n    ]),\n  );\n  late final _salita = _volo.drive(\n    Tween(begin: Offset.zero, end: const Offset(0, -2))\n        .chain(CurveTween(curve: Curves.easeIn)),\n  );\n\n  @override\n  void dispose() {\n    _scossa.dispose();\n    _volo.dispose();\n    super.dispose();\n  }\n\n  Future<void> _spedisci() async {\n    _volo.reset();\n    try {\n      await _scossa.forward(from: 0).orCancel;\n      await _volo.forward().orCancel;\n    } on TickerCanceled {\n      // Interrotta: schermata chiusa, o un altro tocco.\n    }\n  }\n\n  @override\n  Widget build(BuildContext context) => GestureDetector(\n    onTap: _spedisci,\n    child: SlideTransition(\n      position: _salita,\n      child: RotationTransition(\n        turns: _angolo,\n        child: const Icon(Icons.inventory_2, size: 96),\n      ),\n    ),\n  );\n}\n",
+              "focus": "  Future<void> _spedisci() async {\n    _volo.reset();\n    try {\n      await _scossa.forward(from: 0).orCancel;\n      await _volo.forward().orCancel;\n    } on TickerCanceled {\n      // Interrotta: schermata chiusa, o un altro tocco.\n    }\n  }"
+            }
+          ],
+          "question": {
+            "question": "A metà scossa qualcuno chiama `shake.stop()`. Quando viene stampato `spedito`?",
+            "options": [
+              "Subito dopo lo `stop`",
+              "Alla fine della durata prevista",
+              "Mai"
+            ],
+            "answer": 2,
+            "explanation": "Senza `orCancel` il future interrotto resta in attesa per sempre, e la riga dopo non viene eseguita.",
+            "code": "Future<void> send(AnimationController shake) async {\n  await shake.forward();\n  debugPrint('spedito');\n}\n"
+          }
+        },
+        {
+          "title": "Ritocca le animazioni già pronte",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Spesso l'animazione c'è già, e vuoi solo cambiarle i tempi. Fogli dal basso, dialog, menu ed `ExpansionTile` accettano un `AnimationStyle`, con durate e curve. `AnimationStyle.noAnimation` la spegne."
+            }
+          ],
+          "question": {
+            "question": "Il foglio si apre troppo piano: vuoi 100 millisecondi, cioè `Durations.short2`. Che cosa va nel buco?",
+            "options": [
+              "`const AnimationStyle(duration: Durations.short2)`",
+              "`Durations.short2`",
+              "`AnimationStyle.noAnimation`"
+            ],
+            "answer": 0,
+            "explanation": "Il parametro vuole un `AnimationStyle`, e la durata ci va dentro. `noAnimation` farebbe comparire il foglio di colpo.",
+            "code": "void openFilters(BuildContext context) {\n  showModalBottomSheet<void>(\n    context: context,\n    sheetAnimationStyle: ___,\n    builder: (_) => const Text('Filtri'),\n  );\n}\n"
+          }
+        },
+        {
+          "title": "Rispetta chi vuole meno movimento",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Il movimento fa stare male alcune persone. Se il sistema chiede di **togliere le animazioni**, `AnimationController` accorcia da solo le durate, ma non tocca `repeat`.\n\nI cicli infiniti li spegni tu, leggendo `MediaQuery.disableAnimationsOf(context)`."
+            },
+            {
+              "type": "details",
+              "title": "E \"Riduci movimento\" su iPhone?",
+              "text": "È un'altra preferenza: `MediaQuery.reduceMotionOf(context)`. I controller non la seguono. Sostituisci tu gli spostamenti con una dissolvenza."
+            }
+          ],
+          "question": {
+            "question": "Il sistema chiede di togliere le animazioni. Quale devi spegnere tu?",
+            "options": [
+              "Nessuna: ci pensa Flutter",
+              "Tutte e due",
+              "Solo `spinner`"
+            ],
+            "answer": 2,
+            "explanation": "`panel` ha una fine, e il controller le accorcia la durata da solo. `spinner` gira senza fine, e lì decidi tu.",
+            "code": "void start(AnimationController panel, AnimationController spinner) {\n  panel.forward();\n  spinner.repeat();\n}\n"
+          }
+        }
+      ],
+      "takeaways": [
+        "Parti dallo strumento più semplice che copre il caso, e sali solo se serve.",
+        "Una sequenza sfalsata vuole un controller, e un `Interval` per elemento.",
+        "Due controller hanno senso solo per movimenti indipendenti, e vogliono `TickerProviderStateMixin`.",
+        "Rispetta chi ha chiesto meno movimento."
+      ],
+      "updates": [
+        {
+          "kind": "added",
+          "since": "Flutter 3.19",
+          "text": "`AnimationStyle` non esisteva. È arrivato con `MaterialApp`, `ExpansionTile` e `PopupMenuButton`; le versioni successive l'hanno portato a fogli dal basso, snackbar, chip e dialog.",
+          "url": "https://flutter.dev/blog/whats-new-in-flutter-3-19"
+        },
+        {
+          "kind": "changed",
+          "since": "Flutter 3.44",
+          "text": "Anche sul web l'app segue la preferenza di chi vuole meno movimento, quella che il CSS chiama `prefers-reduced-motion`.",
+          "url": "https://flutter.dev/blog/whats-new-in-flutter-3-44"
+        },
+        {
+          "kind": "added",
+          "since": "Flutter 3.50",
+          "text": "`MediaQuery` espone anche `reduceMotion`, la preferenza \"Riduci movimento\" di iOS, che non fa scattare `disableAnimations`.",
+          "url": "https://flutter.dev/blog/whats-new-in-flutter-3-50"
+        }
+      ],
+      "exercise": {
+        "prompt": "Scrivi la formula di `Interval`. Con `t` tra 0 e 1, `intervallo` vale 0 prima di `inizio`, 1 dopo `fine`, e in mezzo la parte di strada già fatta. Poi usala in `sfalsa`: la riga `i` comincia a `i * 0.2` e dura `0.4`.",
+        "runtime": "dart",
+        "starter": "double intervallo(double t, double inizio, double fine) {\n  throw UnimplementedError();\n}\n\n/// A che punto sono le [righe] quando il controller è a [t].\nList<double> sfalsa(double t, {required int righe}) {\n  throw UnimplementedError();\n}\n\nvoid main() {\n  _verifica([intervallo(0.1, 0.2, 0.6)], [0], 'prima');\n  _verifica([intervallo(0.4, 0.2, 0.6)], [0.5], 'a metà');\n  _verifica([intervallo(0.9, 0.2, 0.6)], [1], 'dopo');\n\n  _verifica(sfalsa(0, righe: 3), [0, 0, 0], 'partenza');\n  _verifica(sfalsa(0.4, righe: 3), [1, 0.5, 0], 'nel mezzo');\n  _verifica(sfalsa(1, righe: 3), [1, 1, 1], 'arrivo');\n  print('✅ Un orologio solo, tre partenze');\n}\n\nvoid _verifica(List<double> valori, List<double> attesi, String c) {\n  final uguali =\n      valori.length == attesi.length &&\n      valori.indexed.every((e) => (e.$2 - attesi[e.$1]).abs() < 1e-9);\n  if (!uguali) {\n    throw StateError('$c: atteso $attesi, non $valori');\n  }\n}\n",
+        "solution": "double intervallo(double t, double inizio, double fine) =>\n    ((t - inizio) / (fine - inizio)).clamp(0, 1);\n\n/// A che punto sono le [righe] quando il controller è a [t].\nList<double> sfalsa(double t, {required int righe}) => [\n  for (var i = 0; i < righe; i++)\n    intervallo(t, i * 0.2, i * 0.2 + 0.4),\n];\n\nvoid main() {\n  _verifica([intervallo(0.1, 0.2, 0.6)], [0], 'prima');\n  _verifica([intervallo(0.4, 0.2, 0.6)], [0.5], 'a metà');\n  _verifica([intervallo(0.9, 0.2, 0.6)], [1], 'dopo');\n\n  _verifica(sfalsa(0, righe: 3), [0, 0, 0], 'partenza');\n  _verifica(sfalsa(0.4, righe: 3), [1, 0.5, 0], 'nel mezzo');\n  _verifica(sfalsa(1, righe: 3), [1, 1, 1], 'arrivo');\n  print('✅ Un orologio solo, tre partenze');\n}\n\nvoid _verifica(List<double> valori, List<double> attesi, String c) {\n  final uguali =\n      valori.length == attesi.length &&\n      valori.indexed.every((e) => (e.$2 - attesi[e.$1]).abs() < 1e-9);\n  if (!uguali) {\n    throw StateError('$c: atteso $attesi, non $valori');\n  }\n}\n"
+      }
+    },
+    {
+      "id": "17-09",
+      "title": "Ticker: chi batte il tempo",
+      "goal": "Capire chi dà il ritmo ai controller, e usarlo direttamente.",
+      "bookSections": [
+        "17.D1"
+      ],
+      "bookPages": "605-607",
+      "steps": [
+        {
+          "title": "Un battito a ogni frame",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Finora hai scritto `vsync: this` sulla fiducia. È una fabbrica di `Ticker`.\n\nUn `Ticker` è un oggetto minuscolo: chiama una tua funzione **una volta per frame**, e le passa il tempo trascorso dall'avvio. Basta per fare un cronometro. Lo crei con `createTicker`, che arriva dal mixin."
+            },
+            {
+              "type": "code",
+              "title": "Un cronometro",
+              "runtime": "flutter",
+              "code": "import 'package:flutter/scheduler.dart';\nimport 'package:material_ui/material_ui.dart';\n\nvoid main() => runApp(const MaterialApp(home: Cronometro()));\n\nclass Cronometro extends StatefulWidget {\n  const Cronometro({super.key});\n\n  @override\n  State<Cronometro> createState() => _CronometroState();\n}\n\nclass _CronometroState extends State<Cronometro>\n    with SingleTickerProviderStateMixin {\n  final _tempo = ValueNotifier(Duration.zero);\n  late final Ticker _ticker = createTicker(\n    (trascorso) => _tempo.value = trascorso,\n  );\n\n  @override\n  void dispose() {\n    _ticker.dispose();\n    _tempo.dispose();\n    super.dispose();\n  }\n\n  void _premi() => setState(() {\n    // Con => la callback restituirebbe il future di start: errore.\n    _ticker.isActive ? _ticker.stop() : _ticker.start();\n  });\n\n  @override\n  Widget build(BuildContext context) => Scaffold(\n    body: Center(\n      child: ValueListenableBuilder(\n        valueListenable: _tempo,\n        builder: (context, tempo, _) => Text(\n          (tempo.inMilliseconds / 1000).toStringAsFixed(2),\n          style: const TextStyle(fontSize: 64),\n        ),\n      ),\n    ),\n    floatingActionButton: FloatingActionButton(\n      onPressed: _premi,\n      child: Icon(_ticker.isActive ? Icons.stop : Icons.play_arrow),\n    ),\n  );\n}\n",
+              "focus": "  final _tempo = ValueNotifier(Duration.zero);\n  late final Ticker _ticker = createTicker(\n    (trascorso) => _tempo.value = trascorso,\n  );\n\n  @override\n  void dispose() {\n    _ticker.dispose();\n    _tempo.dispose();\n    super.dispose();\n  }"
+            }
+          ],
+          "question": {
+            "question": "Uno schermo a 120 Hz disegna 120 frame al secondo. Quante volte al secondo viene chiamata la funzione?",
+            "options": [
+              "60",
+              "120",
+              "Dipende dalla `duration`"
+            ],
+            "answer": 1,
+            "explanation": "Una per frame, quindi segue lo schermo. Il `Ticker` non ha una durata: batte finché non lo fermi."
+          }
+        },
+        {
+          "title": "Perché non un Timer",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Un `Timer` ogni 16 millisecondi sembra la stessa cosa. Ma non sa **quando** lo schermo disegna: a volte scatta due volte nello stesso frame, a volte nessuna.\n\nIl `Ticker` segue lo schermo, qualunque sia la sua frequenza."
+            }
+          ],
+          "question": {
+            "question": "Muovi una pallina con un `Timer` da 16 ms su uno schermo a 120 Hz, che disegna ogni 8 ms circa. Che cosa succede?",
+            "options": [
+              "Un frame su due resta fermo",
+              "La pallina va al doppio della velocità",
+              "È fluida come con un `Ticker`"
+            ],
+            "answer": 0,
+            "explanation": "Lo schermo disegna due volte per ogni scatto del timer, quindi un disegno su due è uguale a quello prima."
+          }
+        },
+        {
+          "title": "Si avvia solo da fermo",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Ogni `start()` riparte da zero. Su un `Ticker` già attivo, però, è un errore: per questo il pulsante guarda prima `isActive`."
+            },
+            {
+              "type": "code",
+              "title": "Il pulsante del cronometro",
+              "runtime": "flutter",
+              "code": "import 'package:flutter/scheduler.dart';\nimport 'package:material_ui/material_ui.dart';\n\nvoid main() => runApp(const MaterialApp(home: Cronometro()));\n\nclass Cronometro extends StatefulWidget {\n  const Cronometro({super.key});\n\n  @override\n  State<Cronometro> createState() => _CronometroState();\n}\n\nclass _CronometroState extends State<Cronometro>\n    with SingleTickerProviderStateMixin {\n  final _tempo = ValueNotifier(Duration.zero);\n  late final Ticker _ticker = createTicker(\n    (trascorso) => _tempo.value = trascorso,\n  );\n\n  @override\n  void dispose() {\n    _ticker.dispose();\n    _tempo.dispose();\n    super.dispose();\n  }\n\n  void _premi() => setState(() {\n    // Con => la callback restituirebbe il future di start: errore.\n    _ticker.isActive ? _ticker.stop() : _ticker.start();\n  });\n\n  @override\n  Widget build(BuildContext context) => Scaffold(\n    body: Center(\n      child: ValueListenableBuilder(\n        valueListenable: _tempo,\n        builder: (context, tempo, _) => Text(\n          (tempo.inMilliseconds / 1000).toStringAsFixed(2),\n          style: const TextStyle(fontSize: 64),\n        ),\n      ),\n    ),\n    floatingActionButton: FloatingActionButton(\n      onPressed: _premi,\n      child: Icon(_ticker.isActive ? Icons.stop : Icons.play_arrow),\n    ),\n  );\n}\n",
+              "focus": "  void _premi() => setState(() {\n    // Con => la callback restituirebbe il future di start: errore.\n    _ticker.isActive ? _ticker.stop() : _ticker.start();\n  });"
+            },
+            {
+              "type": "details",
+              "title": "Chi gli manda i frame?",
+              "text": "A chiederli al motore è lo `SchedulerBinding`. Il ticker si prenota per il prossimo frame, viene chiamato, e si prenota di nuovo finché non lo fermi.\n\nIl mixin controlla anche che tu lo chiuda in `dispose`."
+            }
+          ],
+          "question": {
+            "question": "Il cronometro forse sta già andando. Che cosa scrivi per ripartire da zero senza errori?",
+            "options": [
+              "`ticker.start()`",
+              "`ticker.dispose()`",
+              "`ticker.stop()`"
+            ],
+            "answer": 2,
+            "explanation": "A ticker fermo `start()` è lecito, e riparte da zero. Dopo un `dispose` invece non lo puoi più usare.",
+            "code": "import 'package:flutter/scheduler.dart';\n\nvoid restart(Ticker ticker) {\n  ___;\n  ticker.start();\n}\n"
+          }
+        },
+        {
+          "title": "Conta il tempo, non i battiti",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Muovi una pallina di quattro pixel a ogni battito. Sul tuo telefono va bene, su un altro schermo corre.\n\nCalcola la posizione dal **tempo trascorso**: `velocita * secondi`. La distanza è la stessa a qualsiasi frequenza."
+            }
+          ],
+          "question": {
+            "question": "Quattro pixel a ogni battito, per un secondo, su due schermi. Che cosa stampa?",
+            "options": [
+              "`240 / 240`",
+              "`240 / 480`",
+              "`480 / 240`"
+            ],
+            "answer": 1,
+            "explanation": "A 120 Hz i battiti sono il doppio, e la pallina va al doppio della velocità.",
+            "code": "void main() {\n  for (final hz in [60, 120]) {\n    var x = 0;\n    for (var tick = 0; tick < hz; tick++) {\n      x += 4;\n    }\n    print(x);\n  }\n}\n"
+          }
+        },
+        {
+          "title": "Che cosa fa un AnimationController",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Ora il controller non ha più segreti. A ogni battito divide il tempo trascorso per la durata, tiene il risultato fra 0 e 1 e avvisa chi ascolta. Eccone uno in miniatura."
+            },
+            {
+              "type": "code",
+              "title": "Un controller in miniatura",
+              "runtime": "flutter",
+              "code": "import 'package:flutter/scheduler.dart';\nimport 'package:material_ui/material_ui.dart';\n\n/// Solo andata, senza curve: quanto basta per capire.\nclass MiniController extends ValueNotifier<double> {\n  MiniController(TickerProvider vsync, this.durata) : super(0) {\n    _ticker = vsync.createTicker((trascorso) {\n      final t = trascorso.inMicroseconds / durata.inMicroseconds;\n      value = t.clamp(0, 1);\n      if (t >= 1) _ticker.stop();\n    });\n  }\n\n  final Duration durata;\n  late final Ticker _ticker;\n\n  void avvia() {\n    _ticker\n      ..stop()\n      ..start();\n  }\n\n  @override\n  void dispose() {\n    _ticker.dispose();\n    super.dispose();\n  }\n}\n\nvoid main() => runApp(\n  const MaterialApp(home: Scaffold(body: Center(child: Prova()))),\n);\n\nclass Prova extends StatefulWidget {\n  const Prova({super.key});\n\n  @override\n  State<Prova> createState() => _ProvaState();\n}\n\nclass _ProvaState extends State<Prova>\n    with SingleTickerProviderStateMixin {\n  late final _controller = MiniController(\n    this,\n    const Duration(milliseconds: 800),\n  );\n\n  @override\n  void dispose() {\n    _controller.dispose();\n    super.dispose();\n  }\n\n  @override\n  Widget build(BuildContext context) => GestureDetector(\n    onTap: _controller.avvia,\n    child: ValueListenableBuilder(\n      valueListenable: _controller,\n      builder: (context, t, child) => Transform.scale(\n        scale: 1 + t,\n        child: child,\n      ),\n      child: const Icon(Icons.touch_app, size: 72),\n    ),\n  );\n}\n",
+              "focus": "/// Solo andata, senza curve: quanto basta per capire.\nclass MiniController extends ValueNotifier<double> {\n  MiniController(TickerProvider vsync, this.durata) : super(0) {\n    _ticker = vsync.createTicker((trascorso) {\n      final t = trascorso.inMicroseconds / durata.inMicroseconds;\n      value = t.clamp(0, 1);\n      if (t >= 1) _ticker.stop();\n    });\n  }"
+            },
+            {
+              "type": "details",
+              "title": "E il suo dispose?",
+              "text": "Chiude il ticker e stacca chi ascoltava. Da lì in poi non può più produrre valori: chiamare `forward` è un errore."
+            }
+          ],
+          "question": {
+            "question": "La durata è 800 ms. Che cosa stampa?",
+            "options": [
+              "`0.25 / 1.25`",
+              "`200 / 800`",
+              "`0.25 / 1`"
+            ],
+            "answer": 2,
+            "explanation": "200 su 800 è un quarto. A 1000 ms il conto farebbe 1.25, ma `clamp` lo ferma a 1: l'animazione è finita.",
+            "code": "void main() {\n  for (final elapsed in [200, 1000]) {\n    final t = elapsed / 800;\n    print(t.clamp(0, 1));\n  }\n}\n"
+          }
+        },
+        {
+          "title": "Pagina coperta, battito in silenzio",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Un'animazione gira, e tu apri un'altra pagina sopra. Il mixin **silenzia** il ticker: il tempo continua a scorrere, ma la funzione non viene chiamata. Nessuno disegna per niente."
+            },
+            {
+              "type": "details",
+              "title": "Posso farlo anch'io?",
+              "text": "Sì: il meccanismo è `TickerMode`. `TickerMode(enabled: false, child: …)` ferma tutte le animazioni di un sottoalbero. Un ticker silenziato ha la proprietà `muted` vera."
+            }
+          ],
+          "question": {
+            "question": "Un'icona fa un giro ogni 4 secondi. Copri la pagina per 2 secondi, poi torni. Dove la trovi?",
+            "options": [
+              "Mezzo giro più avanti",
+              "Dove l'avevi lasciata",
+              "All'inizio del giro"
+            ],
+            "answer": 0,
+            "explanation": "Si erano fermati i disegni, non il tempo. Ritrovi l'animazione dove sarebbe arrivata comunque, senza codice tuo."
+          }
+        },
+        {
+          "title": "Un Ticker nudo serve di rado",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Un cronometro, un gioco, una simulazione: poco altro.\n\nSe il movimento ha un inizio, una fine e una durata, `AnimationController` è già quello che stai per scrivere."
+            }
+          ],
+          "question": {
+            "question": "Un'astronave vola finché il giocatore tiene premuto. Che cosa la muove?",
+            "options": [
+              "Un `AnimationController` che dura un'ora",
+              "Un `Ticker`",
+              "Un `Timer` da 16 ms"
+            ],
+            "answer": 1,
+            "explanation": "Non c'è una fine decisa prima: a ogni frame calcoli la posizione dal tempo trascorso. È proprio il lavoro di un `Ticker`."
+          }
+        }
+      ],
+      "takeaways": [
+        "Un `Ticker` chiama una funzione a ogni frame, con il tempo trascorso dall'avvio.",
+        "A differenza di un `Timer` è allineato allo schermo, a qualsiasi frequenza.",
+        "`TickerMode` silenzia le animazioni delle pagine che non si vedono.",
+        "Calcola dal tempo trascorso, non dal numero di battiti."
+      ],
+      "exercise": {
+        "prompt": "Completa `Pallina.tick`. A ogni frame ricevi il tempo trascorso **dall'avvio**: porta la pallina a `velocita` pixel al secondo, uguale su ogni schermo. Arrivata al bordo (300) si ferma lì.",
+        "runtime": "dart",
+        "starter": "class Pallina {\n  static const velocita = 120.0; // pixel al secondo\n  static const bordo = 300.0;\n\n  double x = 0;\n\n  void tick(Duration trascorso) {\n    throw UnimplementedError();\n  }\n}\n\n/// Finge uno schermo che disegna [hz] volte al secondo.\ndouble simula(int hz, {required int secondi}) {\n  final pallina = Pallina();\n  for (var frame = 0; frame <= hz * secondi; frame++) {\n    pallina.tick(Duration(microseconds: frame * 1000000 ~/ hz));\n  }\n  return pallina.x;\n}\n\nvoid main() {\n  for (final hz in [30, 60, 120]) {\n    final x = simula(hz, secondi: 2);\n    if ((x - 240).abs() > 0.01) {\n      throw StateError('A $hz Hz dopo 2 s: atteso 240, non $x');\n    }\n    final fine = simula(hz, secondi: 5);\n    if (fine != Pallina.bordo) {\n      throw StateError('A $hz Hz supera il bordo: $fine');\n    }\n  }\n  print('✅ Stessa velocità su ogni schermo');\n}\n",
+        "solution": "class Pallina {\n  static const velocita = 120.0; // pixel al secondo\n  static const bordo = 300.0;\n\n  double x = 0;\n\n  void tick(Duration trascorso) {\n    final secondi = trascorso.inMicroseconds / 1000000;\n    x = (velocita * secondi).clamp(0, bordo);\n  }\n}\n\n/// Finge uno schermo che disegna [hz] volte al secondo.\ndouble simula(int hz, {required int secondi}) {\n  final pallina = Pallina();\n  for (var frame = 0; frame <= hz * secondi; frame++) {\n    pallina.tick(Duration(microseconds: frame * 1000000 ~/ hz));\n  }\n  return pallina.x;\n}\n\nvoid main() {\n  for (final hz in [30, 60, 120]) {\n    final x = simula(hz, secondi: 2);\n    if ((x - 240).abs() > 0.01) {\n      throw StateError('A $hz Hz dopo 2 s: atteso 240, non $x');\n    }\n    final fine = simula(hz, secondi: 5);\n    if (fine != Pallina.bordo) {\n      throw StateError('A $hz Hz supera il bordo: $fine');\n    }\n  }\n  print('✅ Stessa velocità su ogni schermo');\n}\n"
+      }
+    }
+  ]
+}

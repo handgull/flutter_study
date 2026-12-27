@@ -1,0 +1,1783 @@
+{
+  "number": 24,
+  "title": "DevTools e prestazioni",
+  "part": "ecosystem",
+  "summary": "Guardare dentro un'app con i DevTools, capire da dove viene uno scatto e scrivere widget, liste e animazioni che restano fluidi.",
+  "lessons": [
+    {
+      "id": "24-01",
+      "title": "DevTools: aprirli e scegliere la scheda",
+      "goal": "Avviare i DevTools nella modalità giusta e sapere quale scheda risponde a quale domanda.",
+      "bookSections": [
+        "A.1"
+      ],
+      "bookPages": "800",
+      "steps": [
+        {
+          "title": "Guardare dentro un'app che gira",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "L'app scatta, o un testo è fuori posto, e il codice da solo non te lo spiega. I **DevTools** ti fanno guardare dentro mentre gira: albero dei widget, tempi, memoria, rete. Sono già nell'SDK, e sono scritti in Flutter."
+            },
+            {
+              "type": "table",
+              "headers": [
+                "Da dove",
+                "Come si aprono"
+              ],
+              "rows": [
+                [
+                  "VS Code",
+                  "Avvia il debug, poi `Dart: Open DevTools` nella palette dei comandi. Si aprono dentro l'editor"
+                ],
+                [
+                  "Android Studio",
+                  "Avvia l'app, poi premi `Open DevTools`"
+                ],
+                [
+                  "Terminale",
+                  "`flutter run` stampa due indirizzi: apri il secondo"
+                ],
+                [
+                  "Da soli",
+                  "`dart devtools`, da collegare a un'app già avviata"
+                ]
+              ]
+            }
+          ],
+          "question": {
+            "question": "Hai avviato l'app dal terminale, senza un IDE. Come apri i DevTools?",
+            "options": [
+              "Li installi con `dart pub global activate devtools`",
+              "Apri nel browser il secondo indirizzo stampato da `flutter run`",
+              "Apri nel browser il primo indirizzo stampato da `flutter run`"
+            ],
+            "answer": 1,
+            "explanation": "Sono già nell'SDK: non installi niente. Il primo indirizzo è il Dart VM Service, il canale con cui gli strumenti parlano con l'app."
+          }
+        },
+        {
+          "title": "Debug per capire, profile per misurare",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "In **debug** il codice è compilato al volo e pieno di controlli. È comodo per capire, ma i tempi che leggi non valgono nulla.\n\nIn **profile** le prestazioni sono vicine a quelle di release, e gli strumenti di misura restano collegati. Usalo sul dispositivo più lento che hai."
+            },
+            {
+              "type": "code",
+              "title": "Le due modalità",
+              "code": "# Debug: Inspector, Debugger, hot reload.\nflutter run\n\n# Profile, su un dispositivo vero: per misurare le prestazioni.\nflutter run --profile\n",
+              "language": "shell"
+            }
+          ],
+          "question": {
+            "question": "In debug una lista scorre a 40 fps. Qual è il primo passo?",
+            "options": [
+              "Riscrivere la lista con gli sliver",
+              "Aggiungere `RepaintBoundary` a ogni riga",
+              "Riprovare in profile su un dispositivo reale"
+            ],
+            "answer": 2,
+            "explanation": "In debug il codice è più lento per costruzione. Prima di correggere devi sapere se il problema esiste davvero."
+          }
+        },
+        {
+          "title": "Parti dalla domanda, non dalla scheda",
+          "blocks": [
+            {
+              "type": "table",
+              "headers": [
+                "Domanda",
+                "Scheda",
+                "Modalità"
+              ],
+              "rows": [
+                [
+                  "Perché questo widget è lì, o è così largo?",
+                  "Flutter Inspector",
+                  "debug"
+                ],
+                [
+                  "Perché l'app scatta?",
+                  "Performance",
+                  "profile"
+                ],
+                [
+                  "Quale funzione consuma la CPU?",
+                  "CPU Profiler",
+                  "profile"
+                ],
+                [
+                  "Quanto vale questa variabile qui?",
+                  "Debugger",
+                  "debug"
+                ],
+                [
+                  "Cosa ha risposto il server?",
+                  "Network",
+                  "debug o profile"
+                ],
+                [
+                  "Perché la memoria cresce?",
+                  "Memory",
+                  "debug o profile"
+                ],
+                [
+                  "Quanto pesa l'app?",
+                  "App Size",
+                  "nessuna: legge un file"
+                ],
+                [
+                  "Il link apre l'app?",
+                  "Deep Links",
+                  "nessuna: legge il progetto"
+                ]
+              ]
+            }
+          ],
+          "question": {
+            "question": "Un pulsante è spostato di qualche pixel. Quale scheda apri?",
+            "options": [
+              "Flutter Inspector",
+              "Performance",
+              "Memory"
+            ],
+            "answer": 0,
+            "explanation": "È una domanda sull'aspetto: l'Inspector mostra dimensioni, vincoli e padding di ogni widget. Le altre due parlano di tempi e di oggetti."
+          }
+        },
+        {
+          "title": "Sul web misura con il browser",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Nel browser i DevTools di Flutter funzionano solo in parte, e in modalità profile non si collegano. Per CPU, memoria e rete di un'app web usa i **Chrome DevTools**."
+            }
+          ],
+          "question": {
+            "question": "L'app scatta solo in Chrome, e in profile i DevTools di Flutter non si collegano. Che cosa fai?",
+            "options": [
+              "Misuri in debug, dove si collegano",
+              "Misuri la versione Android: il codice è lo stesso",
+              "Resti in profile e apri i Chrome DevTools"
+            ],
+            "answer": 2,
+            "explanation": "Il browser ha il suo profiler, e Flutter può inviargli i propri eventi. In debug i tempi non contano, e su Android lo scatto non c'è."
+          }
+        },
+        {
+          "title": "Un widget da solo, senza avviare l'app",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Per ritoccare un'etichetta devi avviare l'app, fare il login e aprire tre pagine? Con il **Widget Previewer** no: mostra un widget isolato.\n\nAnnoti una funzione con `@Preview`, poi lanci `flutter widget-preview start` o apri il pannello dell'IDE."
+            },
+            {
+              "type": "code",
+              "title": "Due anteprime dello stesso widget",
+              "runtime": "none",
+              "code": "import 'package:flutter/widget_previews.dart';\nimport 'package:material_ui/material_ui.dart';\n\nclass PriceTag extends StatelessWidget {\n  const PriceTag({required this.cents, super.key});\n\n  final int cents;\n\n  @override\n  Widget build(BuildContext context) => Chip(\n    label: Text('${(cents / 100).toStringAsFixed(2)} €'),\n  );\n}\n\n@Preview(name: 'Prezzo normale')\nWidget normalPrice() => const PriceTag(cents: 990);\n\n@Preview(name: 'Testo ingrandito', textScaleFactor: 2)\nWidget largeText() => const PriceTag(cents: 129900);\n",
+              "focus": "@Preview(name: 'Prezzo normale')\nWidget normalPrice() => const PriceTag(cents: 990);\n\n@Preview(name: 'Testo ingrandito', textScaleFactor: 2)\nWidget largeText() => const PriceTag(cents: 129900);"
+            },
+            {
+              "type": "details",
+              "title": "Si possono aggiungere schede ai DevTools?",
+              "text": "Sì. Un package può portarne una tutta sua: si chiama **DevTools extension**, e la prima volta va abilitata a mano."
+            }
+          ],
+          "question": {
+            "question": "Vuoi controllare anche l'etichetta di un prodotto gratis, senza perdere le altre due. Che cosa fai?",
+            "options": [
+              "Aggiungi una funzione `@Preview` con `cents: 0`",
+              "Cambi `cents` in `normalPrice`",
+              "Avvii l'app e cerchi un prodotto gratis"
+            ],
+            "answer": 0,
+            "explanation": "Una funzione per ogni caso, e li vedi tutti insieme. Anche `textScaleFactor: 2` è un caso: imita un utente che ha ingrandito il testo."
+          }
+        }
+      ],
+      "takeaways": [
+        "Debug per capire, profile per misurare: i tempi letti in debug non contano.",
+        "Parti dalla domanda e scegli la scheda, non il contrario.",
+        "`@Preview` mostra un widget da solo, senza avviare l'app."
+      ],
+      "updates": [
+        {
+          "kind": "added",
+          "since": "Flutter 3.47",
+          "text": "Il libro non ne parla: il Widget Previewer, sperimentale dalla 3.35, è stabile e integrato in VS Code e Android Studio.",
+          "url": "https://docs.flutter.dev/tools/widget-previewer"
+        },
+        {
+          "kind": "changed",
+          "since": "Dart 3.0",
+          "text": "Il messaggio del terminale che il libro cita nomina Observatory, che dalla 3.0 non viene più servito in modo predefinito. Oggi `flutter run` stampa l'indirizzo del Dart VM Service e quello dei DevTools: ti serve il secondo.",
+          "url": "https://github.com/dart-lang/sdk/blob/main/CHANGELOG.md#300---2023-05-10"
+        },
+        {
+          "kind": "added",
+          "since": "Flutter 3.35",
+          "text": "Nel libro lo hot reload sul web non esiste. Arrivato in prova con la 3.32, dalla 3.35 è attivo in modo predefinito anche nel browser.",
+          "url": "https://docs.flutter.dev/platform-integration/web/building#hot-reload-web"
+        }
+      ]
+    },
+    {
+      "id": "24-02",
+      "title": "Flutter Inspector",
+      "goal": "Trovare la causa di un problema di layout e scovare ridisegni e immagini sprecati.",
+      "bookSections": [
+        "A.1.1"
+      ],
+      "bookPages": "801-804",
+      "steps": [
+        {
+          "title": "Tocca lo schermo, trovi il codice",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Vedi un'icona storta e non sai quale file la crea. Nell'Inspector attiva **Select widget mode** e tocca l'icona sul dispositivo: l'albero salta a quel widget, con il collegamento alla riga di codice."
+            },
+            {
+              "type": "details",
+              "title": "Nell'albero mancano dei widget?",
+              "text": "Mostra solo quelli creati nel tuo progetto. Quelli che Flutter aggiunge per conto suo compaiono con **Show implementation widgets**."
+            }
+          ],
+          "question": {
+            "question": "Un collega ti chiede quale widget disegna il bordo rosso in alto. Qual è la strada più veloce?",
+            "options": [
+              "Cercare `Colors.red` nel progetto",
+              "Attivare Select widget mode e toccare il bordo",
+              "Scorrere l'albero dei widget dall'inizio"
+            ],
+            "answer": 1,
+            "explanation": "Parti dallo schermo, e ci pensa l'Inspector ad arrivare al codice. Di `Colors.red` potresti trovarne cento."
+          }
+        },
+        {
+          "title": "Nel Flex explorer provi, nel codice salvi",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Per il widget scelto hai tre viste."
+            },
+            {
+              "type": "table",
+              "headers": [
+                "Vista",
+                "Che cosa mostra"
+              ],
+              "rows": [
+                [
+                  "Widget properties",
+                  "Dimensioni, vincoli e proprietà principali"
+                ],
+                [
+                  "Render object",
+                  "I dettagli dell'oggetto che fa layout e disegno"
+                ],
+                [
+                  "Flex explorer",
+                  "Assi e spazio di `Row`, `Column`, `Flex` e dei loro figli diretti. Puoi provare allineamenti e `flex`"
+                ]
+              ]
+            },
+            {
+              "type": "note",
+              "text": "Le prove cambiano l'app in esecuzione, non il tuo codice."
+            }
+          ],
+          "question": {
+            "question": "Nel Flex explorer cambi `mainAxisAlignment` e il layout è finalmente giusto. Che cosa manca?",
+            "options": [
+              "Riportare la modifica nel codice",
+              "Niente, il file è già aggiornato",
+              "Un hot reload per salvarla"
+            ],
+            "answer": 0,
+            "explanation": "Un hot reload ricostruisce i widget dal sorgente, e la prova sparisce."
+          }
+        },
+        {
+          "title": "Cinque interruttori per vedere l'invisibile",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Sono in cima alla scheda. Ognuno corrisponde a una variabile che puoi impostare anche dal codice."
+            },
+            {
+              "type": "table",
+              "headers": [
+                "Interruttore",
+                "Cosa vedi",
+                "Dal codice"
+              ],
+              "rows": [
+                [
+                  "Slow animations",
+                  "le animazioni cinque volte più lente",
+                  "`timeDilation = 5.0`"
+                ],
+                [
+                  "Show guidelines",
+                  "bordi, padding e allineamenti",
+                  "`debugPaintSizeEnabled`"
+                ],
+                [
+                  "Show baselines",
+                  "la linea su cui poggia il testo",
+                  "`debugPaintBaselinesEnabled`"
+                ],
+                [
+                  "Highlight repaints",
+                  "un bordo che cambia colore a ogni ridisegno",
+                  "`debugRepaintRainbowEnabled`"
+                ],
+                [
+                  "Highlight oversized images",
+                  "capovolte e a colori invertiti le immagini troppo grandi",
+                  "`debugInvertOversizedImages`"
+                ]
+              ]
+            }
+          ],
+          "question": {
+            "question": "Un'animazione dura un attimo, e non capisci in che punto sbaglia. Che cosa accendi?",
+            "options": [
+              "Highlight repaints",
+              "Show guidelines",
+              "Slow animations"
+            ],
+            "answer": 2,
+            "explanation": "Rallenta tutto di cinque volte. Show guidelines mostra gli spazi, Highlight repaints i ridisegni."
+          }
+        },
+        {
+          "title": "Accesi dal codice, poi tolti",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Se ti servono a ogni avvio, impostali in `main`. Poi toglili prima del commit. I primi due valgono solo in debug, ma `timeDilation` rallenta **anche la release**."
+            },
+            {
+              "type": "code",
+              "title": "Accenderli dal codice",
+              "runtime": "none",
+              "code": "import 'package:flutter/rendering.dart';\nimport 'package:flutter/scheduler.dart';\nimport 'package:material_ui/material_ui.dart';\n\nvoid main() {\n  // Toglile prima del commit: le prime due valgono solo in\n  // debug, timeDilation rallenta anche la release.\n  debugPaintSizeEnabled = true;\n  debugRepaintRainbowEnabled = true;\n  timeDilation = 5;\n\n  runApp(\n    const MaterialApp(\n      home: Center(\n        child: Padding(\n          padding: EdgeInsets.all(24),\n          child: CircularProgressIndicator(),\n        ),\n      ),\n    ),\n  );\n}\n",
+              "focus": "  debugPaintSizeEnabled = true;\n  debugRepaintRainbowEnabled = true;\n  timeDilation = 5;"
+            }
+          ],
+          "question": {
+            "question": "Pubblichi l'app e nel codice è rimasto `timeDilation = 5`. Che cosa vedono gli utenti?",
+            "options": [
+              "Niente: in release viene ignorato",
+              "Animazioni cinque volte più lente",
+              "Bordi attorno a tutti i widget"
+            ],
+            "answer": 1,
+            "explanation": "È una variabile normale, che resta anche in release. Le altre due dell'esempio, invece, hanno effetto solo in debug."
+          }
+        },
+        {
+          "title": "L'arcobaleno mostra i ridisegni",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Con **Highlight repaints** ogni ridisegno cambia colore a un bordo. Si muove solo un'icona, ma lampeggia tutta la pagina? Stai ridisegnando troppo.\n\nIl rimedio è `RepaintBoundary`: lo vedi alla fine del capitolo."
+            }
+          ],
+          "question": {
+            "question": "Gira un piccolo indicatore, e tutta la pagina cambia colore di continuo. Che cosa significa?",
+            "options": [
+              "L'indicatore ha un'immagine troppo grande",
+              "Tutti i widget vengono ricostruiti a ogni frame",
+              "La pagina viene ridisegnata a ogni frame insieme all'indicatore"
+            ],
+            "answer": 2,
+            "explanation": "Il bordo segnala il disegno, non `build`. Un widget mai ricostruito può essere ridisegnato lo stesso, se Flutter lo disegna insieme a qualcosa che si muove."
+          }
+        },
+        {
+          "title": "Una foto piccola può pesare molto",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "**Highlight oversized images** capovolge le immagini decodificate molto più grandi di come le mostri.\n\nPerché conta? La memoria dipende dai pixel **decodificati**, non dallo spazio a schermo. `width` e `height` cambiano solo il secondo."
+            }
+          ],
+          "question": {
+            "question": "Questa foto sta in un riquadro largo 100. Quanti megabyte occupa in memoria?",
+            "options": [
+              "`48`",
+              "`12`",
+              "`1`"
+            ],
+            "answer": 0,
+            "explanation": "Sono 12 milioni di pixel, e ognuno occupa 4 byte. Il riquadro da 100 non entra nel conto.",
+            "code": "void main() {\n  const larghezza = 4000;\n  const altezza = 3000;\n  const bytePerPixel = 4;\n\n  final byte = larghezza * altezza * bytePerPixel;\n  print(byte ~/ 1000000);\n}\n"
+          }
+        },
+        {
+          "title": "Decodifica solo i pixel che servono",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "`cacheWidth` chiede di decodificare direttamente un'immagine più piccola. Basta quello, o `cacheHeight`: le proporzioni restano.\n\nIl valore è in pixel **fisici**. Con `useLogicalCacheSize: true` ragioni in pixel logici, e alla densità pensa Flutter."
+            },
+            {
+              "type": "code",
+              "title": "Decodificare solo i pixel che servono",
+              "runtime": "none",
+              "code": "import 'package:flutter/widgets.dart';\n\nclass Avatar extends StatelessWidget {\n  const Avatar({required this.url, super.key});\n\n  final String url;\n\n  @override\n  Widget build(BuildContext context) => Image.network(\n    url,\n    width: 80, // spazio a schermo\n    height: 80,\n    fit: BoxFit.cover,\n    cacheWidth: 80, // dimensione in memoria\n    useLogicalCacheSize: true, // tiene conto della densità\n  );\n}\n",
+              "focus": "  Widget build(BuildContext context) => Image.network(\n    url,\n    width: 80, // spazio a schermo\n    height: 80,\n    fit: BoxFit.cover,\n    cacheWidth: 80, // dimensione in memoria\n    useLogicalCacheSize: true, // tiene conto della densità\n  );"
+            },
+            {
+              "type": "details",
+              "title": "E sul web?",
+              "text": "`Image.network` ignora questi parametri: lì a decodificare è il browser."
+            }
+          ],
+          "question": {
+            "question": "Schermo a densità 3, riquadro largo 80, **senza** `useLogicalCacheSize`. Quale `cacheWidth` serve per un'immagine nitida?",
+            "options": [
+              "`80`",
+              "`240`",
+              "`27`"
+            ],
+            "answer": 1,
+            "explanation": "Ogni pixel logico ne copre tre fisici: 80 × 3. Con `cacheWidth: 80` vedresti un'immagine sgranata."
+          }
+        }
+      ],
+      "takeaways": [
+        "Select widget mode porta dallo schermo al widget, e dal widget al codice.",
+        "Il Flex explorer è un banco di prova: le modifiche vanno riportate nel sorgente.",
+        "`width` e `height` non risparmiano memoria: lo fanno `cacheWidth` e `cacheHeight`."
+      ],
+      "updates": [
+        {
+          "kind": "changed",
+          "since": "Flutter 3.29",
+          "text": "L'Inspector del libro è stato sostituito. Quello nuovo ha un albero compatto, le proprietà accanto e il Flex explorer al posto del Layout Explorer, e si aggiorna da solo dopo un hot reload.",
+          "url": "https://docs.flutter.dev/tools/devtools/release-notes/release-notes-2.42.3"
+        },
+        {
+          "kind": "changed",
+          "since": "Errata del libro",
+          "text": "Secondo il libro, con `width` e `height` l'immagine viene decodificata usando meno memoria. Non è così: quelle misure riguardano il layout, la decodifica si riduce con `cacheWidth` e `cacheHeight`.",
+          "url": "https://api.flutter.dev/flutter/widgets/Image/Image.network.html"
+        },
+        {
+          "kind": "added",
+          "since": "Flutter 3.50",
+          "text": "Il nuovo `useLogicalCacheSize` interpreta `cacheWidth` e `cacheHeight` in pixel logici, quindi non devi più moltiplicare per `devicePixelRatio`.",
+          "url": "https://api.flutter.dev/flutter/painting/ResizeImage/useLogicalSize.html"
+        }
+      ]
+    },
+    {
+      "id": "24-03",
+      "title": "Performance: leggere un frame",
+      "goal": "Capire se un frame lento dipende dal tuo codice Dart o da una scena troppo complessa.",
+      "bookSections": [
+        "A.1.2"
+      ],
+      "bookPages": "804-805",
+      "steps": [
+        {
+          "title": "Ogni frame ha un tempo massimo",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Lo schermo chiede un'immagine nuova a ritmo fisso: a 60 Hz ogni 16 ms circa, a 120 Hz ogni 8.\n\nSe un frame arriva tardi resta visibile quello vecchio, e l'utente vede uno scatto. In inglese si chiama **jank**."
+            }
+          ],
+          "question": {
+            "question": "Su uno schermo a 120 Hz un frame impiega 11 ms. È un problema?",
+            "options": [
+              "No: è sotto i 16 ms",
+              "Sì: il limite è di circa 8 ms",
+              "Solo se si ripete per un secondo"
+            ],
+            "answer": 1,
+            "explanation": "Il limite dipende dalla frequenza dello schermo. A 60 Hz gli stessi 11 ms sarebbero andati bene."
+          }
+        },
+        {
+          "title": "Due barre, due lavori diversi",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "La scheda **Performance** mostra due barre per ogni frame. Sono due lavori, uno dopo l'altro."
+            },
+            {
+              "type": "table",
+              "headers": [
+                "Barra",
+                "Che lavoro è",
+                "Se è lunga"
+              ],
+              "rows": [
+                [
+                  "UI",
+                  "il tuo codice Dart: `build`, layout, comandi di disegno",
+                  "calcoli in `build`, rebuild troppo ampi, lavoro sincrono"
+                ],
+                [
+                  "Raster",
+                  "il motore trasforma quei comandi in pixel con la GPU",
+                  "scena pesante: opacità, ritagli, ombre, `saveLayer`, immagini enormi"
+                ]
+              ]
+            }
+          ],
+          "question": {
+            "question": "`scores` ha 50.000 elementi, e questo `build` gira a ogni frame di un'animazione. Quale barra cresce?",
+            "options": [
+              "Raster",
+              "Tutte e due",
+              "UI"
+            ],
+            "answer": 2,
+            "explanation": "Ordinare è codice Dart eseguito dentro `build`. Si corregge facendolo una volta sola, fuori da lì.",
+            "code": "class Podium extends StatelessWidget {\n  const Podium(this.scores, {super.key});\n\n  final List<int> scores;\n\n  @override\n  Widget build(BuildContext context) {\n    final sorted = [...scores]..sort();\n    return Text('Primo: ${sorted.last}');\n  }\n}\n"
+          }
+        },
+        {
+          "title": "Barra diversa, rimedio opposto",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Guarda la barra prima di toccare il codice.\n\n- **UI** alta: alleggerisci il tuo Dart. Spostare un calcolo in un isolate aiuta.\n- **Raster** alta: il tuo Dart può essere velocissimo. Costa troppo ciò che gli hai chiesto di **disegnare**, quindi semplifica la scena."
+            },
+            {
+              "type": "details",
+              "title": "Scatta solo la prima volta?",
+              "text": "Un tempo era quasi sempre la compilazione degli **shader**, i piccoli programmi che la GPU usa per disegnare. Con il motore Impeller arrivano già compilati.\n\nQuindi cerca altrove: un'immagine da decodificare, un font, un calcolo iniziale."
+            }
+          ],
+          "question": {
+            "question": "La barra Raster è a 30 ms, quella UI a 3 ms. Quale intervento ha senso?",
+            "options": [
+              "Ridurre opacità, ritagli e ombre nella scena",
+              "Spostare i calcoli in un isolate",
+              "Aggiungere `const` ai widget"
+            ],
+            "answer": 0,
+            "explanation": "I 3 ms dicono che il codice Dart è già rapido. Gli altri due rimedi agirebbero proprio lì, dove non serve."
+          }
+        },
+        {
+          "title": "Dal gesto che scatta alla causa",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Quattro mosse, in quest'ordine:\n\n- avvia in profile, su un dispositivo reale e non recente;\n- ripeti il gesto che scatta e tocca un frame rosso;\n- in **Frame analysis** guarda quale fase domina;\n- in **Timeline events** ingrandisci quel punto."
+            },
+            {
+              "type": "note",
+              "text": "Non basta? Attiva **Trace widget builds**, **layouts** o **paints** e ripeti. Aggiungono dettaglio, ma rallentano l'app."
+            },
+            {
+              "type": "details",
+              "title": "Quale setState è troppo in alto?",
+              "text": "In debug, **Count widget builds** ti dice quante volte è stato ricostruito ogni widget. È il modo più rapido per scoprirlo."
+            }
+          ],
+          "question": {
+            "question": "Hai trovato il colpevole con Trace widget builds e lo hai corretto. Ora vuoi rimisurare. Che cosa fai prima?",
+            "options": [
+              "Passi in debug",
+              "Attivi anche Trace paints",
+              "Spegni Trace widget builds"
+            ],
+            "answer": 2,
+            "explanation": "Registrare ogni build ha un costo, e gonfia i tempi. Serve a capire chi è coinvolto, non a misurare."
+          }
+        },
+        {
+          "title": "Dai un nome al tuo lavoro",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Nella timeline ci sono decine di blocchi, e il tuo non si riconosce. Avvolgi il lavoro in `Timeline.timeSync`: comparirà con il nome che scegli."
+            },
+            {
+              "type": "code",
+              "title": "Dare un nome al proprio lavoro",
+              "runtime": "none",
+              "code": "import 'dart:developer';\n\nclass Report {\n  const Report(this.rows);\n  final List<String> rows;\n}\n\n/// Nella timeline compare un blocco \"Report.parse\".\nReport parseReport(String csv) => Timeline.timeSync(\n  'Report.parse',\n  () => Report(csv.split('\\n')),\n  arguments: {'chars': csv.length},\n);\n",
+              "focus": "/// Nella timeline compare un blocco \"Report.parse\".\nReport parseReport(String csv) => Timeline.timeSync(\n  'Report.parse',\n  () => Report(csv.split('\\n')),\n  arguments: {'chars': csv.length},\n);"
+            }
+          ],
+          "question": {
+            "question": "Avvolgere un calcolo cambia il suo risultato? Che cosa stampa?",
+            "options": [
+              "`null`",
+              "`5`",
+              "`somma`"
+            ],
+            "answer": 1,
+            "explanation": "`timeSync` esegue la funzione e ti restituisce ciò che ha calcolato. Puoi aggiungerlo attorno a una riga senza toccare il resto.",
+            "code": "import 'dart:developer';\n\nvoid main() {\n  final total = Timeline.timeSync('somma', () => 2 + 3);\n  print(total);\n}\n"
+          }
+        },
+        {
+          "title": "Due grafici sempre sopra l'app",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Per un controllo continuo c'è il **performance overlay**: raster in alto, UI in basso. Lo accendi in tre modi:\n\n- il tasto `P` in `flutter run`;\n- il pulsante nei DevTools;\n- `MaterialApp(showPerformanceOverlay: true)`."
+            }
+          ],
+          "question": {
+            "question": "Scorri una pagina, e nell'overlay sale il grafico **in alto**. Dove guardi?",
+            "options": [
+              "In ciò che la pagina disegna: ombre, ritagli, opacità",
+              "Nei calcoli dentro `build`",
+              "Nelle chiamate al server"
+            ],
+            "answer": 0,
+            "explanation": "In alto c'è il raster, cioè il disegno. Un calcolo in `build` alzerebbe il grafico in basso."
+          }
+        }
+      ],
+      "takeaways": [
+        "Tempo per frame: circa 16 ms a 60 Hz, 8 ms a 120 Hz.",
+        "Barra UI alta: guarda il tuo Dart. Barra Raster alta: semplifica la scena.",
+        "Misura in profile. Le opzioni di tracciamento servono a capire, non a misurare."
+      ],
+      "updates": [
+        {
+          "kind": "changed",
+          "since": "Errata del libro",
+          "text": "Per il libro un raster lento significa che il tuo codice Dart impiega troppo. La documentazione distingue: Dart lento allunga il grafico UI; se è lungo il grafico raster, la scena è troppo costosa da disegnare.",
+          "url": "https://docs.flutter.dev/perf/ui-performance"
+        },
+        {
+          "kind": "changed",
+          "since": "Flutter 3.47",
+          "text": "Il libro spiega gli scatti dovuti agli shader compilati alla prima esecuzione. Impeller li compila in anticipo, quando viene costruito il motore: è l'unico motore su iOS, il predefinito su Android (API 29 e successive) dalla 3.27 e su macOS, Windows e Linux dalla 3.47. Il web usa ancora Skia.",
+          "url": "https://docs.flutter.dev/perf/impeller"
+        },
+        {
+          "kind": "changed",
+          "since": "Flutter 3.41",
+          "text": "Il libro descrive un thread UI separato. Oggi il tuo codice Dart gira sul thread principale della piattaforma: su Android e iOS dalla 3.29, su macOS e Windows dalla 3.35, su Linux dalla 3.41. Il raster resta a parte, e le barre si leggono allo stesso modo.",
+          "url": "https://docs.flutter.dev/release/breaking-changes/linux-merged-threads"
+        },
+        {
+          "kind": "added",
+          "since": "Flutter 3.24",
+          "text": "Il libro non parla del conteggio delle build. Oggi lo leggi per singolo frame in Frame analysis e in totale nella scheda Rebuild Stats.",
+          "url": "https://docs.flutter.dev/tools/devtools/release-notes/release-notes-2.36.0"
+        }
+      ],
+      "exercise": {
+        "prompt": "Il radar ruota a scatti: `noise` è un calcolo pesante, e viene rifatto a ogni frame. Eppure il risultato non cambia mai.\n\nFallo eseguire **una volta sola**: il cerchio deve girare fluido e il testo restare identico.",
+        "runtime": "flutter",
+        "starter": "import 'dart:math' as math;\n\nimport 'package:material_ui/material_ui.dart';\n\nvoid main() => runApp(const MaterialApp(home: RadarPage()));\n\n/// Un calcolo che dura ben più di un frame.\ndouble noise() {\n  var sum = 0.0;\n  for (var i = 1; i < 3000000; i++) {\n    sum += math.sin(i) / i;\n  }\n  return sum;\n}\n\nclass RadarPage extends StatefulWidget {\n  const RadarPage({super.key});\n\n  @override\n  State<RadarPage> createState() => _RadarPageState();\n}\n\nclass _RadarPageState extends State<RadarPage>\n    with SingleTickerProviderStateMixin {\n  late final _controller = AnimationController(\n    vsync: this,\n    duration: const Duration(seconds: 2),\n  )..repeat();\n\n  @override\n  void dispose() {\n    _controller.dispose();\n    super.dispose();\n  }\n\n  @override\n  Widget build(BuildContext context) => Scaffold(\n    body: Center(\n      child: AnimatedBuilder(\n        animation: _controller,\n        builder: (context, child) => Column(\n          mainAxisSize: MainAxisSize.min,\n          spacing: 24,\n          children: [\n            Transform.rotate(\n              angle: _controller.value * 2 * math.pi,\n              child: const Icon(Icons.radar, size: 120),\n            ),\n            // TODO: questo calcolo gira a ogni frame.\n            Text('Rumore: ${noise().toStringAsFixed(3)}'),\n          ],\n        ),\n      ),\n    ),\n  );\n}\n",
+        "solution": "import 'dart:math' as math;\n\nimport 'package:material_ui/material_ui.dart';\n\nvoid main() => runApp(const MaterialApp(home: RadarPage()));\n\n/// Un calcolo che dura ben più di un frame.\ndouble noise() {\n  var sum = 0.0;\n  for (var i = 1; i < 3000000; i++) {\n    sum += math.sin(i) / i;\n  }\n  return sum;\n}\n\nclass RadarPage extends StatefulWidget {\n  const RadarPage({super.key});\n\n  @override\n  State<RadarPage> createState() => _RadarPageState();\n}\n\nclass _RadarPageState extends State<RadarPage>\n    with SingleTickerProviderStateMixin {\n  late final _controller = AnimationController(\n    vsync: this,\n    duration: const Duration(seconds: 2),\n  )..repeat();\n\n  // Una volta sola. Se durasse di più, qui andrebbe compute().\n  final _noise = noise();\n\n  @override\n  void dispose() {\n    _controller.dispose();\n    super.dispose();\n  }\n\n  @override\n  Widget build(BuildContext context) => Scaffold(\n    body: Center(\n      child: Column(\n        mainAxisSize: MainAxisSize.min,\n        spacing: 24,\n        children: [\n          RotationTransition(\n            turns: _controller,\n            child: const Icon(Icons.radar, size: 120),\n          ),\n          Text('Rumore: ${_noise.toStringAsFixed(3)}'),\n        ],\n      ),\n    ),\n  );\n}\n"
+      }
+    },
+    {
+      "id": "24-04",
+      "title": "CPU Profiler e Debugger",
+      "goal": "Trovare la funzione che consuma più CPU e fermare il programma nel punto che ti interessa.",
+      "bookSections": [
+        "A.1.3",
+        "A.1.4"
+      ],
+      "bookPages": "806-808",
+      "steps": [
+        {
+          "title": "Una foto dello stack, tante volte",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "La scheda Performance ti dice **quale** frame è lento. Il **CPU Profiler** ti dice quale **funzione**.\n\nPremi registra, ripeti il gesto lento, ferma. Intanto la VM fotografa a intervalli regolari la pila delle chiamate. Chi compare più spesso in cima ha consumato più tempo."
+            },
+            {
+              "type": "details",
+              "title": "Una funzione non compare?",
+              "text": "Se dura meno dell'intervallo fra due foto può sfuggire. Alza la frequenza di campionamento, oppure ripeti l'operazione molte volte."
+            }
+          ],
+          "question": {
+            "question": "Su 100 foto, `parsePrices` è in cima alla pila in 80. Che cosa ne deduci?",
+            "options": [
+              "È stata chiamata 80 volte",
+              "Ha consumato circa l'80% del tempo",
+              "Dura 80 millisecondi"
+            ],
+            "answer": 1,
+            "explanation": "Il profiler conta le foto, non le chiamate: può essere una chiamata lunga o mille corte. I millisecondi dipendono dalla durata della registrazione."
+          }
+        },
+        {
+          "title": "Cerca il self time alto",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Due colonne contano più di tutte:\n\n- **Self time**: il tempo speso nel corpo della funzione;\n- **Total time**: lo stesso, più tutto ciò che la funzione ha chiamato.\n\nChi prepara ogni frame ha un total altissimo e un self quasi nullo: non è il problema. Cerca il **self** alto, poi risali a chi la chiama così spesso."
+            }
+          ],
+          "question": {
+            "question": "`loadPage` ha total time 90% e self time 1%. Che cosa ne deduci?",
+            "options": [
+              "È la funzione da ottimizzare",
+              "Viene chiamata troppe volte",
+              "Il tempo se ne va nelle funzioni che chiama"
+            ],
+            "answer": 2,
+            "explanation": "Il suo corpo quasi non pesa: il costo sta più in basso. È come un capoufficio che delega tutto."
+          }
+        },
+        {
+          "title": "Comincia da Bottom up",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Gli stessi dati si leggono in quattro viste. La prima ti porta subito al colpevole."
+            },
+            {
+              "type": "table",
+              "headers": [
+                "Vista",
+                "Parte da",
+                "Usala per"
+              ],
+              "rows": [
+                [
+                  "Bottom up",
+                  "le funzioni che consumano",
+                  "trovare il colpevole: comincia da qui"
+                ],
+                [
+                  "Method table",
+                  "un elenco con chiamanti e chiamate",
+                  "capire chi chiama quella funzione"
+                ],
+                [
+                  "Call tree",
+                  "la base dello stack, per esempio la gestione di un frame",
+                  "seguire il percorso dall'alto"
+                ],
+                [
+                  "Flame chart",
+                  "lo stesso percorso, disegnato",
+                  "vedere a colpo d'occhio i blocchi larghi"
+                ]
+              ]
+            }
+          ],
+          "question": {
+            "question": "Bottom up indica `Tag.==`. Ora vuoi sapere chi la chiama, e con che peso. Quale vista apri?",
+            "options": [
+              "Method table",
+              "Flame chart",
+              "Call tree"
+            ],
+            "answer": 0,
+            "explanation": "Per ogni funzione elenca chi la chiama e chi viene chiamato. Le altre due partono dalla base dello stack, e dovresti cercarla."
+          }
+        },
+        {
+          "title": "L'avvio si profila con un'opzione",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "I primi secondi sono difficili da registrare: quando premi il pulsante, l'app è già partita. E la memoria delle foto è limitata, quindi le più vecchie vengono sovrascritte.\n\nCon `flutter run --profile --profile-startup` la VM conserva le prime."
+            }
+          ],
+          "question": {
+            "question": "Vuoi scoprire che cosa rallenta i primi secondi dell'app. Come fai?",
+            "options": [
+              "Premi registra appena l'app è visibile",
+              "Avvii con `--profile-startup`",
+              "Alzi la frequenza di campionamento"
+            ],
+            "answer": 1,
+            "explanation": "Quando l'app è visibile, i primi secondi sono già passati. Una frequenza più alta riempirebbe la memoria ancora prima."
+          }
+        },
+        {
+          "title": "Il Debugger mostra che cosa succede",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Il **Debugger** risponde a un'altra domanda: non quanto costa, ma **che cosa succede**. Clicchi accanto a una riga e metti un breakpoint. Quando il programma si ferma vedi lo stack, le variabili e una console per valutare espressioni.\n\n- Step over esegue la riga;\n- Step in entra nella funzione;\n- Step out ne esce."
+            },
+            {
+              "type": "details",
+              "title": "Fermarsi anche sugli errori?",
+              "text": "Puoi chiedere al Debugger di fermarsi sulle eccezioni: tutte, o solo quelle non gestite."
+            },
+            {
+              "type": "details",
+              "title": "Meglio quello dell'IDE?",
+              "text": "Fa lo stesso lavoro accanto al codice, e di solito è più comodo. Se avvii da VS Code, la scheda dei DevTools è nascosta."
+            }
+          ],
+          "question": {
+            "question": "Sei fermo su `final total = sum(prices);` e sospetti che l'errore sia dentro `sum`. Che cosa premi?",
+            "options": [
+              "Step over",
+              "Step out",
+              "Step in"
+            ],
+            "answer": 2,
+            "explanation": "Entri in `sum` e la segui riga per riga. Step over la eseguirebbe tutta, fermandosi alla riga dopo."
+          }
+        },
+        {
+          "title": "Fermati solo quando serve",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Una riga eseguita diecimila volte non si ispeziona a mano. Serve un breakpoint con una **condizione**: lo scrivi nell'IDE, o nel codice con `debugger(when: …)`."
+            },
+            {
+              "type": "code",
+              "title": "Fermarsi solo quando serve",
+              "runtime": "none",
+              "code": "import 'dart:developer';\n\nint totalCents(List<int> prices) {\n  var total = 0;\n  for (final (index, price) in prices.indexed) {\n    // Con un prezzo negativo il programma si ferma qui.\n    debugger(when: price < 0, message: 'prezzo $index: $price');\n    total += price;\n  }\n  return total;\n}\n\nvoid main() {\n  log('totale: ${totalCents([250, 100, -30])}', name: 'cassa');\n}\n",
+              "focus": "  for (final (index, price) in prices.indexed) {\n    // Con un prezzo negativo il programma si ferma qui.\n    debugger(when: price < 0, message: 'prezzo $index: $price');\n    total += price;\n  }"
+            },
+            {
+              "type": "note",
+              "text": "`debugger()` ferma il programma **anche se nessun debugger è collegato**, e lì resta. Toglilo prima del commit. In release non fa nulla."
+            }
+          ],
+          "question": {
+            "question": "Fra diecimila ordini, uno arriva senza righe. Come ti fermi solo su quello?",
+            "options": [
+              "`rows.isEmpty`",
+              "`rows.isNotEmpty`",
+              "`rows.length`"
+            ],
+            "answer": 0,
+            "explanation": "Il programma si ferma quando la condizione è vera. `isNotEmpty` ti fermerebbe su tutti gli altri, e `length` è un numero, non una condizione.",
+            "code": "import 'dart:developer';\n\nvoid check(int order, List<String> rows) {\n  debugger(when: ___, message: 'ordine $order');\n}\n"
+          }
+        },
+        {
+          "title": "Mai misurare con il programma fermo",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Ogni strumento ha la sua modalità: **profila in profile, fai debug in debug**. In debug il profiler misura anche i controlli aggiuntivi, e su un breakpoint il tempo passa mentre il programma sta fermo."
+            },
+            {
+              "type": "note",
+              "text": "Il CPU Profiler non funziona con le app web: lì usa quello del browser."
+            }
+          ],
+          "question": {
+            "question": "In debug, dopo una pausa su un breakpoint, leggi che `load` ha impiegato 4 secondi. Che cosa ne fai?",
+            "options": [
+              "La sposti in un isolate",
+              "Niente: quel tempo non significa nulla",
+              "Togli metà del codice di `load`"
+            ],
+            "answer": 1,
+            "explanation": "Hai misurato quanto ci hai messo tu a premere un tasto. Riprova in profile, senza breakpoint."
+          }
+        }
+      ],
+      "takeaways": [
+        "Performance trova il frame lento, il CPU Profiler la funzione.",
+        "Parti da Bottom up e cerca il self time più alto. Poi chiediti chi la chiama tante volte.",
+        "`debugger(when: …)` è un breakpoint condizionale scritto nel codice: toglilo prima del commit."
+      ],
+      "updates": [
+        {
+          "kind": "changed",
+          "since": "DevTools 2.50",
+          "text": "Per l'avvio dell'app i DevTools avevano un pulsante dedicato, `Profile app start up`: è stato tolto. Al suo posto si passa `--profile-startup` a `flutter run` o a `dart run`.",
+          "url": "https://docs.flutter.dev/tools/devtools/release-notes/release-notes-2.50.0"
+        },
+        {
+          "kind": "added",
+          "since": "DevTools 2.23.1",
+          "text": "Il libro elenca tre viste del profilo. Ce n'è una quarta, la Method table: per ogni funzione mostra chi la chiama e chi viene chiamato, con le percentuali.",
+          "url": "https://docs.flutter.dev/tools/devtools/release-notes/release-notes-2.23.1"
+        }
+      ],
+      "exercise": {
+        "prompt": "Il profiler dice che quasi tutto il self time è in `Tag.==`.\n\nRiscrivi `unique`: deve restituire gli stessi tag, **nello stesso ordine**, con molti meno confronti.",
+        "runtime": "dart",
+        "starter": "class Tag {\n  const Tag(this.name);\n\n  final String name;\n  static int comparisons = 0;\n\n  @override\n  bool operator ==(Object other) {\n    comparisons++;\n    return other is Tag && other.name == name;\n  }\n\n  @override\n  int get hashCode => name.hashCode;\n}\n\nList<Tag> unique(List<Tag> tags) {\n  // TODO: contains scorre tutta la lista ogni volta.\n  final result = <Tag>[];\n  for (final tag in tags) {\n    if (!result.contains(tag)) result.add(tag);\n  }\n  return result;\n}\n\nvoid main() {\n  final tags = [for (var i = 0; i < 3000; i++) Tag('t${i % 1000}')];\n\n  final result = unique(tags);\n  final count = Tag.comparisons;\n\n  if (result.length != 1000) {\n    throw StateError('Attesi 1000 tag, trovati ${result.length}');\n  }\n  if (result[0].name != 't0' || result[999].name != 't999') {\n    throw StateError(\"L'ordine deve restare quello di partenza\");\n  }\n  if (count > 30000) {\n    throw StateError('Ancora $count confronti: troppi');\n  }\n  print('✅ 1000 tag unici con $count confronti');\n}\n",
+        "solution": "class Tag {\n  const Tag(this.name);\n\n  final String name;\n  static int comparisons = 0;\n\n  @override\n  bool operator ==(Object other) {\n    comparisons++;\n    return other is Tag && other.name == name;\n  }\n\n  @override\n  int get hashCode => name.hashCode;\n}\n\n// Un Set trova i doppioni con hashCode e conserva l'ordine.\nList<Tag> unique(List<Tag> tags) => tags.toSet().toList();\n\nvoid main() {\n  final tags = [for (var i = 0; i < 3000; i++) Tag('t${i % 1000}')];\n\n  final result = unique(tags);\n  final count = Tag.comparisons;\n\n  if (result.length != 1000) {\n    throw StateError('Attesi 1000 tag, trovati ${result.length}');\n  }\n  if (result[0].name != 't0' || result[999].name != 't999') {\n    throw StateError(\"L'ordine deve restare quello di partenza\");\n  }\n  if (count > 30000) {\n    throw StateError('Ancora $count confronti: troppi');\n  }\n  print('✅ 1000 tag unici con $count confronti');\n}\n"
+      }
+    },
+    {
+      "id": "24-05",
+      "title": "Rete, log e memoria",
+      "goal": "Controllare le chiamate HTTP, scrivere log filtrabili e riconoscere un memory leak.",
+      "bookSections": [
+        "A.1.5",
+        "A.1.6"
+      ],
+      "bookPages": "808-811",
+      "steps": [
+        {
+          "title": "Trova la richiesta che è fallita",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "La scheda **Network** elenca le richieste HTTP e i WebSocket, con intestazioni, corpo e tempi. Sono tante: filtrale.\n\nIl campo accetta testo libero e tre chiavi, combinabili: `method`, `status` e `type`. Per esempio `status:500 type:json`."
+            },
+            {
+              "type": "details",
+              "title": "Quali richieste vede?",
+              "text": "Quelle che passano da `dart:io`, e dai package che usano `http_profile`, come `cupertino_http`. Sul web usa gli strumenti del browser.\n\nL'elenco si esporta in un file `.har`, il formato che leggono anche i browser."
+            }
+          ],
+          "question": {
+            "question": "Il pagamento, una POST, finisce con un errore 500. Quale filtro la trova subito?",
+            "options": [
+              "`POST AND 500`",
+              "`type:POST`",
+              "`method:POST status:500`"
+            ],
+            "answer": 2,
+            "explanation": "Ogni chiave guarda una colonna, e insieme restringono l'elenco. `type` riguarda il tipo di contenuto, per esempio `json`."
+          }
+        },
+        {
+          "title": "Le chiamate fatte all'avvio",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Le richieste partite prima che tu apra la scheda non vengono registrate. Lancia l'app con `flutter run --start-paused`: parte in pausa, tu apri Network, poi la fai proseguire."
+            }
+          ],
+          "question": {
+            "question": "Le richieste HTTP fatte in `main` non compaiono in Network. Che cosa provi?",
+            "options": [
+              "`flutter run --start-paused`",
+              "Un hot reload, con la scheda aperta",
+              "Un filtro meno stretto"
+            ],
+            "answer": 0,
+            "explanation": "Erano partite prima che la scheda iniziasse a registrare. Un hot reload non le ripete, perché non riesegue `main`."
+          }
+        },
+        {
+          "title": "Con log i messaggi si filtrano",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Con `print` i tuoi messaggi finiscono mescolati agli altri. Con `log`, di `dart:developer`, ogni riga porta con sé una categoria (`name`), una gravità (`level`) e l'errore.\n\nLa scheda **Logging** li raccoglie e li filtra, insieme a eventi del framework, garbage collection e output standard."
+            },
+            {
+              "type": "code",
+              "title": "Un log che si può filtrare",
+              "runtime": "none",
+              "code": "import 'dart:developer';\n\nFuture<void> pay(Future<void> Function() request) async {\n  log('pagamento avviato', name: 'cassa');\n  try {\n    await request();\n  } on Exception catch (error, stack) {\n    log(\n      'pagamento fallito',\n      name: 'cassa',\n      level: 1000, // grave\n      error: error,\n      stackTrace: stack,\n    );\n    rethrow;\n  }\n}\n",
+              "focus": "Future<void> pay(Future<void> Function() request) async {\n  log('pagamento avviato', name: 'cassa');\n  try {\n    await request();\n  } on Exception catch (error, stack) {\n    log(\n      'pagamento fallito',\n      name: 'cassa',\n      level: 1000, // grave\n      error: error,\n      stackTrace: stack,\n    );\n    rethrow;\n  }\n}"
+            }
+          ],
+          "question": {
+            "question": "Nella scheda Logging filtri per la categoria `cassa`. Che cosa resta?",
+            "options": [
+              "Tutti e tre i messaggi: contengono `cassa`",
+              "Solo `carta rifiutata`",
+              "I due scritti con `log`"
+            ],
+            "answer": 1,
+            "explanation": "La categoria è `name`, non il testo del messaggio. `print` non te la fa scegliere, e l'ultimo `log` appartiene a `rete`.",
+            "code": "import 'dart:developer' as developer;\n\nvoid checkout() {\n  print('cassa aperta');\n  developer.log('carta rifiutata', name: 'cassa');\n  developer.log('la cassa non risponde', name: 'rete');\n}\n"
+          }
+        },
+        {
+          "title": "Un leak è un oggetto ancora raggiungibile",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Dart libera da solo gli oggetti che nessuno può più raggiungere. Ci pensa il **garbage collector**: parte dalle radici del programma, segue i riferimenti ed elimina il resto.\n\nQuindi un **memory leak** è un oggetto che non ti serve più, ma che qualcuno riferisce ancora. Quasi sempre è un callback registrato su qualcosa che vive a lungo."
+            }
+          ],
+          "question": {
+            "question": "La pagina viene chiusa. Che cosa succede a questo `State`?",
+            "options": [
+              "Resta in memoria, trattenuto da `theme`",
+              "Il garbage collector lo elimina",
+              "Flutter toglie il listener da solo"
+            ],
+            "answer": 0,
+            "explanation": "`theme` vive a lungo e conserva la closure. La closure trattiene lo `State`, e lui il suo `BuildContext`: una pagina intera. Al prossimo avviso, `setState` partirebbe su uno `State` già smontato.",
+            "code": "final theme = ValueNotifier(ThemeMode.light);\n\nclass PageState extends State<StatefulWidget> {\n  @override\n  void initState() {\n    super.initState();\n    theme.addListener(() => setState(() {}));\n  }\n\n  @override\n  Widget build(BuildContext context) => Text('${theme.value}');\n}\n"
+          }
+        },
+        {
+          "title": "Ciò che registri, lo annulli in dispose",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Ogni registrazione ha il suo contrario. Attento: `removeListener` toglie solo **la stessa funzione** che hai registrato."
+            },
+            {
+              "type": "table",
+              "headers": [
+                "Registrato in `initState`",
+                "Da annullare in `dispose`"
+              ],
+              "rows": [
+                [
+                  "`stream.listen(…)`",
+                  "`subscription.cancel()`"
+                ],
+                [
+                  "`notifier.addListener(f)`",
+                  "`notifier.removeListener(f)`"
+                ],
+                [
+                  "`Timer.periodic(…)`",
+                  "`timer.cancel()`"
+                ],
+                [
+                  "`AnimationController`, `TextEditingController`",
+                  "`controller.dispose()`"
+                ]
+              ]
+            }
+          ],
+          "question": {
+            "question": "Quanti ascoltatori restano nella lista?",
+            "options": [
+              "`0`",
+              "`1`",
+              "`2`"
+            ],
+            "answer": 1,
+            "explanation": "Le due closure sono scritte uguali, ma sono due oggetti diversi: `remove` non trova niente. Registra un metodo con un nome, e passa quello a entrambi.",
+            "code": "void main() {\n  final listeners = <void Function()>[];\n  void refresh() {}\n\n  listeners.add(() => refresh());\n  listeners.remove(() => refresh());\n\n  print(listeners.length);\n}\n"
+          }
+        },
+        {
+          "title": "I denti di sega sono sani",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Nella scheda **Memory**, in alto, c'è il grafico nel tempo. La memoria sale, passa il garbage collector, scende: è normale.\n\nPreoccupati quando il livello **dopo ogni raccolta** è sempre più alto."
+            },
+            {
+              "type": "details",
+              "title": "Che cosa conta il grafico?",
+              "text": "Separa gli oggetti Dart dalla memoria **nativa**, dove stanno per esempio le immagini decodificate.\n\nSotto, **Profile Memory** elenca quanto occupa ora ogni classe. **Trace Instances** mostra in quali punti del codice nascono le sue istanze."
+            }
+          ],
+          "question": {
+            "question": "La memoria sale di 20 MB e torna giù ogni pochi secondi, sempre allo stesso livello. È un leak?",
+            "options": [
+              "Sì, va cercato",
+              "Sì, ma solo se succede in debug",
+              "No, è il normale lavoro del garbage collector"
+            ],
+            "answer": 2,
+            "explanation": "Oggetti temporanei che nascono e muoiono danno proprio quel profilo. In un leak il livello minimo cresce a ogni giro."
+          }
+        },
+        {
+          "title": "Due istantanee trovano il colpevole",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Sospetti della chat? Usa **Diff Snapshots**:\n\n- scatta un'istantanea;\n- apri e chiudi la pagina cinque volte;\n- scattane un'altra e confronta.\n\nSe restano cinque `ChatPageState`, l'hai trovato. Il **retaining path** ti mostra la catena di riferimenti che lo tiene in vita."
+            },
+            {
+              "type": "details",
+              "title": "Si può automatizzare?",
+              "text": "Sì, nei test, con il package `leak_tracker`."
+            }
+          ],
+          "question": {
+            "question": "Nel confronto restano cinque `ChatPageState`. Vuoi sapere **chi** li trattiene. Che cosa guardi?",
+            "options": [
+              "Il retaining path",
+              "Il grafico in alto",
+              "Trace Instances"
+            ],
+            "answer": 0,
+            "explanation": "Segue i riferimenti da una radice fino al tuo oggetto: lì in mezzo c'è il listener dimenticato. Trace Instances dice dove nascono, non chi li tiene."
+          }
+        },
+        {
+          "title": "Piccolo, ma trattiene trenta megabyte",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Accanto a ogni classe leggi due pesi:\n\n- **shallow size**: l'oggetto da solo;\n- **retained size**: tutto ciò che si libererebbe insieme a lui.\n\nÈ come il primo anello di una catena: pesa poco, ma se lo sganci cade tutto."
+            }
+          ],
+          "question": {
+            "question": "Un oggetto ha shallow size 64 byte e retained size 30 MB. Che cosa vuol dire?",
+            "options": [
+              "Occupa 30 MB da solo",
+              "Liberarlo libererebbe 30 MB",
+              "Verrà eliminato a breve"
+            ],
+            "answer": 1,
+            "explanation": "L'oggetto è minuscolo, ma è l'unica via per raggiungere il resto. È il candidato da guardare per primo."
+          }
+        }
+      ],
+      "takeaways": [
+        "Network filtra con `method`, `status` e `type`. `log` di `dart:developer` rende filtrabili i messaggi.",
+        "Un leak è un oggetto inutile ancora raggiungibile, quasi sempre da un callback non annullato.",
+        "Tutto ciò che registri in `initState` si annulla in `dispose`.",
+        "Due istantanee e il retaining path bastano per trovare chi lo trattiene."
+      ],
+      "updates": [
+        {
+          "kind": "changed",
+          "since": "Flutter 3.50",
+          "text": "Il libro mostra il filtro della rete in una finestra di dialogo. Oggi si scrive in un campo nella barra, si può esportare tutto in `.har` e, con i DevTools della 3.50, vedere anche i singoli messaggi di un WebSocket.",
+          "url": "https://docs.flutter.dev/tools/devtools/release-notes/release-notes-2.61.0"
+        },
+        {
+          "kind": "changed",
+          "since": "Flutter 3.29",
+          "text": "Nella scheda Logging i messaggi hanno ora gravità, categoria, zona e isolate, e si filtrano per livello. Il libro descrive solo l'elenco.",
+          "url": "https://docs.flutter.dev/tools/devtools/release-notes/release-notes-2.41.0"
+        },
+        {
+          "kind": "changed",
+          "since": "Errata del libro",
+          "text": "Per il grafico della memoria il libro mette il tempo sull'asse verticale. È il contrario: il tempo scorre in orizzontale, e in verticale c'è la quantità di memoria.",
+          "url": "https://docs.flutter.dev/tools/devtools/memory"
+        }
+      ],
+      "exercise": {
+        "prompt": "Ogni `ChatScreen` chiusa resta agganciata al bus. Fai in modo che `dispose` la sganci.\n\nAttento: `remove` trova un ascoltatore solo se gli passi **la stessa funzione** che hai registrato. Forse devi cambiare anche il costruttore.",
+        "runtime": "dart",
+        "starter": "typedef Handler = void Function(String event);\n\nclass EventBus {\n  final _handlers = <Handler>[];\n\n  int get listeners => _handlers.length;\n  void add(Handler handler) => _handlers.add(handler);\n  void remove(Handler handler) => _handlers.remove(handler);\n\n  void emit(String event) {\n    for (final handler in [..._handlers]) {\n      handler(event);\n    }\n  }\n}\n\nclass ChatScreen {\n  ChatScreen(this._bus) {\n    _bus.add((event) => messages.add(event));\n  }\n\n  final EventBus _bus;\n  final messages = <String>[];\n\n  void dispose() {\n    // TODO: sgancia questa schermata dal bus.\n  }\n}\n\nvoid main() {\n  final bus = EventBus();\n  final open = ChatScreen(bus);\n  for (var i = 0; i < 100; i++) {\n    ChatScreen(bus).dispose();\n  }\n\n  if (bus.listeners != 1) {\n    throw StateError('Ascoltatori: ${bus.listeners}, atteso 1');\n  }\n  bus.emit('ciao');\n  if (open.messages.length != 1) {\n    throw StateError('La schermata aperta deve ancora ricevere');\n  }\n  print('✅ 100 schermate chiuse, nessuna trattenuta');\n}\n",
+        "solution": "typedef Handler = void Function(String event);\n\nclass EventBus {\n  final _handlers = <Handler>[];\n\n  int get listeners => _handlers.length;\n  void add(Handler handler) => _handlers.add(handler);\n  void remove(Handler handler) => _handlers.remove(handler);\n\n  void emit(String event) {\n    for (final handler in [..._handlers]) {\n      handler(event);\n    }\n  }\n}\n\nclass ChatScreen {\n  ChatScreen(this._bus) {\n    _bus.add(_onEvent);\n  }\n\n  final EventBus _bus;\n  final messages = <String>[];\n\n  // Un metodo è sempre la stessa funzione: si può togliere.\n  void _onEvent(String event) => messages.add(event);\n\n  void dispose() => _bus.remove(_onEvent);\n}\n\nvoid main() {\n  final bus = EventBus();\n  final open = ChatScreen(bus);\n  for (var i = 0; i < 100; i++) {\n    ChatScreen(bus).dispose();\n  }\n\n  if (bus.listeners != 1) {\n    throw StateError('Ascoltatori: ${bus.listeners}, atteso 1');\n  }\n  bus.emit('ciao');\n  if (open.messages.length != 1) {\n    throw StateError('La schermata aperta deve ancora ricevere');\n  }\n  print('✅ 100 schermate chiuse, nessuna trattenuta');\n}\n"
+      }
+    },
+    {
+      "id": "24-06",
+      "title": "Ricostruire meno widget",
+      "goal": "Limitare ogni rebuild alla parte di schermo che cambia davvero.",
+      "bookSections": [
+        "A.2",
+        "A.2.1"
+      ],
+      "bookPages": "811-813",
+      "steps": [
+        {
+          "title": "build descrive, e basta",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "`build` può essere chiamato a ogni frame. Quindi deve solo descrivere l'interfaccia: niente ordinamenti, parsing o letture.\n\nUn singolo rebuild costa poco. Il problema è quando un `setState` ne trascina centinaia."
+            }
+          ],
+          "question": {
+            "question": "Questo widget sta dentro un'animazione. Quale riga sposti fuori da `build`?",
+            "options": [
+              "`return Text(…)`",
+              "`final menu = jsonDecode(source) as List;`",
+              "Nessuna: leggere JSON è veloce"
+            ],
+            "answer": 1,
+            "explanation": "Il parsing darebbe sempre lo stesso risultato, 60 volte al secondo. Fallo una volta, e passa al widget la lista già pronta.",
+            "code": "class MenuSize extends StatelessWidget {\n  const MenuSize(this.source, {super.key});\n\n  final String source;\n\n  @override\n  Widget build(BuildContext context) {\n    final menu = jsonDecode(source) as List;\n    return Text('${menu.length} piatti');\n  }\n}\n"
+          }
+        },
+        {
+          "title": "Flutter si ferma alla stessa istanza",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Quando un widget si ricostruisce, Flutter scende nei figli e ricostruisce anche loro. Ma **si ferma appena trova la stessa istanza di prima**.\n\nÈ la regola di tutta la lezione: ogni tecnica serve a fargliela trovare. La più economica è `const`, perché un widget costante è sempre lo stesso oggetto."
+            },
+            {
+              "type": "details",
+              "title": "Un widget const non si ricostruisce mai?",
+              "text": "Può succedere: se legge un `InheritedWidget`, per esempio il tema, si ricostruisce quando quello cambia. E uno `StatefulWidget`, anche `const`, si ricostruisce quando il suo `State` chiama `setState`."
+            }
+          ],
+          "question": {
+            "question": "`identical` chiede: è lo stesso oggetto? È il controllo che fa Flutter. Che cosa stampa?",
+            "options": [
+              "`true / true`",
+              "`false / false`",
+              "`true / false`"
+            ],
+            "answer": 2,
+            "explanation": "Con `const` Dart crea un oggetto solo e lo riusa: Flutter lo ritrova e si ferma. Senza, ne nasce uno nuovo ogni volta, e la discesa continua anche se il testo è uguale.",
+            "code": "class Label {\n  const Label(this.text);\n\n  final String text;\n}\n\nvoid main() {\n  print(identical(const Label('ciao'), const Label('ciao')));\n  print(identical(Label('ciao'), Label('ciao')));\n}\n"
+          }
+        },
+        {
+          "title": "Una classe const batte una funzione",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Una funzione che restituisce un widget crea un'istanza **nuova** a ogni chiamata, e Flutter non può fermarsi. Una classe con il costruttore `const` sì."
+            },
+            {
+              "type": "code",
+              "title": "Funzione contro widget const",
+              "runtime": "flutter",
+              "code": "import 'package:material_ui/material_ui.dart';\n\nvoid main() => runApp(const MaterialApp(home: CounterPage()));\n\nclass CounterPage extends StatefulWidget {\n  const CounterPage({super.key});\n\n  @override\n  State<CounterPage> createState() => _CounterPageState();\n}\n\nclass _CounterPageState extends State<CounterPage> {\n  int _taps = 0;\n  int _calls = 0;\n\n  Widget _footer() => Text('funzione: ${++_calls} build');\n\n  @override\n  Widget build(BuildContext context) => Scaffold(\n    body: Center(\n      child: Column(\n        mainAxisSize: MainAxisSize.min,\n        spacing: 12,\n        children: [\n          Text('tocchi: $_taps'),\n          _footer(),\n          const Footer(),\n        ],\n      ),\n    ),\n    floatingActionButton: FloatingActionButton(\n      onPressed: () => setState(() => _taps++),\n      child: const Icon(Icons.add),\n    ),\n  );\n}\n\nclass Footer extends StatelessWidget {\n  const Footer({super.key});\n\n  static int _builds = 0;\n\n  @override\n  Widget build(BuildContext context) =>\n      Text('widget const: ${++_builds} build');\n}\n",
+              "focus": "        children: [\n          Text('tocchi: $_taps'),\n          _footer(),\n          const Footer(),\n        ],"
+            },
+            {
+              "type": "note",
+              "text": "Prima rispondi, poi premi **Prova** e tocca il pulsante in basso."
+            }
+          ],
+          "question": {
+            "question": "Tocchi il pulsante cinque volte. Quali numeri leggi?",
+            "options": [
+              "funzione: 6, widget const: 1",
+              "funzione: 6, widget const: 6",
+              "funzione: 1, widget const: 6"
+            ],
+            "answer": 0,
+            "explanation": "Ognuno parte da 1. La funzione riparte a ogni tocco, `Footer` non si muove più."
+          }
+        },
+        {
+          "title": "Tieni setState vicino a ciò che cambia",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Il rebuild parte dallo `State` che chiama `setState`, e scende. Se quello sta in cima alla pagina, scende dappertutto.\n\n**Abbassa lo stato**: sposta il campo e il suo `setState` in un piccolo widget, attorno alla sola parte che cambia."
+            }
+          ],
+          "question": {
+            "question": "Una pagina ha una lista e un campo di ricerca con il contatore di caratteri. Ogni tasto ricostruisce tutto, lista compresa. Che cosa fai?",
+            "options": [
+              "Metti la pagina in un `RepaintBoundary`",
+              "Sposti stato e contatore in un widget piccolo",
+              "Aggiungi `const` a `Scaffold`"
+            ],
+            "answer": 1,
+            "explanation": "Se lo `State` è piccolo, la lista resta fuori. `RepaintBoundary` riguarda il disegno, non i rebuild, e uno `Scaffold` con dati che cambiano non può essere `const`."
+          }
+        },
+        {
+          "title": "Nei builder, passa il child",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "In un'animazione il `builder` gira a ogni frame. Ciò che non cambia mettilo in `child`: viene costruito una volta, e ti torna identico a ogni giro.\n\nFunziona con `AnimatedBuilder`, `ListenableBuilder` e `ValueListenableBuilder`."
+            },
+            {
+              "type": "code",
+              "title": "Il child non si ricostruisce",
+              "runtime": "flutter",
+              "code": "import 'package:material_ui/material_ui.dart';\n\nvoid main() => runApp(const MaterialApp(home: PulsePage()));\n\nclass PulsePage extends StatefulWidget {\n  const PulsePage({super.key});\n\n  @override\n  State<PulsePage> createState() => _PulsePageState();\n}\n\nclass _PulsePageState extends State<PulsePage>\n    with SingleTickerProviderStateMixin {\n  late final _controller = AnimationController(\n    vsync: this,\n    duration: const Duration(seconds: 1),\n  );\n  int _frames = 0;\n\n  void _toggle() => _controller.isAnimating\n      ? _controller.stop()\n      : _controller.repeat(reverse: true);\n\n  @override\n  void dispose() {\n    _controller.dispose();\n    super.dispose();\n  }\n\n  @override\n  Widget build(BuildContext context) => Scaffold(\n    body: Center(\n      child: AnimatedBuilder(\n        animation: _controller,\n        // Costruito una volta, fuori dal builder.\n        child: Badge(\n          label: const Text('1'),\n          backgroundColor: ColorScheme.of(context).primary,\n          child: const Icon(Icons.mail, size: 72),\n        ),\n        builder: (context, child) => Column(\n          mainAxisSize: MainAxisSize.min,\n          spacing: 32,\n          children: [\n            Transform.scale(\n              scale: 1 + _controller.value / 2,\n              child: child,\n            ),\n            Text('chiamate al builder: ${++_frames}'),\n          ],\n        ),\n      ),\n    ),\n    floatingActionButton: FloatingActionButton(\n      onPressed: _toggle,\n      child: const Icon(Icons.play_arrow),\n    ),\n  );\n}\n",
+              "focus": "      child: AnimatedBuilder(\n        animation: _controller,\n        // Costruito una volta, fuori dal builder.\n        child: Badge(\n          label: const Text('1'),\n          backgroundColor: ColorScheme.of(context).primary,\n          child: const Icon(Icons.mail, size: 72),\n        ),\n        builder: (context, child) => Column(\n          mainAxisSize: MainAxisSize.min,\n          spacing: 32,\n          children: [\n            Transform.scale(\n              scale: 1 + _controller.value / 2,\n              child: child,\n            ),"
+            }
+          ],
+          "question": {
+            "question": "Il logo cresce, ma non deve essere ricostruito a ogni frame. Che cosa va nel buco?",
+            "options": [
+              "`FlutterLogo()`",
+              "`Text('logo')`",
+              "`child`"
+            ],
+            "answer": 2,
+            "explanation": "`child` è sempre la stessa istanza, e Flutter si ferma lì. Scrivendo `FlutterLogo()` nel builder ne creeresti una nuova a ogni giro.",
+            "code": "Widget pulse(Animation<double> size) => AnimatedBuilder(\n  animation: size,\n  child: FlutterLogo(),\n  builder: (context, child) => Transform.scale(\n    scale: size.value,\n    child: ___,\n  ),\n);\n"
+          }
+        },
+        {
+          "title": "Punti lontani? Ascolta solo dove serve",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Lo stesso dato serve in cima alla pagina e in fondo. Un `setState` che li comprende entrambi ricostruisce tutto quello che c'è in mezzo.\n\nMettilo in un `ChangeNotifier` o in un `InheritedWidget`: si ricostruisce solo chi lo ascolta."
+            },
+            {
+              "type": "details",
+              "title": "E un widget costosissimo che dipende da un dato?",
+              "text": "Tieni **l'istanza** in un campo dello `State`, e ricreala in `didUpdateWidget` solo se il dato è cambiato. È una tecnica per pochi casi."
+            },
+            {
+              "type": "details",
+              "title": "Posso ridefinire operator == sul widget?",
+              "text": "Meglio di no. Il confronto fra alberi di proprietà costa più di quello che risparmia, e i conti peggiorano in fretta. Usa `const`, o conserva l'istanza."
+            }
+          ],
+          "question": {
+            "question": "Il numero di articoli nel carrello appare nella barra in alto e nel pulsante in fondo. In mezzo ci sono cento prodotti. Dove lo metti?",
+            "options": [
+              "In un `ChangeNotifier`, ascoltato nei due punti",
+              "Nello `State` della pagina, con `setState`",
+              "In due `State` separati, uno per punto"
+            ],
+            "answer": 0,
+            "explanation": "I cento prodotti non lo leggono, quindi restano fermi. Con due copie, prima o poi mostrerebbero numeri diversi."
+          }
+        }
+      ],
+      "takeaways": [
+        "Flutter smette di scendere quando ritrova la stessa istanza di un widget.",
+        "`const` dove puoi, e classi `StatelessWidget` al posto di funzioni che restituiscono widget.",
+        "`setState` il più in basso possibile, vicino a ciò che cambia.",
+        "Nei builder passa in `child` tutto ciò che non dipende dal valore ascoltato."
+      ],
+      "exercise": {
+        "prompt": "Muovendo il cursore si ricostruisce anche la playlist, che non c'entra. Isola lo stato del volume in un widget suo.\n\nA schermo, `playlist: N build` deve restare a **1** mentre trascini.",
+        "runtime": "flutter",
+        "starter": "import 'package:material_ui/material_ui.dart';\n\nvoid main() => runApp(const MaterialApp(home: PlayerPage()));\n\nclass PlayerPage extends StatefulWidget {\n  const PlayerPage({super.key});\n\n  @override\n  State<PlayerPage> createState() => _PlayerPageState();\n}\n\nclass _PlayerPageState extends State<PlayerPage> {\n  double _volume = 0.5;\n\n  // TODO: solo il cursore ha bisogno di questo stato.\n  @override\n  Widget build(BuildContext context) => Scaffold(\n    body: SafeArea(\n      child: Column(\n        children: [\n          Playlist(titles: _titles),\n          Slider(\n            value: _volume,\n            onChanged: (v) => setState(() => _volume = v),\n          ),\n          Text('volume ${(_volume * 100).round()}'),\n        ],\n      ),\n    ),\n  );\n}\n\nfinal _titles = ['Alba', 'Vento', 'Mare'];\n\nclass Playlist extends StatelessWidget {\n  const Playlist({required this.titles, super.key});\n\n  final List<String> titles;\n  static int _builds = 0;\n\n  @override\n  Widget build(BuildContext context) => Column(\n    children: [\n      Text('playlist: ${++_builds} build'),\n      for (final title in titles) ListTile(title: Text(title)),\n    ],\n  );\n}\n",
+        "solution": "import 'package:material_ui/material_ui.dart';\n\nvoid main() => runApp(const MaterialApp(home: PlayerPage()));\n\nclass PlayerPage extends StatelessWidget {\n  const PlayerPage({super.key});\n\n  @override\n  Widget build(BuildContext context) => Scaffold(\n    body: SafeArea(\n      child: Column(\n        children: [\n          Playlist(titles: _titles),\n          const VolumeControl(),\n        ],\n      ),\n    ),\n  );\n}\n\nclass VolumeControl extends StatefulWidget {\n  const VolumeControl({super.key});\n\n  @override\n  State<VolumeControl> createState() => _VolumeControlState();\n}\n\nclass _VolumeControlState extends State<VolumeControl> {\n  double _volume = 0.5;\n\n  @override\n  Widget build(BuildContext context) => Column(\n    children: [\n      Slider(\n        value: _volume,\n        onChanged: (v) => setState(() => _volume = v),\n      ),\n      Text('volume ${(_volume * 100).round()}'),\n    ],\n  );\n}\n\nfinal _titles = ['Alba', 'Vento', 'Mare'];\n\nclass Playlist extends StatelessWidget {\n  const Playlist({required this.titles, super.key});\n\n  final List<String> titles;\n  static int _builds = 0;\n\n  @override\n  Widget build(BuildContext context) => Column(\n    children: [\n      Text('playlist: ${++_builds} build'),\n      for (final title in titles) ListTile(title: Text(title)),\n    ],\n  );\n}\n"
+      }
+    },
+    {
+      "id": "24-07",
+      "title": "Liste lunghe senza scatti",
+      "goal": "Costruire solo le righe visibili e comporre più liste in un'unica area di scorrimento.",
+      "bookSections": [
+        "A.2.2"
+      ],
+      "bookPages": "813-815",
+      "steps": [
+        {
+          "title": "Costruisci solo le righe che si vedono",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Diecimila righe, e sullo schermo ce ne stanno quindici. `ListView(children: [...])` le vuole tutte pronte subito.\n\n`ListView.builder` riceve invece una funzione, e la chiama solo per le righe visibili e per poche altre appena fuori."
+            },
+            {
+              "type": "details",
+              "title": "Devo per forza indicare itemCount?",
+              "text": "No: senza, la lista è infinita. Ma se il numero lo conosci dichiaralo, serve anche a dimensionare la barra di scorrimento."
+            }
+          ],
+          "question": {
+            "question": "`names` ha 10.000 nomi, lo schermo ne mostra 15. Quanti `Text` vengono creati?",
+            "options": [
+              "Quindici, più qualcuno appena fuori",
+              "Diecimila",
+              "Nessuno, finché non scorri"
+            ],
+            "answer": 1,
+            "explanation": "Il `for` riempie la lista `children` prima ancora che `ListView` esista. Con `ListView.builder` ne nascerebbero una ventina.",
+            "code": "Widget list(List<String> names) => ListView(\n  children: [for (final name in names) Text(name)],\n);\n"
+          }
+        },
+        {
+          "title": "Se sai quanto è alta, dillo",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Per saltare in fondo, Flutter deve costruire e misurare tutte le righe che ci sono in mezzo. Se sa quanto è alta una riga, gli basta una moltiplicazione."
+            },
+            {
+              "type": "code",
+              "title": "Diecimila righe, poche costruite",
+              "runtime": "flutter",
+              "code": "import 'package:material_ui/material_ui.dart';\n\nvoid main() => runApp(const MaterialApp(home: LogPage()));\n\nclass LogPage extends StatefulWidget {\n  const LogPage({super.key});\n\n  @override\n  State<LogPage> createState() => _LogPageState();\n}\n\nclass _LogPageState extends State<LogPage> {\n  final _scroll = ScrollController();\n  final _built = ValueNotifier(0);\n  int _rows = 0;\n\n  @override\n  void dispose() {\n    _scroll.dispose();\n    _built.dispose();\n    super.dispose();\n  }\n\n  Widget _row(BuildContext context, int index) {\n    _rows++;\n    WidgetsBinding.instance.addPostFrameCallback((_) {\n      if (mounted) _built.value = _rows;\n    });\n    return Text('  evento ${index + 1}');\n  }\n\n  @override\n  Widget build(BuildContext context) => Scaffold(\n    appBar: AppBar(\n      title: ValueListenableBuilder(\n        valueListenable: _built,\n        builder: (_, rows, _) => Text('$rows righe costruite'),\n      ),\n    ),\n    body: ListView.builder(\n      controller: _scroll,\n      itemCount: 10000,\n      itemExtent: 40, // prova a toglierlo e a saltare in fondo\n      itemBuilder: _row,\n    ),\n    floatingActionButton: FloatingActionButton(\n      onPressed: () =>\n          _scroll.jumpTo(_scroll.position.maxScrollExtent),\n      child: const Icon(Icons.arrow_downward),\n    ),\n  );\n}\n",
+              "focus": "    body: ListView.builder(\n      controller: _scroll,\n      itemCount: 10000,\n      itemExtent: 40, // prova a toglierlo e a saltare in fondo\n      itemBuilder: _row,\n    ),"
+            },
+            {
+              "type": "note",
+              "text": "Premi **Prova** e salta in fondo con il pulsante. Poi togli `itemExtent` e riprova: guarda il contatore in alto."
+            }
+          ],
+          "question": {
+            "question": "Con `itemExtent: 40`, a che altezza comincia la riga di indice 500?",
+            "options": [
+              "Non si sa finché non la costruisci",
+              "`500`",
+              "`20000`"
+            ],
+            "answer": 2,
+            "explanation": "500 × 40. È il conto che fa anche Flutter, senza costruire le righe precedenti."
+          }
+        },
+        {
+          "title": "Tre modi per dire la misura",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Se ne usa uno solo per volta. Scegli in base a quello che sai delle righe."
+            },
+            {
+              "type": "table",
+              "headers": [
+                "Parametro",
+                "Quando"
+              ],
+              "rows": [
+                [
+                  "`itemExtent: 56`",
+                  "tutte le righe hanno la stessa misura, nota"
+                ],
+                [
+                  "`prototypeItem: …`",
+                  "stessa misura per tutte, ma dipende dal contenuto o dal font: misura un campione"
+                ],
+                [
+                  "`itemExtentBuilder: …`",
+                  "misure diverse, ma calcolabili dall'indice"
+                ]
+              ]
+            }
+          ],
+          "question": {
+            "question": "Le righe sono tutte alte uguali, ma l'altezza cambia con la dimensione del testo scelta dall'utente. Che cosa usi?",
+            "options": [
+              "`prototypeItem`, con una riga di esempio",
+              "`itemExtent: 48`",
+              "Niente: è impossibile"
+            ],
+            "answer": 0,
+            "explanation": "Flutter misura il prototipo con le impostazioni attuali e applica il risultato a tutte. Un numero fisso taglierebbe il testo ingrandito."
+          }
+        },
+        {
+          "title": "La misura segue lo scorrimento",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "`itemExtent` non è sempre un'altezza. È la misura **lungo la direzione in cui scorri**: l'altezza in una lista verticale, la larghezza in una orizzontale."
+            }
+          ],
+          "question": {
+            "question": "Che cosa fa `itemExtent: 80` in questa lista?",
+            "options": [
+              "Rende ogni elemento alto 80",
+              "Rende ogni elemento largo 80",
+              "Limita la lista a 80 elementi"
+            ],
+            "answer": 1,
+            "explanation": "Si scorre in orizzontale, quindi 80 è la larghezza. L'altezza dipende dallo spazio che la lista riceve dal genitore.",
+            "code": "final stories = ListView.builder(\n  scrollDirection: Axis.horizontal,\n  itemExtent: 80,\n  itemCount: 20,\n  itemBuilder: (_, i) => Card(child: Text('$i')),\n);\n"
+          }
+        },
+        {
+          "title": "Conserva i dati, non i widget",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Usare `builder` non basta. Se `itemBuilder` pesca da una lista di widget già creati, il lavoro è già stato fatto tutto.\n\nTieni in memoria i **dati**, e crea il widget nel builder."
+            }
+          ],
+          "question": {
+            "question": "Questa lista parte lenta anche se usa `builder`. Dov'è l'errore?",
+            "options": [
+              "Manca `itemExtent`",
+              "`rows` crea tutti i widget prima della lista",
+              "`itemCount` andrebbe tolto"
+            ],
+            "answer": 1,
+            "explanation": "Il `for` costruisce un `Text` per ogni nome, visibile o no. Scrivi `itemBuilder: (_, i) => Text(names[i])` e la lista `rows` sparisce.",
+            "code": "Widget list(List<String> names) {\n  final rows = [for (final name in names) Text(name)];\n\n  return ListView.builder(\n    itemCount: rows.length,\n    itemBuilder: (_, i) => rows[i],\n  );\n}\n"
+          }
+        },
+        {
+          "title": "shrinkWrap toglie la pigrizia",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Una lista dentro un'altra dà errore, e il primo consiglio che trovi è `shrinkWrap: true`. Funziona, ma dice alla lista di essere alta **quanto il suo contenuto**. Per saperlo, deve costruirlo tutto."
+            },
+            {
+              "type": "details",
+              "title": "Allora è vietato?",
+              "text": "No: per cinque voci dentro un dialog va benissimo. Diventa un problema quando la lista è lunga, o cresce con i dati dell'utente."
+            }
+          ],
+          "question": {
+            "question": "Quante righe vengono costruite all'avvio?",
+            "options": [
+              "Solo quelle visibili",
+              "Quelle visibili, più poche altre",
+              "Tutte e 2000"
+            ],
+            "answer": 2,
+            "explanation": "Il builder resta, la pigrizia no. Con uno sliver, nel prossimo passo, torna a costruire solo il visibile.",
+            "code": "final page = ListView(\n  children: [\n    ListView.builder(\n      shrinkWrap: true,\n      physics: NeverScrollableScrollPhysics(),\n      itemCount: 2000,\n      itemBuilder: (_, i) => Text('riga $i'),\n    ),\n  ],\n);\n"
+          }
+        },
+        {
+          "title": "Più liste, un solo scorrimento",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Un titolo, una griglia, poi una lista: devono scorrere insieme. Usa `CustomScrollView`.\n\nOgni pezzo è uno **sliver**, cioè una porzione di area scorrevole, e ognuno resta pigro. Un widget normale lo avvolgi in `SliverToBoxAdapter`."
+            },
+            {
+              "type": "code",
+              "title": "Due sezioni, un solo scorrimento",
+              "runtime": "flutter",
+              "code": "import 'package:material_ui/material_ui.dart';\n\nvoid main() => runApp(\n  const MaterialApp(home: Scaffold(body: MenuPage())),\n);\n\nconst threeColumns = SliverGridDelegateWithFixedCrossAxisCount(\n  crossAxisCount: 3,\n);\n\nclass MenuPage extends StatelessWidget {\n  const MenuPage({super.key});\n\n  @override\n  Widget build(BuildContext context) => CustomScrollView(\n    slivers: [\n      const SliverToBoxAdapter(child: Header('In evidenza')),\n      SliverGrid.builder(\n        gridDelegate: threeColumns,\n        itemCount: 6,\n        itemBuilder: (_, i) => Card(\n          child: Center(child: Text('piatto ${i + 1}')),\n        ),\n      ),\n      const SliverToBoxAdapter(child: Header('Tutto il menu')),\n      SliverFixedExtentList.builder(\n        itemExtent: 48,\n        itemCount: 500,\n        itemBuilder: (_, i) => ListTile(title: Text('voce $i')),\n      ),\n    ],\n  );\n}\n\nclass Header extends StatelessWidget {\n  const Header(this.text, {super.key});\n\n  final String text;\n\n  @override\n  Widget build(BuildContext context) => Padding(\n    padding: const EdgeInsets.all(16),\n    child: Text(text, style: TextTheme.of(context).titleLarge),\n  );\n}\n",
+              "focus": "    slivers: [\n      const SliverToBoxAdapter(child: Header('In evidenza')),\n      SliverGrid.builder(\n        gridDelegate: threeColumns,\n        itemCount: 6,\n        itemBuilder: (_, i) => Card(\n          child: Center(child: Text('piatto ${i + 1}')),\n        ),\n      ),\n      const SliverToBoxAdapter(child: Header('Tutto il menu')),\n      SliverFixedExtentList.builder(\n        itemExtent: 48,\n        itemCount: 500,\n        itemBuilder: (_, i) => ListTile(title: Text('voce $i')),\n      ),\n    ],"
+            }
+          ],
+          "question": {
+            "question": "Vuoi un titolo sopra la lista. Che cosa va nel buco?",
+            "options": [
+              "`SliverToBoxAdapter`",
+              "`Padding`",
+              "`SizedBox`"
+            ],
+            "answer": 0,
+            "explanation": "Dentro `slivers` vanno solo sliver. `SizedBox` compila, ma quando la pagina si apre dà errore.",
+            "code": "final page = CustomScrollView(\n  slivers: [\n    ___(child: Text('Tutto il menu')),\n    SliverList.builder(\n      itemCount: 500,\n      itemBuilder: (_, i) => Text('voce $i'),\n    ),\n  ],\n);\n"
+          }
+        }
+      ],
+      "takeaways": [
+        "`builder` crea le righe su richiesta. Dichiara `itemCount` se lo conosci.",
+        "`itemExtent`, `prototypeItem` o `itemExtentBuilder` evitano di misurare le righe una per una.",
+        "Mai `shrinkWrap` su liste lunghe annidate: usa `CustomScrollView` con gli sliver."
+      ],
+      "updates": [
+        {
+          "kind": "added",
+          "since": "Flutter 3.10",
+          "text": "Il libro crea gli sliver passando un `SliverChildBuilderDelegate`. Esistono i costruttori diretti `SliverList.builder`, `SliverFixedExtentList.builder` e `SliverGrid.builder`, con `itemBuilder` e `itemCount` come in `ListView.builder`.",
+          "url": "https://api.flutter.dev/flutter/widgets/SliverList/SliverList.builder.html"
+        },
+        {
+          "kind": "added",
+          "since": "Flutter 3.16",
+          "text": "Il libro dichiara la misura delle righe solo quando è uguale per tutte, con `itemExtent`. `itemExtentBuilder` dà a ogni riga la sua misura, calcolata dall'indice, e conserva lo stesso vantaggio.",
+          "url": "https://docs.flutter.dev/release/release-notes/release-notes-3.16.0"
+        },
+        {
+          "kind": "changed",
+          "since": "Errata del libro",
+          "text": "Per una lista orizzontale il libro dice che `itemExtent` fissa l'altezza dei figli. È la misura lungo l'asse di scorrimento, quindi la larghezza.",
+          "url": "https://api.flutter.dev/flutter/widgets/ListView/itemExtent.html"
+        },
+        {
+          "kind": "added",
+          "since": "Flutter 3.50",
+          "text": "Anche `ListView.separated` accetta `itemExtentBuilder`, così una lista con separatori può dichiarare le misure in anticipo.",
+          "url": "https://api.flutter.dev/flutter/widgets/ListView/ListView.separated.html"
+        }
+      ],
+      "exercise": {
+        "prompt": "Due liste annidate usano `shrinkWrap`: all'avvio la prima costruisce già tutte le sue 500 righe, e in fondo si aggiungono le 500 della seconda.\n\nTrasforma la pagina in un `CustomScrollView`. A schermo il titolo deve indicare **poche decine** di righe costruite, e i due elenchi devono scorrere ancora insieme.",
+        "runtime": "flutter",
+        "starter": "import 'package:material_ui/material_ui.dart';\n\nvoid main() => runApp(const MaterialApp(home: ShopPage()));\n\nfinal built = ValueNotifier(0);\n\nclass ShopPage extends StatelessWidget {\n  const ShopPage({super.key});\n\n  @override\n  Widget build(BuildContext context) => Scaffold(\n    appBar: AppBar(\n      title: ValueListenableBuilder(\n        valueListenable: built,\n        builder: (_, rows, _) => Text('$rows righe costruite'),\n      ),\n    ),\n    // TODO: niente liste annidate, niente shrinkWrap.\n    body: ListView(\n      children: [\n        ListView.builder(\n          shrinkWrap: true,\n          physics: const NeverScrollableScrollPhysics(),\n          itemCount: 500,\n          itemBuilder: (_, i) => ShopRow('offerta $i'),\n        ),\n        ListView.builder(\n          shrinkWrap: true,\n          physics: const NeverScrollableScrollPhysics(),\n          itemCount: 500,\n          itemBuilder: (_, i) => ShopRow('prodotto $i'),\n        ),\n      ],\n    ),\n  );\n}\n\nclass ShopRow extends StatelessWidget {\n  const ShopRow(this.label, {super.key});\n\n  final String label;\n  static int _rows = 0;\n\n  @override\n  Widget build(BuildContext context) {\n    _rows++;\n    WidgetsBinding.instance.addPostFrameCallback(\n      (_) => built.value = _rows,\n    );\n    return SizedBox(height: 40, child: Text('  $label'));\n  }\n}\n",
+        "solution": "import 'package:material_ui/material_ui.dart';\n\nvoid main() => runApp(const MaterialApp(home: ShopPage()));\n\nfinal built = ValueNotifier(0);\n\nclass ShopPage extends StatelessWidget {\n  const ShopPage({super.key});\n\n  @override\n  Widget build(BuildContext context) => Scaffold(\n    appBar: AppBar(\n      title: ValueListenableBuilder(\n        valueListenable: built,\n        builder: (_, rows, _) => Text('$rows righe costruite'),\n      ),\n    ),\n    body: CustomScrollView(\n      slivers: [\n        SliverFixedExtentList.builder(\n          itemExtent: 40,\n          itemCount: 500,\n          itemBuilder: (_, i) => ShopRow('offerta $i'),\n        ),\n        SliverFixedExtentList.builder(\n          itemExtent: 40,\n          itemCount: 500,\n          itemBuilder: (_, i) => ShopRow('prodotto $i'),\n        ),\n      ],\n    ),\n  );\n}\n\nclass ShopRow extends StatelessWidget {\n  const ShopRow(this.label, {super.key});\n\n  final String label;\n  static int _rows = 0;\n\n  @override\n  Widget build(BuildContext context) {\n    _rows++;\n    WidgetsBinding.instance.addPostFrameCallback(\n      (_) => built.value = _rows,\n    );\n    return SizedBox(height: 40, child: Text('  $label'));\n  }\n}\n"
+      }
+    },
+    {
+      "id": "24-08",
+      "title": "Disegnare meno: opacità, ritagli, RepaintBoundary",
+      "goal": "Riconoscere i widget costosi da disegnare e isolare ciò che si muove, solo quando conviene.",
+      "bookSections": [
+        "A.2.3",
+        "A.2.3.1"
+      ],
+      "bookPages": "815-819",
+      "steps": [
+        {
+          "title": "saveLayer disegna a parte, e costa",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Finora hai ridotto il lavoro di Dart. Ora tocca al **disegno**, quello che fa crescere la barra Raster.\n\nL'operazione cara è `saveLayer`: disegna in un'area di memoria a parte, poi la fonde con il resto. Pesa soprattutto sulle GPU dei telefoni. Di solito non la chiami tu, lo fanno alcuni widget: il più comune è `Opacity`, quando il valore non è 0 né 1."
+            },
+            {
+              "type": "details",
+              "title": "Chi altro la usa?",
+              "text": "Possono usarla `ShaderMask`, `ColorFiltered`, `Text` con `overflow: TextOverflow.fade` e una `Chip` disabilitata.\n\nI ritagli costano meno, perché di norma non la usano: lo fa solo `Clip.antiAliasWithSaveLayer`. Restano comunque un lavoro in più per ogni frame."
+            },
+            {
+              "type": "details",
+              "title": "Come so quante volte succede?",
+              "text": "Nella scheda Performance, cerca gli eventi `saveLayer` in **Timeline events**."
+            }
+          ],
+          "question": {
+            "question": "Quale di questi riquadri paga un `saveLayer`?",
+            "options": [
+              "Il primo",
+              "Il secondo",
+              "Tutti e due"
+            ],
+            "answer": 1,
+            "explanation": "Con opacità 1 non c'è niente da fondere, e Flutter disegna come al solito. A metà strada, invece, serve il passaggio a parte.",
+            "code": "const full = Opacity(\n  opacity: 1,\n  child: Card(child: Text('Offerta')),\n);\n\nconst faded = Opacity(\n  opacity: 0.5,\n  child: Card(child: Text('Offerta')),\n);\n"
+          }
+        },
+        {
+          "title": "Quasi sempre basta qualcosa di più leggero",
+          "blocks": [
+            {
+              "type": "table",
+              "headers": [
+                "Vuoi…",
+                "Invece di",
+                "Usa"
+              ],
+              "rows": [
+                [
+                  "un colore trasparente",
+                  "`Opacity` attorno al riquadro",
+                  "`color.withValues(alpha: 0.4)`"
+                ],
+                [
+                  "un'immagine trasparente",
+                  "`Opacity` attorno a `Image`",
+                  "`Image(opacity: …)`"
+                ],
+                [
+                  "una dissolvenza",
+                  "`Opacity` con `setState`",
+                  "`AnimatedOpacity` o `FadeTransition`"
+                ],
+                [
+                  "un'immagine che appare",
+                  "`Opacity` animata",
+                  "`FadeInImage`"
+                ],
+                [
+                  "angoli arrotondati",
+                  "`ClipRRect` attorno a un `Container`",
+                  "`BoxDecoration(borderRadius: …)`"
+                ],
+                [
+                  "nascondere un widget",
+                  "`Opacity(opacity: 0)`",
+                  "`Visibility`, o un `if` nella lista"
+                ]
+              ]
+            }
+          ],
+          "question": {
+            "question": "Un riquadro blu al 40% con gli angoli arrotondati. Che cosa va nel buco?",
+            "options": [
+              "`Opacity(opacity: 0.4)`",
+              "`Colors.blue.withValues(alpha: 0.4)`",
+              "`Colors.blue * 0.4`"
+            ],
+            "answer": 1,
+            "explanation": "Così si disegna una sola forma, già arrotondata e già trasparente. Nessun ritaglio e nessuna area di memoria a parte.",
+            "code": "final box = Container(\n  decoration: BoxDecoration(\n    color: ___,\n    borderRadius: BorderRadius.circular(16),\n  ),\n);\n"
+          }
+        },
+        {
+          "title": "Quando Opacity è la scelta giusta",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Il colore trasparente va bene se gli elementi non si sovrappongono. Se si sovrappongono, ognuno lascia intravedere quello sotto, e il risultato cambia.\n\nLì `Opacity` è corretta: tratta il gruppo come una figura sola, e il suo costo è giustificato."
+            }
+          ],
+          "question": {
+            "question": "Due riquadri si sovrappongono e devono sbiadire come un'unica figura. Che cosa usi?",
+            "options": [
+              "Un colore con `alpha` su ciascuno",
+              "`ClipRect` attorno a entrambi",
+              "`Opacity` attorno al gruppo"
+            ],
+            "answer": 2,
+            "explanation": "Con due colori trasparenti si vedrebbe la zona in comune. Fondere il gruppo richiede proprio il passaggio a parte."
+          }
+        },
+        {
+          "title": "Un'icona fa ridisegnare chi le sta vicino",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Flutter disegna su **livelli**. Se un elemento cambia, ridisegna tutto il livello in cui si trova. `RepaintBoundary` mette il figlio su un livello suo."
+            },
+            {
+              "type": "code",
+              "title": "Quante volte viene disegnato il testo?",
+              "runtime": "flutter",
+              "code": "import 'package:material_ui/material_ui.dart';\n\nvoid main() => runApp(const MaterialApp(home: PaintPage()));\n\nclass PaintPage extends StatefulWidget {\n  const PaintPage({super.key});\n\n  @override\n  State<PaintPage> createState() => _PaintPageState();\n}\n\nclass _PaintPageState extends State<PaintPage>\n    with SingleTickerProviderStateMixin {\n  late final _controller = AnimationController(\n    vsync: this,\n    duration: const Duration(seconds: 2),\n  );\n  bool _isolated = false;\n\n  void _toggle() => _controller.isAnimating\n      ? _controller.stop()\n      : _controller.repeat();\n\n  @override\n  void dispose() {\n    _controller.dispose();\n    super.dispose();\n  }\n\n  @override\n  Widget build(BuildContext context) {\n    final spinner = RotationTransition(\n      turns: _controller,\n      child: const Icon(Icons.sync, size: 96),\n    );\n    return Scaffold(\n      body: Center(\n        child: Column(\n          mainAxisSize: MainAxisSize.min,\n          spacing: 24,\n          children: [\n            if (_isolated)\n              RepaintBoundary(child: spinner)\n            else\n              spinner,\n            const CustomPaint(\n              size: Size(220, 24),\n              painter: PaintCounter(),\n            ),\n            FilledButton(\n              onPressed: () =>\n                  setState(() => _isolated = !_isolated),\n              child: Text(_isolated ? 'Unisci' : 'Isola'),\n            ),\n          ],\n        ),\n      ),\n      floatingActionButton: FloatingActionButton(\n        onPressed: _toggle,\n        child: const Icon(Icons.play_arrow),\n      ),\n    );\n  }\n}\n\n/// Non cambia mai, ma scrive quante volte è stato disegnato.\nclass PaintCounter extends CustomPainter {\n  const PaintCounter();\n\n  static int _paints = 0;\n\n  @override\n  void paint(Canvas canvas, Size size) {\n    final text = TextPainter(\n      text: TextSpan(\n        text: 'disegnato ${++_paints} volte',\n        style: const TextStyle(color: Colors.teal, fontSize: 18),\n      ),\n      textDirection: TextDirection.ltr,\n    )..layout();\n    text\n      ..paint(canvas, Offset.zero)\n      ..dispose();\n  }\n\n  @override\n  bool shouldRepaint(PaintCounter oldDelegate) => false;\n}\n",
+              "focus": "            if (_isolated)\n              RepaintBoundary(child: spinner)\n            else\n              spinner,\n            const CustomPaint(\n              size: Size(220, 24),\n              painter: PaintCounter(),\n            ),"
+            },
+            {
+              "type": "note",
+              "text": "Premi **Prova** e avvia l'icona con il pulsante in basso: il contatore corre. Poi premi \"Isola\", e si ferma."
+            }
+          ],
+          "question": {
+            "question": "Il testo è `const`, eppure viene ridisegnato 60 volte al secondo. Perché `const` non lo evita?",
+            "options": [
+              "`const` riguarda i rebuild, non il disegno",
+              "Il testo non era davvero costante",
+              "L'icona lo ricostruisce"
+            ],
+            "answer": 0,
+            "explanation": "Nessuno lo ricostruisce. Ma sta nello stesso livello dell'icona, che viene ridisegnato per intero. Contro i rebuild c'è `const`, contro i ridisegni `RepaintBoundary`."
+          }
+        },
+        {
+          "title": "Isola solo ciò che si muove",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Il livello nuovo deve contenere **solo** la parte che si muove, non la riga che la contiene. Chi ci entra insieme all'icona continua a ridisegnarsi con lei."
+            }
+          ],
+          "question": {
+            "question": "Una riga contiene un titolo, un prezzo e un'icona animata. Dove metti `RepaintBoundary`?",
+            "options": [
+              "Attorno all'intera riga",
+              "Attorno a ciascuno dei tre",
+              "Attorno alla sola icona"
+            ],
+            "answer": 2,
+            "explanation": "Attorno alla riga, titolo e prezzo resterebbero nel livello dell'icona. Tre livelli costerebbero memoria, senza alcun vantaggio."
+          }
+        },
+        {
+          "title": "Misura prima, e misura dopo",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Ogni livello costa memoria, e lavoro per ricomporre il tutto. Quindi non metterlo ovunque:\n\n- prima accendi **Highlight repaints** e verifica che si ridisegni troppo;\n- poi isola, e misura di nuovo;\n- se i frame erano già nei tempi, toglilo."
+            },
+            {
+              "type": "details",
+              "title": "Le liste ne hanno bisogno?",
+              "text": "No. Molti widget lo fanno già per conto loro, e fra questi c'è ogni riga di una `ListView`."
+            }
+          ],
+          "question": {
+            "question": "Aggiungi un `RepaintBoundary`. I frame erano a 5 ms, e restano a 5 ms. Che cosa fai?",
+            "options": [
+              "Lo lasci: male non fa",
+              "Lo togli",
+              "Ne aggiungi altri finché i tempi scendono"
+            ],
+            "answer": 1,
+            "explanation": "Un livello in più occupa memoria, e qui non ti ha dato niente in cambio. A 5 ms non c'era un problema da risolvere."
+          }
+        }
+      ],
+      "takeaways": [
+        "Prima di `Opacity` prova un colore con `alpha`. Per animare usa `AnimatedOpacity` o `FadeTransition`.",
+        "`saveLayer` è l'operazione cara: arriva con `Opacity`, `ShaderMask` e `Clip.antiAliasWithSaveLayer`.",
+        "`const` evita i rebuild, `RepaintBoundary` evita i repaint.",
+        "`RepaintBoundary` costa memoria: usalo dove hai misurato un problema, sulla sola parte che si muove."
+      ],
+      "updates": [
+        {
+          "kind": "deprecated",
+          "since": "Flutter 3.27",
+          "text": "Il libro suggerisce di usare l'opacità del `Color`. L'idea vale ancora, ma `withOpacity` è deprecato: oggi si scrive `color.withValues(alpha: 0.4)`, che non perde precisione.",
+          "url": "https://docs.flutter.dev/release/breaking-changes/wide-gamut-framework"
+        }
+      ],
+      "exercise": {
+        "prompt": "La scheda usa `Opacity` e `ClipRRect` per un effetto che una sola decorazione sa fare. Riscrivila **senza** quei due widget.\n\nA schermo resta un riquadro verde acqua al 30%, con angoli arrotondati e testo pieno e leggibile.",
+        "runtime": "flutter",
+        "starter": "import 'package:material_ui/material_ui.dart';\n\nvoid main() => runApp(\n  const MaterialApp(\n    home: Scaffold(body: Center(child: TipCard())),\n  ),\n);\n\nclass TipCard extends StatelessWidget {\n  const TipCard({super.key});\n\n  // TODO: un solo Container con la decorazione giusta.\n  @override\n  Widget build(BuildContext context) => Stack(\n    alignment: Alignment.center,\n    children: [\n      Opacity(\n        opacity: 0.3,\n        child: ClipRRect(\n          borderRadius: BorderRadius.circular(16),\n          child: Container(\n            width: 240,\n            height: 80,\n            color: Colors.teal,\n          ),\n        ),\n      ),\n      const Text('Misura, poi ottimizza'),\n    ],\n  );\n}\n",
+        "solution": "import 'package:material_ui/material_ui.dart';\n\nvoid main() => runApp(\n  const MaterialApp(\n    home: Scaffold(body: Center(child: TipCard())),\n  ),\n);\n\nclass TipCard extends StatelessWidget {\n  const TipCard({super.key});\n\n  @override\n  Widget build(BuildContext context) => Container(\n    width: 240,\n    height: 80,\n    alignment: Alignment.center,\n    decoration: BoxDecoration(\n      color: Colors.teal.withValues(alpha: 0.3),\n      borderRadius: BorderRadius.circular(16),\n    ),\n    child: const Text('Misura, poi ottimizza'),\n  );\n}\n"
+      }
+    }
+  ]
+}

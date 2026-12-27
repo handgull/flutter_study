@@ -1,0 +1,1590 @@
+{
+  "number": 3,
+  "title": "Controllo del flusso e funzioni",
+  "part": "dart",
+  "summary": "Scegliere, ripetere e dare un nome al lavoro: `if`, `switch` e cicli, poi le funzioni, che in Dart sono valori come gli altri. È la base di ogni callback che scriverai in Flutter.",
+  "lessons": [
+    {
+      "id": "03-01",
+      "title": "if, ?? e il ternario",
+      "goal": "Scegliere tra due strade, o tra due valori, senza inciampare in null.",
+      "bookSections": [
+        "3.1"
+      ],
+      "bookPages": "67-69",
+      "steps": [
+        {
+          "title": "La condizione è sempre un bool",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "In altri linguaggi `if (name)` vuol dire \"se `name` c'è\". In Dart non compila: la condizione deve essere un `bool`. Neanche `if (1)` va bene.\n\nScrivi la domanda per intero:\n\n- `name != null`, non `name`\n- `cart.isNotEmpty`, non `cart.length`\n\nDue secondi in più, e una famiglia di bug in meno."
+            }
+          ],
+          "question": {
+            "question": "Paghi solo se il carrello non è vuoto. Che cosa va nel buco?",
+            "options": [
+              "`cart.length > 0`",
+              "`cart`",
+              "`cart.length`"
+            ],
+            "answer": 0,
+            "explanation": "`length` è un `int`, e Dart non converte i numeri in booleani. Il confronto invece dà un `bool`: è ciò che fa anche `cart.isNotEmpty`, che si legge meglio.",
+            "code": "void pay(List<String> cart) {\n  if (___) print('Pagato');\n}\n"
+          }
+        },
+        {
+          "title": "Il corpo va a capo? Metti le graffe",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "`if`, `else if` ed `else` sono quelli che conosci. Le graffe sono facoltative, ma senza graffe all'`if` appartiene **una sola** istruzione.\n\nTienile sempre quando il corpo va a capo: la riga che aggiungi domani finirà al posto giusto."
+            },
+            {
+              "type": "code",
+              "title": "Una catena di rami",
+              "runtime": "dart",
+              "code": "String badge(int unread) {\n  if (unread < 0) {\n    throw ArgumentError.value(unread, 'unread');\n  } else if (unread == 0) {\n    return 'niente di nuovo';\n  } else {\n    return unread > 99 ? '99+' : '$unread';\n  }\n}\n\nvoid main() {\n  print(badge(0));\n  print(badge(7));\n  print(badge(250));\n\n  // tryParse dà null se il testo non è un numero.\n  final int? typed = int.tryParse('dodici');\n  final int quantity = typed ?? 1;\n  print('Quantità: $quantity');\n}\n",
+              "focus": "String badge(int unread) {\n  if (unread < 0) {\n    throw ArgumentError.value(unread, 'unread');\n  } else if (unread == 0) {\n    return 'niente di nuovo';\n  } else {\n    return unread > 99 ? '99+' : '$unread';\n  }\n}"
+            }
+          ],
+          "question": {
+            "question": "Che cosa stampa?",
+            "options": [
+              "Niente: `stock` non è zero",
+              "`esaurito / avvisami`",
+              "`avvisami`"
+            ],
+            "answer": 2,
+            "explanation": "Il rientro inganna: all'`if` appartiene solo la prima riga. La seconda viene eseguita comunque.",
+            "code": "void main() {\n  final stock = 5;\n  if (stock == 0)\n    print('esaurito');\n    print('avvisami');\n}\n"
+          }
+        },
+        {
+          "title": "Ti serve un valore? ?: oppure ??",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "`if` è un'**istruzione**: fa qualcosa, ma non vale niente. Per ottenere un valore ci sono due **espressioni**:\n\n- `condition ? a : b` vale `a` se la condizione è vera, altrimenti `b`\n- `a ?? b` vale `a` se non è null, altrimenti `b`: è un valore di riserva\n\n`??` lavora tardi: somme e prodotti vengono prima."
+            },
+            {
+              "type": "code",
+              "title": "Un valore, due strade",
+              "code": "void main() {\n  for (final unread in [7, 250]) {\n    print(unread > 99 ? '99+' : '$unread');\n  }\n\n  // tryParse dà null se il testo non è un numero.\n  final int? typed = int.tryParse('dodici');\n  final int quantity = typed ?? 1; // non è più nullable\n  print('Quantità: $quantity');\n}\n",
+              "runtime": "dart"
+            },
+            {
+              "type": "details",
+              "title": "E un ternario dentro un altro?",
+              "text": "Si può, ma si legge male. È il segnale che serviva un `if`, o uno `switch`."
+            }
+          ],
+          "question": {
+            "question": "Che cosa stampa?",
+            "options": [
+              "`6`",
+              "`1`",
+              "`5`"
+            ],
+            "answer": 2,
+            "explanation": "La somma viene prima, quindi la riserva è `0 + 1`. Ma `n` vale 5, e la riserva non serve. Per sommare in ogni caso scrivi `(n ?? 0) + 1`.",
+            "code": "void main() {\n  final int? n = int.tryParse('5');\n  print(n ?? 0 + 1);\n}\n"
+          }
+        },
+        {
+          "title": "Dopo il controllo, null è escluso",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "`name` è una `String?`, quindi `name.length` non compila. Dentro `if (name != null)` invece sì: il compilatore sa che lì null non c'è, e la tratta come una `String`. Si chiama **promozione**.\n\nFunziona anche al contrario. Esci subito se è null, e il resto della funzione lavora su una `String`."
+            }
+          ],
+          "question": {
+            "question": "Che cosa va nel buco perché `name.length` compili?",
+            "options": [
+              "`name == null`",
+              "`name != null`",
+              "`name?.isEmpty`"
+            ],
+            "answer": 0,
+            "explanation": "Se è null esci. Dopo quella riga `name` può essere solo una `String`, e il compilatore lo sa.",
+            "code": "int letters(String? name) {\n  if (___) return 0;\n  return name.length;\n}\n"
+          }
+        },
+        {
+          "title": "Un campo pubblico non viene promosso",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Il compilatore promuove solo ciò che non può cambiare tra il controllo e l'uso:\n\n- variabili locali e parametri\n- campi `final` **e** privati, come `_nickname`\n\nPer gli altri campi, copia il valore in una variabile locale e controlla quella."
+            },
+            {
+              "type": "code",
+              "title": "Promosso, oppure copiato",
+              "runtime": "dart",
+              "code": "class Profile {\n  final String? _nickname;\n  String? city;\n\n  new(this._nickname, this.city); // costruttore: capitolo 4\n\n  String describe() {\n    // Campo final e privato: promosso a String.\n    final name = _nickname == null\n        ? 'anonimo'\n        : _nickname.toUpperCase();\n\n    // 'city' potrebbe cambiare: serve una copia locale.\n    final where = city;\n    if (where == null) return name;\n    return '$name da ${where.trim()}';\n  }\n}\n\nvoid main() {\n  print(Profile('ada', ' Torino ').describe());\n  print(Profile(null, null).describe());\n}\n",
+              "focus": "  String describe() {\n    // Campo final e privato: promosso a String.\n    final name = _nickname == null\n        ? 'anonimo'\n        : _nickname.toUpperCase();\n\n    // 'city' potrebbe cambiare: serve una copia locale.\n    final where = city;\n    if (where == null) return name;\n    return '$name da ${where.trim()}';\n  }"
+            },
+            {
+              "type": "details",
+              "title": "Perché un campo final pubblico no?",
+              "text": "Una sottoclasse in un'altra libreria potrebbe sostituirlo con un getter, che la volta dopo dà null.\n\nC'è anche un caso raro: nemmeno un campo `final` privato viene promosso, se nello stesso file un'altra classe ha un campo riassegnabile o un getter con lo stesso nome."
+            }
+          ],
+          "question": {
+            "question": "Compila?",
+            "options": [
+              "Sì: `title` è appena stato controllato",
+              "Non compila: `title` potrebbe cambiare",
+              "Sì, ma può fermarsi a runtime"
+            ],
+            "answer": 1,
+            "explanation": "Il campo è riassegnabile, quindi il controllo non basta. Scrivi `final text = title;` e controlla `text`.",
+            "code": "class Song {\n  String? title;\n\n  int letters() {\n    if (title != null) return title.length;\n    return 0;\n  }\n}\n"
+          }
+        }
+      ],
+      "takeaways": [
+        "La condizione di un `if` è un `bool`, sempre.",
+        "`?:` e `??` danno un valore, `if` no. `??` è la riserva per null.",
+        "Un controllo su null promuove variabili locali, parametri e campi `final` privati."
+      ],
+      "updates": [
+        {
+          "kind": "changed",
+          "since": "Dart 3.2",
+          "text": "Il libro mostra la promozione su una variabile locale, l'unico caso (con i parametri) in cui funzionava. Oggi un controllo su null promuove anche i campi `final` privati.",
+          "url": "https://dart.dev/tools/non-promotion-reasons"
+        }
+      ],
+      "exercise": {
+        "prompt": "Scrivi `greeting`:\n\n- con un nome risponde `Ciao, Ada!`, senza gli spazi ai lati\n- con null, un testo vuoto o solo spazi risponde `Ciao, ospite!`\n\nProva a usare `??` e il ternario, senza nessun `if`.",
+        "runtime": "dart",
+        "starter": "String greeting(String? name) {\n  throw UnimplementedError('Scrivi greeting');\n}\n\nvoid check(String? name, String expected) {\n  final actual = greeting(name);\n  if (actual != expected) {\n    throw StateError(\n      'greeting(\"$name\"): atteso \"$expected\", '\n      'ottenuto \"$actual\"',\n    );\n  }\n}\n\nvoid main() {\n  check('Ada', 'Ciao, Ada!');\n  check('  Linus ', 'Ciao, Linus!');\n  check('   ', 'Ciao, ospite!');\n  check(null, 'Ciao, ospite!');\n  print('✅');\n}\n",
+        "solution": "String greeting(String? name) {\n  final clean = name?.trim() ?? '';\n  return clean.isEmpty ? 'Ciao, ospite!' : 'Ciao, $clean!';\n}\n\nvoid check(String? name, String expected) {\n  final actual = greeting(name);\n  if (actual != expected) {\n    throw StateError(\n      'greeting(\"$name\"): atteso \"$expected\", '\n      'ottenuto \"$actual\"',\n    );\n  }\n}\n\nvoid main() {\n  check('Ada', 'Ciao, Ada!');\n  check('  Linus ', 'Ciao, Linus!');\n  check('   ', 'Ciao, ospite!');\n  check(null, 'Ciao, ospite!');\n  print('✅');\n}\n"
+      }
+    },
+    {
+      "id": "03-02",
+      "title": "switch: istruzione ed espressione",
+      "goal": "Scegliere tra molti casi, e farti avvisare quando ne manca uno.",
+      "bookSections": [
+        "3.2"
+      ],
+      "bookPages": "70-73",
+      "steps": [
+        {
+          "title": "Finito un caso, si esce",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "`switch` prova i casi dall'alto in basso e si ferma al primo che corrisponde. Finito quel corpo, esce: non serve `break`.\n\nSolo un caso **vuoto** passa la mano al successivo. Così due casi condividono lo stesso corpo.\n\nE se un caso non deve fare niente? Il suo corpo è `break;`."
+            },
+            {
+              "type": "code",
+              "title": "Un corpo per caso",
+              "runtime": "dart",
+              "code": "enum Delivery { ordered, shipped, delivered, returned }\n\nvoid notify(Delivery status) {\n  switch (status) {\n    case .ordered:\n      break; // un corpo che non fa niente\n    case .shipped:\n      print('  il pacco è in viaggio');\n    case .delivered:\n    case .returned: // stesso corpo per entrambi\n      print('  spedizione conclusa');\n  }\n}\n\nvoid main() {\n  for (final status in Delivery.values) {\n    print(status.name);\n    notify(status);\n  }\n}\n",
+              "focus": "void notify(Delivery status) {\n  switch (status) {\n    case .ordered:\n      break; // un corpo che non fa niente\n    case .shipped:\n      print('  il pacco è in viaggio');\n    case .delivered:\n    case .returned: // stesso corpo per entrambi\n      print('  spedizione conclusa');\n  }\n}"
+            },
+            {
+              "type": "note",
+              "text": "`.shipped` è la forma breve di `Delivery.shipped`: il tipo si capisce dal valore confrontato."
+            },
+            {
+              "type": "details",
+              "title": "Posso scrivere break lo stesso?",
+              "text": "Sì. In fondo a un caso è ammesso, ma superfluo. Serve ancora per uscire a metà di un corpo."
+            }
+          ],
+          "question": {
+            "question": "Che cosa stampa?",
+            "options": [
+              "`a / b`",
+              "Niente: il corpo è del caso 1",
+              "`a`"
+            ],
+            "answer": 2,
+            "explanation": "Il caso 2 ha un corpo, e finito quello si esce. La caduta riguarda solo i casi vuoti: qui l'1.",
+            "code": "void main() {\n  final floor = 2;\n  switch (floor) {\n    case 1:\n    case 2:\n      print('a');\n    case 3:\n      print('b');\n  }\n}\n"
+          }
+        },
+        {
+          "title": "Con un enum non dimentichi nessuno",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Di un enum il compilatore conosce tutti i valori, e pretende un caso per ognuno. Aggiungi `lost` a `Delivery`, e `notify` non compila più finché non decidi che cosa farne. È un promemoria gratis."
+            }
+          ],
+          "question": {
+            "question": "Compila?",
+            "options": [
+              "Sì, e con il giallo non stampa niente",
+              "Non compila: manca `yellow`",
+              "Sì, ma con il giallo lancia un errore"
+            ],
+            "answer": 1,
+            "explanation": "Su un enum lo `switch` deve coprire ogni valore. Se il giallo non fa niente, scrivilo: `case .yellow: break;`.",
+            "code": "enum Light { red, yellow, green }\n\nvoid react(Light light) {\n  switch (light) {\n    case .red:\n      print('fermo');\n    case .green:\n      print('vai');\n  }\n}\n"
+          }
+        },
+        {
+          "title": "Un default spegne il promemoria",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "`default` prende tutto ciò che i casi non nominano, anche i valori che aggiungerai tra un anno. Lo `switch` è completo per definizione, e il compilatore non ha più niente da segnalare.\n\nSu un enum evitalo: elenca i valori."
+            }
+          ],
+          "question": {
+            "question": "`team` è stato aggiunto ieri all'enum. Che cosa stampa?",
+            "options": [
+              "Non compila: manca `.team`",
+              "`0 euro`",
+              "`9 euro`"
+            ],
+            "answer": 2,
+            "explanation": "Il valore nuovo è finito nel `default` in silenzio, con il prezzo sbagliato. Senza `default` il compilatore ti avrebbe portato qui.",
+            "code": "enum Plan { free, pro, team }\n\nvoid main() {\n  final plan = Plan.values.last;\n  switch (plan) {\n    case .free:\n      print('0 euro');\n    default:\n      print('9 euro');\n  }\n}\n"
+          }
+        },
+        {
+          "title": "Numeri e stringhe: qui default serve",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Le stringhe possibili sono infinite, i numeri pure. Per uno `switch` istruzione il compilatore non pretende niente: se nessun caso corrisponde, si prosegue **in silenzio**.\n\nQui `default` ti serve, per non farti scappare l'imprevisto. Scrivilo per ultimo."
+            }
+          ],
+          "question": {
+            "question": "Che cosa stampa?",
+            "options": [
+              "`grande / fine`",
+              "Non compila: manca `default`",
+              "`fine`"
+            ],
+            "answer": 2,
+            "explanation": "Nessun caso dice `XL`, quindi lo `switch` non fa niente e si va avanti. Un `default` te lo avrebbe fatto notare.",
+            "code": "void main() {\n  final size = 'XL';\n  switch (size) {\n    case 'S':\n      print('piccola');\n    case 'L':\n      print('grande');\n  }\n  print('fine');\n}\n"
+          }
+        },
+        {
+          "title": "Ogni ramo dà un valore: switch expression",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Se ogni ramo calcola un valore, c'è una forma più corta:\n\n- niente `case`, e `=>` al posto di `:`\n- una virgola dopo ogni ramo\n- `||` unisce più casi, `_` prende tutto il resto\n\nUn'espressione deve sempre dare un risultato. Quindi deve coprire tutto, qualunque sia il tipo."
+            },
+            {
+              "type": "code",
+              "title": "Un valore per caso",
+              "runtime": "dart",
+              "code": "enum Plan { free, pro, team }\n\nint seats(Plan plan) => switch (plan) {\n  .free || .pro => 1,\n  .team => 25,\n};\n\nString shipping(String country) => switch (country) {\n  'IT' => 'gratis',\n  'FR' || 'DE' || 'ES' => '6 euro',\n  _ => 'su preventivo',\n};\n\nvoid main() {\n  print('Posti: ${seats(.team)}');\n  for (final country in ['IT', 'ES', 'JP']) {\n    print('$country: ${shipping(country)}');\n  }\n}\n",
+              "focus": "enum Plan { free, pro, team }\n\nint seats(Plan plan) => switch (plan) {\n  .free || .pro => 1,\n  .team => 25,\n};\n\nString shipping(String country) => switch (country) {\n  'IT' => 'gratis',\n  'FR' || 'DE' || 'ES' => '6 euro',\n  _ => 'su preventivo',\n};"
+            }
+          ],
+          "question": {
+            "question": "Che cosa manca perché compili?",
+            "options": [
+              "`_ => 10`",
+              "`default => 10`",
+              "`case _: 10`"
+            ],
+            "answer": 0,
+            "explanation": "Bisogna dire quanto vale per tutte le altre stringhe. Lo dice `_`: `case` e `default` in una switch expression non si scrivono.",
+            "code": "int shipping(String country) => switch (country) {\n  'IT' => 0,\n  'FR' => 6,\n  ___,\n};\n"
+          }
+        },
+        {
+          "title": "Fare o valere? Scegli da qui",
+          "blocks": [
+            {
+              "type": "table",
+              "headers": [
+                "Hai…",
+                "Usa"
+              ],
+              "rows": [
+                [
+                  "due strade",
+                  "`if` / `else`, o `?:` per un valore"
+                ],
+                [
+                  "più strade, ognuna **fa** qualcosa",
+                  "`switch` istruzione"
+                ],
+                [
+                  "più strade, ognuna **dà** un valore",
+                  "`switch` espressione"
+                ]
+              ]
+            },
+            {
+              "type": "note",
+              "text": "Quelli dopo `case` si chiamano **pattern**. Sanno anche controllare tipi, estrarre campi e aggiungere condizioni con `when`: li trovi nel capitolo 7."
+            }
+          ],
+          "question": {
+            "question": "Hai un enum con gli stati di una spedizione. Ti serve il colore di uno stato, in una variabile. Che cosa scrivi?",
+            "options": [
+              "Una catena di `if` con una variabile riassegnabile",
+              "Uno `switch` istruzione con `default`",
+              "Una switch expression senza `_`"
+            ],
+            "answer": 2,
+            "explanation": "Ogni ramo dà un valore, quindi espressione. E su un enum, senza `_`, il compilatore ti avvisa quando ne nasce uno nuovo."
+          }
+        }
+      ],
+      "takeaways": [
+        "Un caso con un corpo esce da solo, un caso vuoto passa al successivo.",
+        "Su un enum elenca i valori e lascia fuori `default`: il compilatore ti avvisa quando ne aggiungi uno.",
+        "Se ogni ramo dà un valore, usa la switch expression: non può dimenticare un caso."
+      ],
+      "updates": [
+        {
+          "kind": "added",
+          "since": "Dart 3.10",
+          "text": "Il libro ripete il tipo in ogni caso (`case Status.paused:`). Con le dot shorthands basta `case .paused:`, e lo stesso vale ovunque il tipo atteso sia noto.",
+          "url": "https://dart.dev/language/dot-shorthands"
+        }
+      ],
+      "exercise": {
+        "prompt": "Un parcheggio fa pagare a ore. Scrivi `priceInCents` con una switch expression:\n\n- le bici non pagano\n- le moto pagano 80 centesimi l'ora\n- auto e furgoni ne pagano 200\n\nNiente `_`: se domani arriva un altro veicolo, deve avvisarti il compilatore.",
+        "runtime": "dart",
+        "starter": "enum Vehicle { bike, motorbike, car, van }\n\nint priceInCents(Vehicle vehicle, int hours) {\n  throw UnimplementedError('Scrivi priceInCents');\n}\n\nvoid check(Vehicle vehicle, int hours, int expected) {\n  final actual = priceInCents(vehicle, hours);\n  if (actual != expected) {\n    throw StateError(\n      '${vehicle.name} per $hours ore: atteso $expected, '\n      'ottenuto $actual',\n    );\n  }\n}\n\nvoid main() {\n  check(.bike, 5, 0);\n  check(.motorbike, 2, 160);\n  check(.car, 3, 600);\n  check(.van, 1, 200);\n  print('✅');\n}\n",
+        "solution": "enum Vehicle { bike, motorbike, car, van }\n\nint priceInCents(Vehicle vehicle, int hours) =>\n    hours *\n    switch (vehicle) {\n      .bike => 0,\n      .motorbike => 80,\n      .car || .van => 200,\n    };\n\nvoid check(Vehicle vehicle, int hours, int expected) {\n  final actual = priceInCents(vehicle, hours);\n  if (actual != expected) {\n    throw StateError(\n      '${vehicle.name} per $hours ore: atteso $expected, '\n      'ottenuto $actual',\n    );\n  }\n}\n\nvoid main() {\n  check(.bike, 5, 0);\n  check(.motorbike, 2, 160);\n  check(.car, 3, 600);\n  check(.van, 1, 200);\n  print('✅');\n}\n"
+      }
+    },
+    {
+      "id": "03-03",
+      "title": "Cicli, break, continue e label",
+      "goal": "Scegliere il ciclo giusto e uscirne al momento giusto.",
+      "bookSections": [
+        "3.3",
+        "3.D1"
+      ],
+      "bookPages": "73-75, 90-92",
+      "steps": [
+        {
+          "title": "Quale ciclo? Dipende da cosa sai",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "I quattro cicli li conosci. Per scegliere, chiediti che cosa sai prima di partire."
+            },
+            {
+              "type": "table",
+              "headers": [
+                "Ciclo",
+                "Quando"
+              ],
+              "rows": [
+                [
+                  "`for-in`",
+                  "ti servono gli elementi: niente contatore, niente errori sul primo o sull'ultimo giro"
+                ],
+                [
+                  "`for`",
+                  "ti serve davvero l'indice"
+                ],
+                [
+                  "`while`",
+                  "ripeti finché una condizione regge"
+                ],
+                [
+                  "`do-while`",
+                  "come `while`, ma il corpo va eseguito almeno una volta"
+                ]
+              ]
+            }
+          ],
+          "question": {
+            "question": "Vuoi stampare ogni fermata. Che cosa va nel buco?",
+            "options": [
+              "`final stop in stops`",
+              "`stop of stops`",
+              "`stops`"
+            ],
+            "answer": 0,
+            "explanation": "`for-in` ti dà un elemento per giro, e lo chiami tu. La forma con `of` è di JavaScript.",
+            "code": "void announce(List<String> stops) {\n  for (___) {\n    print('Fermata: $stop');\n  }\n}\n"
+          }
+        },
+        {
+          "title": "while può fare zero giri",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "`while` guarda la condizione **prima**: se è falsa subito, non fa neanche un giro.\n\n`do-while` la guarda **dopo**: un giro lo fa sempre."
+            },
+            {
+              "type": "code",
+              "title": "Quattro cicli",
+              "runtime": "dart",
+              "code": "void main() {\n  for (var i = 3; i > 0; i--) {\n    print('$i...');\n  }\n\n  const stops = ['Bari', 'Foggia', 'Roma'];\n  for (final stop in stops) {\n    print('Fermata: $stop');\n  }\n\n  var battery = 20;\n  while (battery > 15) {\n    battery -= 2;\n  }\n  print('Batteria: $battery%');\n\n  var attempts = 0;\n  do {\n    attempts++;\n  } while (attempts < 1);\n  print('Tentativi: $attempts');\n}\n",
+              "focus": "  var battery = 20;\n  while (battery > 15) {\n    battery -= 2;\n  }\n  print('Batteria: $battery%');\n\n  var attempts = 0;\n  do {\n    attempts++;\n  } while (attempts < 1);\n  print('Tentativi: $attempts');"
+            }
+          ],
+          "question": {
+            "question": "Che cosa stampa?",
+            "options": [
+              "Niente: `10 < 10` è falso",
+              "`10`",
+              "I numeri da 10 in poi, senza fine"
+            ],
+            "answer": 1,
+            "explanation": "Prima il corpo, che stampa 10, poi la condizione: `11 < 10` è falso e si esce. Un `while` non avrebbe stampato niente.",
+            "code": "void main() {\n  var n = 10;\n  do {\n    print(n);\n    n++;\n  } while (n < 10);\n}\n"
+          }
+        },
+        {
+          "title": "break chiude, continue salta",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Due modi per non finire un giro:\n\n- `break` chiude il ciclo\n- `continue` lascia perdere questo giro e passa al prossimo"
+            }
+          ],
+          "question": {
+            "question": "Che cosa stampa?",
+            "options": [
+              "`pane / latte / uova`",
+              "`pane / latte`",
+              "`pane`"
+            ],
+            "answer": 1,
+            "explanation": "La riga vuota viene saltata, e il ciclo continua. `FINE` invece lo chiude: alle uova non si arriva.",
+            "code": "void main() {\n  const list = ['pane', '', 'latte', 'FINE', 'uova'];\n  for (final item in list) {\n    if (item.isEmpty) continue;\n    if (item == 'FINE') break;\n    print(item);\n  }\n}\n"
+          }
+        },
+        {
+          "title": "Un for senza condizione non finisce",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Le tre parti di un `for` sono facoltative, e una condizione assente vale `true`.\n\nQuindi `for (;;)` è un ciclo infinito. Se lo provi nel playground, metti un `break`."
+            }
+          ],
+          "question": {
+            "question": "Che cosa stampa?",
+            "options": [
+              "`0 / 1`",
+              "`0 / 1 / 2`",
+              "Non compila: manca la condizione"
+            ],
+            "answer": 0,
+            "explanation": "È codice valido, e senza il `break` stamperebbe per sempre. Quando `i` vale 2 si esce prima di stampare.",
+            "code": "void main() {\n  for (var i = 0; ; i++) {\n    if (i == 2) break;\n    print(i);\n  }\n}\n"
+          }
+        },
+        {
+          "title": "Per uscire da due cicli, una label",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "`break` e `continue` agiscono solo sul ciclo **più interno**. Per arrivare a quello esterno dagli un nome, una **label**, e scrivilo dopo la parola chiave.\n\nVale anche per `continue`: nel resto dell'esempio, `continue rows` scarta una fila intera."
+            },
+            {
+              "type": "code",
+              "title": "Uscire da due cicli insieme",
+              "runtime": "dart",
+              "code": "void main() {\n  const seats = [\n    ['Ugo', 'Eva', 'Leo'],\n    ['Ivo', '', 'Zoe'],\n    ['Pia', 'Gil', ''],\n  ];\n\n  search:\n  for (var row = 0; row < seats.length; row++) {\n    for (var place = 0; place < seats[row].length; place++) {\n      if (seats[row][place].isEmpty) {\n        print('Primo posto libero: fila $row, posto $place');\n        break search; // chiude entrambi i cicli\n      }\n    }\n  }\n\n  rows:\n  for (final row in seats) {\n    for (final guest in row) {\n      if (guest.isEmpty) continue rows; // fila scartata\n    }\n    print('Fila al completo: $row');\n  }\n}\n",
+              "focus": "  search:\n  for (var row = 0; row < seats.length; row++) {\n    for (var place = 0; place < seats[row].length; place++) {\n      if (seats[row][place].isEmpty) {\n        print('Primo posto libero: fila $row, posto $place');\n        break search; // chiude entrambi i cicli\n      }\n    }\n  }"
+            }
+          ],
+          "question": {
+            "question": "Qui non c'è nessuna label. Che cosa stampa?",
+            "options": [
+              "`00 / 10 / 20`",
+              "`00`",
+              "`00 / 02 / 10 / 12 / 20 / 22`"
+            ],
+            "answer": 0,
+            "explanation": "`break` chiude solo il ciclo su `j`: una riga per ognuno dei tre giri di `i`. Con una label sul ciclo esterno la riga sarebbe una sola.",
+            "code": "void main() {\n  for (var i = 0; i < 3; i++) {\n    for (var j = 0; j < 3; j++) {\n      if (j == 1) break;\n      print('$i$j');\n    }\n  }\n}\n"
+          }
+        },
+        {
+          "title": "In uno switch, break chiude lo switch",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Hai uno `switch` dentro un ciclo? Lì un `break` senza label chiude lo **`switch`**, non il ciclo.\n\n`continue` invece passa comunque al giro successivo."
+            }
+          ],
+          "question": {
+            "question": "Che cosa stampa?",
+            "options": [
+              "`su`",
+              "`su / stop / giù`",
+              "`su / giù`"
+            ],
+            "answer": 2,
+            "explanation": "Il `break` esce dallo `switch`, e il ciclo va avanti con `giù`. Per fermare il ciclo serve una label.",
+            "code": "void main() {\n  for (final key in ['su', 'stop', 'giù']) {\n    switch (key) {\n      case 'stop':\n        break;\n      default:\n        print(key);\n    }\n  }\n}\n"
+          }
+        },
+        {
+          "title": "Saltare tra i casi: leggi, non scrivere",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Anche un `case` può avere una label: `continue base;` ci salta dentro, in avanti o all'indietro.\n\nLa specifica del linguaggio sconsiglia le label negli `switch`: sono nate soprattutto per il codice generato. Quasi sempre una funzione a parte, con un `return` al punto giusto, dice la stessa cosa meglio."
+            }
+          ],
+          "question": {
+            "question": "Che cosa stampa?",
+            "options": [
+              "`lounge`",
+              "`lounge / imbarco prioritario / buon viaggio`",
+              "`lounge / imbarco prioritario`"
+            ],
+            "answer": 2,
+            "explanation": "`continue base` salta al caso `argento`. Finito quel corpo si esce, come sempre: a `default` non si arriva.",
+            "code": "void main() {\n  final tier = 'oro';\n  switch (tier) {\n    case 'oro':\n      print('lounge');\n      continue base;\n    base:\n    case 'argento':\n      print('imbarco prioritario');\n    default:\n      print('buon viaggio');\n  }\n}\n"
+          }
+        }
+      ],
+      "takeaways": [
+        "`for-in` per gli elementi, `for` per l'indice, `while` e `do-while` se comanda una condizione.",
+        "`break` e `continue` riguardano il ciclo più interno. Con una label raggiungono quello che nomini.",
+        "Prima di una label prova una funzione con `return`: di solito si legge meglio."
+      ],
+      "exercise": {
+        "prompt": "Una sonda manda temperature. Un valore negativo è un errore, da ignorare. Uno zero vuol dire \"trasmissione finita\".\n\nScrivi `total`: somma le letture valide fino allo zero, senza guardare quelle dopo. Usa `for-in`, `continue` e `break`.",
+        "runtime": "dart",
+        "starter": "int total(List<int> readings) {\n  throw UnimplementedError('Scrivi total');\n}\n\nvoid check(List<int> readings, int expected) {\n  final actual = total(readings);\n  if (actual != expected) {\n    throw StateError(\n      'total($readings): atteso $expected, ottenuto $actual',\n    );\n  }\n}\n\nvoid main() {\n  check([], 0);\n  check([4, 5], 9);\n  check([4, -1, 6], 10);\n  check([3, 0, 100], 3);\n  check([-2, 7, 0, -5, 9], 7);\n  print('✅');\n}\n",
+        "solution": "int total(List<int> readings) {\n  var sum = 0;\n  for (final reading in readings) {\n    if (reading == 0) break;\n    if (reading < 0) continue;\n    sum += reading;\n  }\n  return sum;\n}\n\nvoid check(List<int> readings, int expected) {\n  final actual = total(readings);\n  if (actual != expected) {\n    throw StateError(\n      'total($readings): atteso $expected, ottenuto $actual',\n    );\n  }\n}\n\nvoid main() {\n  check([], 0);\n  check([4, 5], 9);\n  check([4, -1, 6], 10);\n  check([3, 0, 100], 3);\n  check([-2, 7, 0, -5, 9], 7);\n  print('✅');\n}\n"
+      }
+    },
+    {
+      "id": "03-04",
+      "title": "Dichiarare una funzione",
+      "goal": "Scrivere firme precise, con `=>`, `void` e `Never` al posto giusto.",
+      "bookSections": [
+        "3.4",
+        "3.D1"
+      ],
+      "bookPages": "75-78, 92",
+      "steps": [
+        {
+          "title": "Una sola espressione? Usa la freccia",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Una funzione è una **firma** (tipo di ritorno, nome, parametri) più un corpo.\n\nSe il corpo è una sola espressione, scrivila dopo `=>`: sta per `{ return …; }`. Va bene un ternario o una switch expression. Un `if` o un `for` no: sono istruzioni, non hanno un valore."
+            },
+            {
+              "type": "code",
+              "title": "Con le graffe e con la freccia",
+              "code": "int total(List<int> votes) {\n  var sum = 0;\n  for (final vote in votes) {\n    sum += vote;\n  }\n  return sum;\n}\n\ndouble average(List<int> votes) => total(votes) / votes.length;\n\nvoid report(String name, List<int> votes) {\n  if (votes.isEmpty) {\n    print('$name: nessun voto');\n    return; // esce prima, senza valore\n  }\n  print('$name: ${average(votes).toStringAsFixed(1)}');\n}\n\nvoid main() {\n  report('Ada', [30, 28]);\n  report('Ugo', [18, 15]);\n  report('Zoe', []);\n}\n",
+              "runtime": "dart",
+              "focus": "int total(List<int> votes) {\n  var sum = 0;\n  for (final vote in votes) {\n    sum += vote;\n  }\n  return sum;\n}\n\ndouble average(List<int> votes) => total(votes) / votes.length;"
+            },
+            {
+              "type": "details",
+              "title": "E una firma senza corpo?",
+              "text": "Se davanti c'è `external`, dice che l'implementazione sta altrove. Nell'SDK è normale: `external String toString();` in `Object`.\n\nNel tuo codice la vedrai solo parlando con JavaScript o con il C, tramite `dart:js_interop` e `dart:ffi` (capitolo 9)."
+            }
+          ],
+          "question": {
+            "question": "Che cosa va dopo la freccia?",
+            "options": [
+              "`if (n < 0) -1 else 1`",
+              "`n < 0 ? -1 : 1`",
+              "`return n < 0 ? -1 : 1`"
+            ],
+            "answer": 1,
+            "explanation": "Dopo `=>` serve un'espressione. `if` è un'istruzione, e il `return` è già compreso nella freccia.",
+            "code": "int sign(int n) => ___;\n"
+          }
+        },
+        {
+          "title": "Scrivi sempre il tipo di ritorno",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Se lo dimentichi, Dart non lo ricava dal corpo: usa `dynamic`. Da lì in poi chi chiama la funzione non ha più controlli."
+            },
+            {
+              "type": "details",
+              "title": "Non lo deduce mai?",
+              "text": "Solo per le funzioni dichiarate **dentro** un'altra funzione. Per quelle a livello di libreria, e per i metodi nuovi di una classe (non quelli con `@override`), il tipo mancante è `dynamic`."
+            }
+          ],
+          "question": {
+            "question": "Che cosa succede?",
+            "options": [
+              "Non compila: un `int` non ha `toUpperCase`",
+              "Compila, e si ferma a runtime",
+              "Compila, e non succede niente"
+            ],
+            "answer": 1,
+            "explanation": "`total` restituisce `dynamic`, quindi il compilatore lascia passare tutto. Con `int total(…)` l'errore sarebbe arrivato subito.",
+            "code": "total(List<int> votes) {\n  return votes.length;\n}\n\nvoid main() {\n  total([28, 30]).toUpperCase();\n}\n"
+          }
+        },
+        {
+          "title": "void: non c'è niente da restituire",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Se la funzione fa qualcosa e basta, il tipo è `void`. Puoi uscire prima con `return;`, ma non restituire un valore."
+            },
+            {
+              "type": "code",
+              "title": "Esce prima, senza valore",
+              "code": "int total(List<int> votes) {\n  var sum = 0;\n  for (final vote in votes) {\n    sum += vote;\n  }\n  return sum;\n}\n\ndouble average(List<int> votes) => total(votes) / votes.length;\n\nvoid report(String name, List<int> votes) {\n  if (votes.isEmpty) {\n    print('$name: nessun voto');\n    return; // esce prima, senza valore\n  }\n  print('$name: ${average(votes).toStringAsFixed(1)}');\n}\n\nvoid main() {\n  report('Ada', [30, 28]);\n  report('Ugo', [18, 15]);\n  report('Zoe', []);\n}\n",
+              "runtime": "dart",
+              "focus": "void report(String name, List<int> votes) {\n  if (votes.isEmpty) {\n    print('$name: nessun voto');\n    return; // esce prima, senza valore\n  }\n  print('$name: ${average(votes).toStringAsFixed(1)}');\n}"
+            },
+            {
+              "type": "details",
+              "title": "E void con la freccia?",
+              "text": "Dopo `=>` una `void` accetta qualsiasi espressione, e ne scarta il valore. Usala così solo per chiamare un'altra funzione: `void hello() => print('ciao');`."
+            }
+          ],
+          "question": {
+            "question": "Compila?",
+            "options": [
+              "Non compila: `void` non restituisce un valore",
+              "Sì, e chi chiama riceve `vuoto`",
+              "Sì, ma il testo viene scartato"
+            ],
+            "answer": 0,
+            "explanation": "In una `void` scrivi `return;` da solo, senza un valore. Se il testo serve a chi chiama, il tipo di ritorno è un altro.",
+            "code": "void report(int votes) {\n  if (votes == 0) return 'vuoto';\n  print('$votes voti');\n}\n"
+          }
+        },
+        {
+          "title": "Never: la funzione che non torna",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Una funzione che lancia **sempre** un errore non torna mai. Il suo tipo è `Never`.\n\nNon è pignoleria: il compilatore sa che dopo quella chiamata non si prosegue. Così qui sotto capisce che `size` non è più null. Con `void` non compilerebbe."
+            },
+            {
+              "type": "code",
+              "title": "Never aiuta il compilatore",
+              "runtime": "dart",
+              "code": "Never unsupported(String what) {\n  throw UnsupportedError('Formato non gestito: $what');\n}\n\nint pixels(String? size) {\n  if (size == null) unsupported('null');\n  // Qui 'size' è una String: unsupported non torna mai.\n  return int.parse(size.replaceAll('px', ''));\n}\n\nvoid main() {\n  print(pixels('24px'));\n  try {\n    pixels(null);\n  } on UnsupportedError catch (error) {\n    print(error.message);\n  }\n}\n",
+              "focus": "Never unsupported(String what) {\n  throw UnsupportedError('Formato non gestito: $what');\n}\n\nint pixels(String? size) {\n  if (size == null) unsupported('null');\n  // Qui 'size' è una String: unsupported non torna mai.\n  return int.parse(size.replaceAll('px', ''));\n}"
+            }
+          ],
+          "question": {
+            "question": "Quale tipo fa compilare `text.length`?",
+            "options": [
+              "`Never`",
+              "`Null`",
+              "`void`"
+            ],
+            "answer": 0,
+            "explanation": "Solo `Never` promette che la riga dopo non viene raggiunta. Quindi, se ci arrivi, `text` è una `String`.",
+            "code": "___ fail(String what) {\n  throw StateError('Manca $what');\n}\n\nint letters(String? text) {\n  if (text == null) fail('il testo');\n  return text.length;\n}\n"
+          }
+        },
+        {
+          "title": "Riassegnare non è modificare",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Un parametro è una variabile locale che punta all'oggetto di chi chiama.\n\n- Lo **riassegni**: cambia solo la tua variabile, fuori non se ne accorge nessuno\n- **Modifichi l'oggetto**: si vede anche fuori, perché l'oggetto è lo stesso"
+            },
+            {
+              "type": "code",
+              "title": "Riassegnare o modificare",
+              "runtime": "dart",
+              "code": "void invite(List<String> guests) {\n  guests.add('Nina'); // la lista di chi chiama\n  guests = ['nessuno']; // solo la variabile locale\n  print('dentro: $guests');\n}\n\nvoid main() {\n  final guests = ['Ugo'];\n  invite(guests);\n  print('fuori: $guests');\n}\n"
+            }
+          ],
+          "question": {
+            "question": "Che cosa stampa?",
+            "options": [
+              "`[5, 6]`",
+              "`[]`",
+              "`[1]`"
+            ],
+            "answer": 1,
+            "explanation": "`clear()` svuota l'unica lista che esiste. La riga dopo fa puntare `xs` a una lista nuova, che sparisce alla fine della funzione.",
+            "code": "void reset(List<int> xs) {\n  xs.clear();\n  xs = [1];\n}\n\nvoid main() {\n  final scores = [5, 6];\n  reset(scores);\n  print(scores);\n}\n"
+          }
+        },
+        {
+          "title": "Niente final davanti a un parametro",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Vuoi dire che un parametro non va riassegnato? `final` non è la strada: c'è una regola del linter, `parameter_assignments`.\n\nDavanti a un parametro, `final` e `var` sono riservati ai **primary constructor**, dove dichiarano un campo. Li vedi nella lezione 04-05. Altrove sono un errore."
+            }
+          ],
+          "question": {
+            "question": "Compila?",
+            "options": [
+              "Sì, e `message` non si può riassegnare",
+              "Sì, ma `final` è inutile",
+              "Non compila: `final` lì non è ammesso"
+            ],
+            "answer": 2,
+            "explanation": "Togli `final` e funziona. In una funzione normale quella parola non può stare davanti a un parametro.",
+            "code": "void log(final String message) => print(message);\n"
+          }
+        }
+      ],
+      "takeaways": [
+        "`=>` vuole un'espressione, e ne restituisce il valore.",
+        "Scrivi sempre il tipo di ritorno: senza è `dynamic`. Se non c'è niente da restituire, `void`.",
+        "`Never` segna le funzioni che lanciano sempre, e aiuta il compilatore con null.",
+        "Riassegnare un parametro non tocca chi chiama. Modificare l'oggetto sì."
+      ],
+      "updates": [
+        {
+          "kind": "removed",
+          "since": "Dart 3.13",
+          "text": "Il libro dice che `final` davanti a un parametro è inutile ma valido. Oggi `final` e `var` su un parametro normale sono un errore (`extraneous_modifier`), perché servono ai primary constructor. `dart fix` li toglie; per vietare la riassegnazione c'è il lint `parameter_assignments`.",
+          "url": "https://dart.dev/language/primary-constructors#parameter-modifier-restrictions"
+        },
+        {
+          "kind": "changed",
+          "since": "Dart 3.7",
+          "text": "Il libro usa la virgola finale nei parametri per guidare `dart format`. Oggi il formatter la mette da solo quando la lista va a capo e la toglie quando sta su una riga; per comandare tu serve `trailing_commas: preserve` in `analysis_options.yaml`.",
+          "url": "https://dart.dev/tools/dart-format"
+        },
+        {
+          "kind": "removed",
+          "since": "Dart 2.15",
+          "text": "Il libro cita, come sistema ormai vecchio, le native extensions (`import 'dart-ext:…'`). La VM non le supporta più: per il codice C c'è `dart:ffi`.",
+          "url": "https://github.com/dart-lang/sdk/blob/main/CHANGELOG.md#2150---2021-12-08"
+        }
+      ],
+      "exercise": {
+        "prompt": "Scrivi `isLeap` con `=>`, in una sola espressione. Un anno è bisestile se:\n\n- è divisibile per 4 ma non per 100\n- oppure è divisibile per 400",
+        "runtime": "dart",
+        "starter": "bool isLeap(int year) => throw UnimplementedError('isLeap');\n\nvoid main() {\n  const expected = {\n    2023: false,\n    2024: true,\n    1900: false,\n    2000: true,\n  };\n  for (final entry in expected.entries) {\n    if (isLeap(entry.key) != entry.value) {\n      throw StateError(\n        'isLeap(${entry.key}) doveva essere ${entry.value}',\n      );\n    }\n  }\n  print('✅');\n}\n",
+        "solution": "bool isLeap(int year) =>\n    year % 4 == 0 && year % 100 != 0 || year % 400 == 0;\n\nvoid main() {\n  const expected = {\n    2023: false,\n    2024: true,\n    1900: false,\n    2000: true,\n  };\n  for (final entry in expected.entries) {\n    if (isLeap(entry.key) != entry.value) {\n      throw StateError(\n        'isLeap(${entry.key}) doveva essere ${entry.value}',\n      );\n    }\n  }\n  print('✅');\n}\n"
+      }
+    },
+    {
+      "id": "03-05",
+      "title": "Funzioni come valori",
+      "goal": "Passare una funzione a un'altra senza perdere i controlli sui tipi.",
+      "bookSections": [
+        "3.4.1",
+        "3.4.2",
+        "3.4.6"
+      ],
+      "bookPages": "78-81, 83-84, 87",
+      "steps": [
+        {
+          "title": "Una funzione è un valore",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "\"Ordina questa lista\": sì, ma come? Il criterio lo passi tu, ed è una funzione.\n\nIn Dart una funzione è un oggetto: la metti in una variabile, la passi, la restituisci. Il suo tipo è la firma senza il nome: `int Function(String, String)` prende due stringhe e dà un intero."
+            },
+            {
+              "type": "code",
+              "title": "Una funzione in una variabile",
+              "code": "int byLength(String a, String b) => a.length - b.length;\nint byName(String a, String b) => a.compareTo(b);\n\nvoid main() {\n  // La stessa variabile, prima una funzione e poi l'altra.\n  int Function(String, String) order = byLength;\n  print(order('uva', 'fico')); // negativo: uva va prima\n  order = byName;\n  print(order('uva', 'fico')); // positivo: uva va dopo\n}\n",
+              "runtime": "dart"
+            }
+          ],
+          "question": {
+            "question": "Che tipo ha una variabile che contiene `isAdult`?",
+            "options": [
+              "`int Function(bool)`",
+              "`bool Function(int)`",
+              "`bool(int)`"
+            ],
+            "answer": 1,
+            "explanation": "Prima ciò che restituisce, poi `Function`, poi i parametri tra parentesi. È la firma, senza il nome.",
+            "code": "bool isAdult(int age) => age >= 18;\n\nfinal ___ check = isAdult;\n"
+          }
+        },
+        {
+          "title": "Usata una volta? Non darle un nome",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Una funzione che serve in un punto solo la scrivi lì: `(a, b) => …`, oppure `(a, b) { … }`. È una **funzione anonima**.\n\nI tipi di `a` e `b` non li ripeti: arrivano da chi la riceve. Qui è il parametro `compare` a dire che sono due `String`."
+            },
+            {
+              "type": "code",
+              "title": "Due criteri scritti sul posto",
+              "code": "List<String> sorted(\n  List<String> words,\n  int Function(String, String) compare,\n) {\n  final copy = words.toList();\n  copy.sort(compare);\n  return copy;\n}\n\nvoid main() {\n  const words = ['fico', 'arancia', 'uva'];\n  // a e b sono String: lo dice 'compare'.\n  print(sorted(words, (a, b) => a.compareTo(b)));\n  print(sorted(words, (a, b) => b.length - a.length));\n}\n",
+              "runtime": "dart"
+            }
+          ],
+          "question": {
+            "question": "Ordina le parole dalla più corta. Che cosa va nel buco?",
+            "options": [
+              "`(a, b) { a.length - b.length; }`",
+              "`a, b => a.length - b.length`",
+              "`(a, b) => a.length - b.length`"
+            ],
+            "answer": 2,
+            "explanation": "Due parametri vogliono le parentesi. E con le graffe serve un `return`: solo la freccia restituisce il valore da sola.",
+            "code": "void sortByLength(List<String> words) {\n  words.sort(___);\n}\n"
+          }
+        },
+        {
+          "title": "Senza un contesto, i tipi si perdono",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "In `final loose = (a, b) => a + b;` nessuno dice che cosa sono `a` e `b`. Diventano `dynamic`: compila quasi tutto, e gli errori li scopri a runtime.\n\nLa funzione merita un nome? Dichiarala con i suoi tipi, anche dentro un'altra funzione."
+            },
+            {
+              "type": "code",
+              "title": "Quando i tipi si perdono",
+              "runtime": "dart",
+              "code": "void main() {\n  // Nessun contesto: a e b sono dynamic.\n  final loose = (a, b) => a + b;\n  print(loose.runtimeType);\n  print(loose(2, 3));\n  print(loose('2', '3')); // nessuno protesta\n\n  // Una funzione locale, con i suoi tipi.\n  int strict(int a, int b) => a + b;\n  print(strict(2, 3));\n  // strict('2', '3');\n  // Errore: The argument type 'String' can't be assigned\n  // to the parameter type 'int'.\n}\n",
+              "focus": "  // Nessun contesto: a e b sono dynamic.\n  final loose = (a, b) => a + b;\n  print(loose.runtimeType);\n  print(loose(2, 3));\n  print(loose('2', '3')); // nessuno protesta\n\n  // Una funzione locale, con i suoi tipi.\n  int strict(int a, int b) => a + b;\n  print(strict(2, 3));\n  // strict('2', '3');\n  // Errore: The argument type 'String' can't be assigned\n  // to the parameter type 'int'."
+            },
+            {
+              "type": "details",
+              "title": "E il tipo di ritorno?",
+              "text": "Quello viene dedotto dal corpo. In `final same = (a, b) => a == b;` il tipo è `bool Function(dynamic, dynamic)`. Con `(int a, int b) => a == b` i parametri sarebbero due `int`."
+            }
+          ],
+          "question": {
+            "question": "Volevi sommare due numeri, ma arrivano due testi. Che cosa stampa?",
+            "options": [
+              "`23`",
+              "Non compila: servono due numeri",
+              "`5`"
+            ],
+            "answer": 0,
+            "explanation": "`a` e `b` sono `dynamic`, quindi `+` va bene anche per le stringhe: le attacca. Con `int add(int a, int b)` non avrebbe compilato.",
+            "code": "void main() {\n  final add = (a, b) => a + b;\n  print(add('2', '3'));\n}\n"
+          }
+        },
+        {
+          "title": "Function da solo accetta tutto",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Il tipo `Function`, senza firma, rinuncia ai controlli. Accetta qualsiasi funzione, e lascia passare qualsiasi chiamata.\n\nScrivi sempre la firma: `int Function(String)`."
+            }
+          ],
+          "question": {
+            "question": "`int.parse` vuole un testo. Che cosa succede?",
+            "options": [
+              "Compila, e ignora gli argomenti in più",
+              "Non compila: gli argomenti sono sbagliati",
+              "Compila, e si ferma a runtime"
+            ],
+            "answer": 2,
+            "explanation": "`Function` non sa quali parametri servano, e la chiamata lancia un `NoSuchMethodError`. Con `int Function(String)` l'errore sarebbe arrivato subito.",
+            "code": "final Function read = int.parse;\n\nvoid main() {\n  read(1, 2, 3);\n}\n"
+          }
+        },
+        {
+          "title": "Esiste già? Passa il suo nome",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "`(x) => print(x)` non aggiunge niente a `print`: gli gira il parametro e basta. Passa direttamente `print`.\n\nIl nome di una funzione senza parentesi si chiama **tear-off**. Vale per funzioni, metodi (`buffer.write`) e costruttori (`StringBuffer.new`)."
+            },
+            {
+              "type": "code",
+              "title": "Tear-off",
+              "runtime": "dart",
+              "code": "void main() {\n  final buffer = StringBuffer();\n\n  final numbers = ['12', '7', '30'].map(int.parse).toList();\n  numbers.forEach(print);\n  numbers.forEach(buffer.write);\n  print(buffer);\n}\n"
+            }
+          ],
+          "question": {
+            "question": "Vuoi stampare ogni frutto. Che cosa va nel buco?",
+            "options": [
+              "`print`",
+              "`print()`",
+              "`print(fruit)`"
+            ],
+            "answer": 0,
+            "explanation": "Senza parentesi passi la funzione, e sarà `forEach` a chiamarla con ogni frutto. Con le parentesi la chiami tu, subito.",
+            "code": "void show(List<String> fruits) {\n  fruits.forEach(___);\n}\n"
+          }
+        },
+        {
+          "title": "save o save()? Due cose diverse",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Una funzione che passi perché parta più tardi è una **callback**.\n\n- `onTap: save` passa la funzione: partirà al tocco\n- `onTap: save()` la chiama **subito**, e passa quello che restituisce\n\nÈ l'errore più comune con le callback di Flutter."
+            }
+          ],
+          "question": {
+            "question": "Compila?",
+            "options": [
+              "Non compila: passa il risultato, non la funzione",
+              "Sì, e stampa `salvato` due volte",
+              "Sì, e stampa `salvato` una volta"
+            ],
+            "answer": 0,
+            "explanation": "`run` aspetta una funzione, e il risultato di `save()` è `void`. La chiamata giusta è `run(save)`.",
+            "code": "void run(void Function() job) => job();\n\nvoid save() => print('salvato');\n\nvoid main() {\n  run(save());\n}\n"
+          }
+        }
+      ],
+      "takeaways": [
+        "Il tipo di una funzione è la sua firma: `bool Function(int)`. Il solo `Function` rinuncia ai controlli.",
+        "Una funzione anonima prende i tipi dal contesto. Senza contesto sono `dynamic`.",
+        "Se una funzione anonima gira soltanto i parametri, passa il nome della funzione, senza parentesi."
+      ],
+      "updates": [
+        {
+          "kind": "added",
+          "since": "Dart 3.7",
+          "text": "Per i parametri che una callback non usa oggi si scrive `(_, _) => …`: `_` non crea nessuna variabile e si può ripetere. Prima servivano nomi diversi, `(_, __)`.",
+          "url": "https://dart.dev/language/variables#wildcard-variables"
+        },
+        {
+          "kind": "removed",
+          "since": "Dart 3.13",
+          "text": "Tra le forme equivalenti di una funzione anonima il libro elenca `(final a, final b) => …` e `(var a, var b) => …`: oggi non compilano. Restano `(a, b)` e `(int a, int b)`.",
+          "url": "https://dart.dev/language/functions#parameter-modifiers"
+        }
+      ],
+      "exercise": {
+        "prompt": "Scrivi `keep`: restituisce una nuova lista con i soli elementi che superano `test`. Usa un ciclo, non `where`.\n\nPoi guarda le tre chiamate in `main`: una passa un tear-off, due una funzione anonima.",
+        "runtime": "dart",
+        "starter": "List<int> keep(List<int> values, bool Function(int) test) {\n  throw UnimplementedError('Scrivi keep');\n}\n\nbool isPositive(int value) => value > 0;\n\nvoid check(List<int> actual, List<int> expected) {\n  if ('$actual' != '$expected') {\n    throw StateError('atteso $expected, ottenuto $actual');\n  }\n}\n\nvoid main() {\n  const values = [-3, 0, 4, 7, 10];\n  check(keep(values, isPositive), [4, 7, 10]);\n  check(keep(values, (value) => value.isEven), [0, 4, 10]);\n  check(keep(values, (_) => false), []);\n  print('✅');\n}\n",
+        "solution": "List<int> keep(List<int> values, bool Function(int) test) {\n  final kept = <int>[];\n  for (final value in values) {\n    if (test(value)) kept.add(value);\n  }\n  return kept;\n}\n\nbool isPositive(int value) => value > 0;\n\nvoid check(List<int> actual, List<int> expected) {\n  if ('$actual' != '$expected') {\n    throw StateError('atteso $expected, ottenuto $actual');\n  }\n}\n\nvoid main() {\n  const values = [-3, 0, 4, 7, 10];\n  check(keep(values, isPositive), [4, 7, 10]);\n  check(keep(values, (value) => value.isEven), [0, 4, 10]);\n  check(keep(values, (_) => false), []);\n  print('✅');\n}\n"
+      }
+    },
+    {
+      "id": "03-06",
+      "title": "Parametri con nome e facoltativi",
+      "goal": "Disegnare una firma che si legge bene da chi la chiama.",
+      "bookSections": [
+        "3.4.3",
+        "3.4.3.1",
+        "3.4.3.2"
+      ],
+      "bookPages": "81-85",
+      "steps": [
+        {
+          "title": "Dai un nome agli argomenti",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "`resize(true, false)`: vero che cosa? Devi aprire la documentazione. `resize(keepRatio: true, animate: false)` invece si legge da sola.\n\nSono i parametri **con nome**: li dichiari tra graffe, dopo quelli normali, obbligatori e in ordine (**posizionali**). Chi chiama scrive `nome: valore`, nell'ordine che vuole, anche prima dei posizionali."
+            },
+            {
+              "type": "note",
+              "text": "I costruttori dei widget usano quasi solo questi."
+            }
+          ],
+          "question": {
+            "question": "Vuoi larghezza 80 e proporzioni libere. Come chiami `resize`?",
+            "options": [
+              "`80, false`",
+              "`80, keepRatio: false`",
+              "`80, keepRatio = false`"
+            ],
+            "answer": 1,
+            "explanation": "Un parametro tra graffe si passa solo con il nome, seguito dai due punti. `false` da solo sarebbe un secondo posizionale, che la firma non ha.",
+            "code": "void resize(int width, {bool keepRatio = true}) {\n  print('$width, proporzioni: $keepRatio');\n}\n\nvoid main() {\n  resize(___);\n}\n"
+          }
+        },
+        {
+          "title": "Chi si può omettere ha un valore",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Se chi chiama non lo passa, un parametro deve valere qualcosa lo stesso. Hai tre strade:\n\n- un **default**, che deve essere una costante: `bool symbolFirst = false`\n- un tipo nullable: `String? note` vale null\n- `required`: ha un nome, ma non si può omettere"
+            },
+            {
+              "type": "code",
+              "title": "Con nome",
+              "runtime": "dart",
+              "code": "String price(\n  int cents, {\n  required String currency,\n  bool symbolFirst = false,\n  String? note,\n}) {\n  final amount = (cents / 100).toStringAsFixed(2);\n  final text = symbolFirst\n      ? '$currency$amount'\n      : '$amount $currency';\n  return note == null ? text : '$text ($note)';\n}\n\nvoid main() {\n  print(price(1250, currency: '€'));\n  print(price(1250, symbolFirst: true, currency: r'$'));\n  print(price(900, currency: '€', note: 'spedizione inclusa'));\n  // price(1250);\n  // Errore: The named parameter 'currency' is required.\n}\n",
+              "focus": "String price(\n  int cents, {\n  required String currency,\n  bool symbolFirst = false,\n  String? note,\n}) {\n  final amount = (cents / 100).toStringAsFixed(2);\n  final text = symbolFirst\n      ? '$currency$amount'\n      : '$amount $currency';\n  return note == null ? text : '$text ($note)';\n}"
+            }
+          ],
+          "question": {
+            "question": "Compila?",
+            "options": [
+              "Sì: omesso, `level` è un testo vuoto",
+              "Non compila: omesso, `level` varrebbe null",
+              "Sì, ma `log()` si ferma a runtime"
+            ],
+            "answer": 1,
+            "explanation": "Una `String` non ammette null. Rimedi: `String level = 'info'`, `String? level`, oppure `required String level`.",
+            "code": "void log(String message, {String level}) {\n  print('$level: $message');\n}\n"
+          }
+        },
+        {
+          "title": "required e ? vanno d'accordo",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "`required String? note` sembra una contraddizione, ma dice due cose diverse:\n\n- `required`: l'argomento va scritto\n- `?`: il suo valore può essere null\n\nChi chiama deve dire apposta che la nota non c'è."
+            }
+          ],
+          "question": {
+            "question": "Non c'è un titolo. Quale chiamata compila?",
+            "options": [
+              "`title: null`",
+              "`null`",
+              "`title`"
+            ],
+            "answer": 0,
+            "explanation": "`null` da solo sarebbe un argomento posizionale, che la firma non prevede. E `show()`, senza niente, non compilerebbe.",
+            "code": "void show({required String? title}) {\n  print(title ?? 'Senza titolo');\n}\n\nvoid main() {\n  show(___);\n}\n"
+          }
+        },
+        {
+          "title": "Con le quadre conta la posizione",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "L'altro modo di rendere facoltativo un parametro sono le parentesi quadre: `[…]`.\n\nNiente nomi: chi chiama riempie i posti **da sinistra a destra**, e si ferma dove vuole. Non può saltarne uno."
+            },
+            {
+              "type": "code",
+              "title": "Posizionali opzionali",
+              "runtime": "dart",
+              "code": "String page(String base, [String section = 'home', int? n]) {\n  final path = '$base/$section';\n  return n == null ? path : '$path?page=$n';\n}\n\nvoid main() {\n  print(page('/shop'));\n  print(page('/shop', 'scarpe'));\n  // Per arrivare a 'n' bisogna passare anche 'section'.\n  print(page('/shop', 'home', 2));\n}\n"
+            }
+          ],
+          "question": {
+            "question": "Vuoi spostare solo `y`, di 5. Come fai?",
+            "options": [
+              "`y: 5`",
+              "`0, 5`",
+              "`, 5`"
+            ],
+            "answer": 1,
+            "explanation": "Per arrivare a `y` devi passare anche `x`. Se capita spesso, la firma giusta è `{int x = 0, int y = 0}`, e la chiamata `move(y: 5)`.",
+            "code": "void move([int x = 0, int y = 0]) => print('$x, $y');\n\nvoid main() {\n  move(___);\n}\n"
+          }
+        },
+        {
+          "title": "Graffe o quadre, mai insieme",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Il gruppo dei facoltativi sta in fondo alla firma, ed è **uno solo**."
+            },
+            {
+              "type": "table",
+              "headers": [
+                "",
+                "`{…}` con nome",
+                "`[…]` posizionali"
+              ],
+              "rows": [
+                [
+                  "Come si passano",
+                  "`f(size: 3)`",
+                  "`f(3)`"
+                ],
+                [
+                  "Ordine",
+                  "libero",
+                  "quello della firma"
+                ],
+                [
+                  "Saltarne uno",
+                  "sì",
+                  "no, solo gli ultimi"
+                ],
+                [
+                  "`required`",
+                  "sì",
+                  "no"
+                ],
+                [
+                  "Di solito",
+                  "opzioni, callback, widget",
+                  "uno o due valori ovvi"
+                ]
+              ]
+            },
+            {
+              "type": "note",
+              "text": "Oltre il secondo argomento, e per ogni `bool`, preferisci i nomi."
+            }
+          ],
+          "question": {
+            "question": "Quale firma compila?",
+            "options": [
+              "`[int? delay], {bool copy = false}`",
+              "`{int? delay, bool copy = false}`",
+              "`{int delay, bool copy = false}`"
+            ],
+            "answer": 1,
+            "explanation": "I due gruppi non stanno insieme. E `int delay` omesso varrebbe null: serve `?`, un default o `required`.",
+            "code": "void send(String to, ___) {}\n"
+          }
+        },
+        {
+          "title": "Con le callback, il nome dice quando",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Una funzione può ricevere due callback. Senza nomi, quale parte se va bene e quale se va male? `onValid` e `onError` lo dicono da sole.\n\nUna callback facoltativa è nullable: prima di chiamarla, controlla che ci sia."
+            },
+            {
+              "type": "code",
+              "title": "Callback con nome",
+              "runtime": "dart",
+              "code": "void parseAge(\n  String text, {\n  required void Function(int) onValid,\n  void Function(String)? onError,\n}) {\n  final age = int.tryParse(text);\n  if (age != null && age >= 0) {\n    onValid(age);\n  } else if (onError != null) {\n    onError('\"$text\" non è un\\'età');\n  }\n}\n\nvoid main() {\n  parseAge('36', onValid: (age) => print('Età: $age'));\n  parseAge('boh', onValid: print, onError: print);\n  parseAge('boh', onValid: print); // errore ignorato\n}\n",
+              "focus": "void parseAge(\n  String text, {\n  required void Function(int) onValid,\n  void Function(String)? onError,\n}) {\n  final age = int.tryParse(text);\n  if (age != null && age >= 0) {\n    onValid(age);\n  } else if (onError != null) {\n    onError('\"$text\" non è un\\'età');\n  }\n}"
+            }
+          ],
+          "question": {
+            "question": "Che cosa stampa?",
+            "options": [
+              "Non compila: manca `onError`",
+              "`0 / 4`",
+              "`4`"
+            ],
+            "answer": 2,
+            "explanation": "Dividere per zero è un errore, ma nessuno ha passato `onError`: non succede niente. La seconda chiamata va bene, e parte `onDone`.",
+            "code": "void divide(\n  int a,\n  int b, {\n  required void Function(int) onDone,\n  void Function()? onError,\n}) {\n  if (b != 0) onDone(a ~/ b);\n  if (b == 0 && onError != null) onError();\n}\n\nvoid main() {\n  divide(8, 0, onDone: print);\n  divide(8, 2, onDone: print);\n}\n"
+          }
+        }
+      ],
+      "takeaways": [
+        "`{}` per i parametri con nome, `[]` per i posizionali facoltativi: in fondo, e mai insieme.",
+        "Un parametro che si può omettere ha un default costante, oppure un tipo nullable.",
+        "`required` obbliga a scriverlo, anche quando il valore può essere null.",
+        "Oltre il secondo argomento, e per ogni `bool`, preferisci i nomi."
+      ],
+      "exercise": {
+        "prompt": "Chi chiama `label` senza `color` o `size` si ritrova un `null` nel testo. Cambia solo la **firma**, non `main`:\n\n- `text` resta posizionale\n- `color`, se non passato, vale `grigio`\n- `size`, se non passato, vale `12`\n- nessuno dei tre è più nullable",
+        "runtime": "dart",
+        "starter": "String label(String? text, {String? color, int? size}) =>\n    '$text/$color/$size';\n\nvoid check(String actual, String expected) {\n  if (actual != expected) {\n    throw StateError('atteso \"$expected\", ottenuto \"$actual\"');\n  }\n}\n\nvoid main() {\n  check(label('nuovo'), 'nuovo/grigio/12');\n  check(label('nuovo', color: 'rosso'), 'nuovo/rosso/12');\n  check(label(size: 20, 'saldi'), 'saldi/grigio/20');\n  print('✅');\n}\n",
+        "solution": "String label(\n  String text, {\n  String color = 'grigio',\n  int size = 12,\n}) => '$text/$color/$size';\n\nvoid check(String actual, String expected) {\n  if (actual != expected) {\n    throw StateError('atteso \"$expected\", ottenuto \"$actual\"');\n  }\n}\n\nvoid main() {\n  check(label('nuovo'), 'nuovo/grigio/12');\n  check(label('nuovo', color: 'rosso'), 'nuovo/rosso/12');\n  check(label(size: 20, 'saldi'), 'saldi/grigio/20');\n  print('✅');\n}\n"
+      }
+    },
+    {
+      "id": "03-07",
+      "title": "Funzioni annidate e closure",
+      "goal": "Tenere un aiutante vicino a chi lo usa, e capire che cosa ricorda una closure.",
+      "bookSections": [
+        "3.4.4",
+        "3.4.6"
+      ],
+      "bookPages": "85-88",
+      "steps": [
+        {
+          "title": "Un aiutante che vive nella funzione",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Una riga di codice si ripete, lavora sulle variabili della funzione, e a nessun altro interessa. Mettila in una funzione **dentro** la funzione.\n\nQuella interna vede tutto ciò che la circonda: parametri, variabili, fino al livello del file. Da fuori, invece, lei non si vede."
+            },
+            {
+              "type": "code",
+              "title": "Tre righe di scontrino",
+              "code": "String receipt(int price, int shipping) {\n  final out = StringBuffer();\n\n  // Vive solo qui, e lavora su 'out' senza riceverlo.\n  void line(String label, int cents) {\n    out.writeln('$label: ${(cents / 100).toStringAsFixed(2)} €');\n  }\n\n  line('Articoli', price);\n  line('Spedizione', shipping);\n  line('Totale', price + shipping);\n  return '$out';\n}\n\nvoid main() {\n  print(receipt(1990, 500));\n  // line('Sconto', 100);\n  // Errore: The function 'line' isn't defined.\n}\n",
+              "runtime": "dart",
+              "focus": "String receipt(int price, int shipping) {\n  final out = StringBuffer();\n\n  // Vive solo qui, e lavora su 'out' senza riceverlo.\n  void line(String label, int cents) {\n    out.writeln('$label: ${(cents / 100).toStringAsFixed(2)} €');\n  }\n\n  line('Articoli', price);\n  line('Spedizione', shipping);\n  line('Totale', price + shipping);\n  return '$out';\n}"
+            }
+          ],
+          "question": {
+            "question": "Compila?",
+            "options": [
+              "Sì: `square` è già stata dichiarata sopra",
+              "Sì, ma solo dopo aver chiamato `cube`",
+              "Non compila: `square` esiste solo dentro `cube`"
+            ],
+            "answer": 2,
+            "explanation": "Una funzione annidata si vede solo dentro quella che la contiene. Se serve anche fuori, dichiarala fuori.",
+            "code": "int cube(int side) {\n  int square(int n) => n * n;\n  return square(side) * side;\n}\n\nfinal area = square(9);\n"
+          }
+        },
+        {
+          "title": "Dentro, prima dichiari e poi usi",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "A livello di file l'ordine non conta: puoi chiamare una funzione scritta più in basso.\n\nDentro un'altra funzione invece conta. Una funzione locale segue le regole delle variabili locali: va dichiarata **prima** di usarla."
+            }
+          ],
+          "question": {
+            "question": "Compila?",
+            "options": [
+              "Sì, e stampa `salvato`",
+              "Non compila: `save` è usata prima di esistere",
+              "Sì, ma si ferma a runtime"
+            ],
+            "answer": 1,
+            "explanation": "Scambia le due righe e funziona. Se `save` fosse fuori da `main`, l'ordine non avrebbe importanza.",
+            "code": "void main() {\n  save();\n  void save() => print('salvato');\n}\n"
+          }
+        },
+        {
+          "title": "Una closure ricorda la variabile",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Una funzione interna usa le variabili di fuori. Le tiene d'occhio, non le fotografa: ricorda la **variabile**, non il valore che aveva.\n\nSe la passi a qualcuno o la restituisci, quelle variabili restano vive con lei. Si chiama **closure**."
+            }
+          ],
+          "question": {
+            "question": "Che cosa stampa?",
+            "options": [
+              "`1`",
+              "`5`",
+              "Non compila: `n` è fuori da `show`"
+            ],
+            "answer": 1,
+            "explanation": "Quando `show` viene chiamata, `n` vale 5. Il valore che aveva alla dichiarazione non conta.",
+            "code": "void main() {\n  var n = 1;\n  void show() => print(n);\n  n = 5;\n  show();\n}\n"
+          }
+        },
+        {
+          "title": "Ogni chiamata ha le sue variabili",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Come il distributore di numerini alle poste: ogni sportello ha il suo, e conta per sé.\n\nOgni volta che chiami `ticketMachine` nasce un `last` nuovo. La closure restituita se lo porta via, e lo ritrova alla chiamata dopo."
+            },
+            {
+              "type": "code",
+              "title": "Variabili che sopravvivono",
+              "runtime": "dart",
+              "code": "String Function() ticketMachine(String desk) {\n  var last = 0;\n  return () {\n    last++;\n    return '$desk$last';\n  };\n}\n\nvoid main() {\n  final post = ticketMachine('P');\n  final bank = ticketMachine('B');\n  print(post());\n  print(post());\n  print(bank()); // il suo 'last' è un altro\n\n  // Ogni giro del for ha la sua 'i'.\n  final jobs = <void Function()>[];\n  for (var i = 0; i < 3; i++) {\n    jobs.add(() => print('lavoro $i'));\n  }\n  for (final job in jobs) {\n    job();\n  }\n}\n",
+              "focus": "String Function() ticketMachine(String desk) {\n  var last = 0;\n  return () {\n    last++;\n    return '$desk$last';\n  };\n}\n\nvoid main() {\n  final post = ticketMachine('P');\n  final bank = ticketMachine('B');\n  print(post());\n  print(post());\n  print(bank()); // il suo 'last' è un altro"
+            },
+            {
+              "type": "details",
+              "title": "E dentro un ciclo?",
+              "text": "Anche ogni giro del `for` ha la sua `i`. Nel resto dell'esempio tre closure nascono in tre giri, e stampano `lavoro 0`, `lavoro 1` e `lavoro 2`."
+            }
+          ],
+          "question": {
+            "question": "Che cosa stampa?",
+            "options": [
+              "`3`",
+              "`2`",
+              "`1`"
+            ],
+            "answer": 2,
+            "explanation": "`post` e `bank` nascono da due chiamate diverse, e ognuna ha il suo `last`. Quello di `bank` parte da zero.",
+            "code": "int Function() counter() {\n  var last = 0;\n  return () => ++last;\n}\n\nvoid main() {\n  final post = counter();\n  final bank = counter();\n  post();\n  post();\n  print(bank());\n}\n"
+          }
+        },
+        {
+          "title": "Un livello basta",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Annidare non costa in velocità, costa a chi legge: oltre il primo livello si perde il conto di chi vede che cosa.\n\nL'aiutante non usa le variabili di fuori? Portalo fuori, con un nome che inizia con `_`: è privato alla libreria, cioè al file."
+            },
+            {
+              "type": "details",
+              "title": "Tre buone abitudini con le funzioni",
+              "text": "- Scrivi sempre il tipo di ritorno, `void` compreso\n- Preferisci il tear-off a una closure che gira soltanto i parametri\n- Non scrivere `= null` per un parametro nullable: null è già il suo default"
+            }
+          ],
+          "question": {
+            "question": "Quale aiutante conviene portare fuori?",
+            "options": [
+              "`half`: non usa niente di `finalPrice`",
+              "`cut`: è l'ultimo a essere chiamato",
+              "Nessuno: più aiutanti dentro, più è chiaro"
+            ],
+            "answer": 0,
+            "explanation": "`half` lavora solo sul suo parametro: fuori diventa `_half`. `cut` invece usa `discount`, e lì dentro sta bene.",
+            "code": "int finalPrice(int cents, int discount) {\n  int half(int n) => n ~/ 2;\n  int cut(int n) => n - discount;\n  return cut(half(cents));\n}\n"
+          }
+        }
+      ],
+      "takeaways": [
+        "Una funzione annidata si vede solo dentro quella che la contiene, e ne vede le variabili.",
+        "Una closure ricorda le variabili, non i valori: se cambiano, vede il cambiamento.",
+        "Un livello di annidamento va bene. Se non usa le variabili esterne, portala fuori con un `_`."
+      ],
+      "exercise": {
+        "prompt": "Un doppio tocco su \"Paga\" non deve pagare due volte.\n\nScrivi `once`: riceve un'azione e restituisce una funzione. La prima chiamata esegue l'azione, le altre non fanno niente.",
+        "runtime": "dart",
+        "starter": "void Function() once(void Function() action) {\n  throw UnimplementedError('Scrivi once');\n}\n\nvoid main() {\n  var payments = 0;\n  final pay = once(() => payments++);\n  if (payments != 0) {\n    throw StateError('once ha eseguito l\\'azione da sola');\n  }\n\n  pay();\n  pay();\n  if (payments != 1) {\n    throw StateError('atteso 1 pagamento, fatti: $payments');\n  }\n\n  once(() => payments++)();\n  if (payments != 2) {\n    throw StateError('ogni once deve ricordare per sé');\n  }\n  print('✅');\n}\n",
+        "solution": "void Function() once(void Function() action) {\n  var done = false;\n  return () {\n    if (done) return;\n    done = true;\n    action();\n  };\n}\n\nvoid main() {\n  var payments = 0;\n  final pay = once(() => payments++);\n  if (payments != 0) {\n    throw StateError('once ha eseguito l\\'azione da sola');\n  }\n\n  pay();\n  pay();\n  if (payments != 1) {\n    throw StateError('atteso 1 pagamento, fatti: $payments');\n  }\n\n  once(() => payments++)();\n  if (payments != 2) {\n    throw StateError('ogni once deve ricordare per sé');\n  }\n  print('✅');\n}\n"
+      }
+    },
+    {
+      "id": "03-08",
+      "title": "assert: dichiara le tue ipotesi",
+      "goal": "Scoprire un tuo errore mentre sviluppi, senza costi per chi usa l'app.",
+      "bookSections": [
+        "3.4.5"
+      ],
+      "bookPages": "86-87",
+      "steps": [
+        {
+          "title": "Un'ipotesi che deve essere vera",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Uno sconto del 250% dà un prezzo negativo, e te ne accorgi tre schermate dopo.\n\n`assert(condition, 'messaggio')` scrive l'ipotesi nel codice. Se è vera non succede niente. Se è falsa lancia un `AssertionError` con il tuo messaggio, proprio lì."
+            },
+            {
+              "type": "code",
+              "title": "Un'ipotesi falsa",
+              "runtime": "dart",
+              "code": "double discounted(double price, int percent) {\n  assert(\n    percent >= 0 && percent <= 100,\n    'percent va da 0 a 100, ricevuto $percent',\n  );\n  return price * (100 - percent) / 100;\n}\n\nvoid main() {\n  print(discounted(79.9, 25).toStringAsFixed(2));\n  try {\n    // Con gli assert spenti stamperebbe un prezzo negativo.\n    print(discounted(79.9, 250).toStringAsFixed(2));\n  } on AssertionError catch (error) {\n    print('Assert: ${error.message}');\n  }\n}\n",
+              "focus": "double discounted(double price, int percent) {\n  assert(\n    percent >= 0 && percent <= 100,\n    'percent va da 0 a 100, ricevuto $percent',\n  );\n  return price * (100 - percent) / 100;\n}"
+            },
+            {
+              "type": "note",
+              "text": "La condizione dice che cosa deve essere **vero**, non quando c'è un errore. È facile scriverla al contrario."
+            },
+            {
+              "type": "details",
+              "title": "Succede anche ai libri?",
+              "text": "Sì. A pagina 86, per pretendere una stringa non vuota, il libro controlla `json.isEmpty`. La condizione giusta è `assert(json.isNotEmpty, …)`."
+            }
+          ],
+          "question": {
+            "question": "Servono almeno due giocatori. Che cosa va nel buco?",
+            "options": [
+              "`players.length < 2`",
+              "`players.length >= 2`",
+              "`players.isEmpty`"
+            ],
+            "answer": 1,
+            "explanation": "Scrivi ciò che deve essere vero: il messaggio appare quando non lo è. `players.length < 2` è al contrario: si fermerebbe proprio quando i giocatori bastano.",
+            "code": "void play(List<String> players) {\n  assert(___, 'servono due giocatori');\n  print('Si gioca!');\n}\n"
+          }
+        },
+        {
+          "title": "Nell'app pubblicata non c'è più",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Gli assert lavorano solo mentre sviluppi. Nell'app pubblicata spariscono: non costano niente, ma **non proteggono** nessuno."
+            },
+            {
+              "type": "table",
+              "headers": [
+                "Dove",
+                "Assert"
+              ],
+              "rows": [
+                [
+                  "Flutter in debug (`flutter run`) e nei test (`flutter test`)",
+                  "attivi"
+                ],
+                [
+                  "Flutter in profile e in release",
+                  "ignorati"
+                ],
+                [
+                  "`dart run`",
+                  "ignorati, a meno di `--enable-asserts`"
+                ],
+                [
+                  "`dart compile js`",
+                  "ignorati, a meno di `--enable-asserts`"
+                ]
+              ]
+            }
+          ],
+          "question": {
+            "question": "Un utente ha scaricato l'app dallo store. Lì qualcosa chiama `discounted(79.9, 250)`. Che cosa succede?",
+            "options": [
+              "Esce un prezzo negativo",
+              "L'errore viene registrato, e si va avanti",
+              "L'app si ferma con il tuo messaggio"
+            ],
+            "answer": 0,
+            "explanation": "È una release: l'assert non c'è, e il conto va avanti con un numero sbagliato."
+          }
+        },
+        {
+          "title": "Nella condizione non fare niente",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "In release sparisce **tutta** la riga, condizione compresa. Non viene nemmeno valutata.\n\nQuindi lì dentro guarda e basta. Se devi togliere, aggiungere o salvare qualcosa, fallo prima, conserva il risultato, e controlla quello."
+            }
+          ],
+          "question": {
+            "question": "Chiami `finish` in release. Che cosa succede a `job`?",
+            "options": [
+              "Resta in coda",
+              "Viene tolto, senza il controllo",
+              "Viene tolto, e se manca l'app si ferma"
+            ],
+            "answer": 0,
+            "explanation": "Insieme all'assert sparisce anche `queue.remove(job)`. Scrivi `final removed = queue.remove(job);`, e poi `assert(removed, …)`.",
+            "code": "void finish(List<String> queue, String job) {\n  assert(queue.remove(job), 'job sconosciuto');\n}\n"
+          }
+        },
+        {
+          "title": "Per i dati da fuori serve un if",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "`assert` è per gli errori di **chi scrive il codice**: un collega che passa un numero fuori intervallo.\n\nUn utente, un file o un server possono sbagliare anche in produzione. Lì serve un `if` che lancia un'eccezione vera, o un messaggio a schermo."
+            },
+            {
+              "type": "code",
+              "title": "Assert o eccezione",
+              "runtime": "dart",
+              "code": "/// 'percent' arriva da un campo di testo: può essere di tutto.\nint parsePercent(String text) {\n  final percent = int.tryParse(text);\n  if (percent == null || percent < 0 || percent > 100) {\n    throw FormatException('Percentuale non valida', text);\n  }\n  return percent;\n}\n\nvoid main() {\n  print(parsePercent('15'));\n  try {\n    parsePercent('quindici');\n  } on FormatException catch (error) {\n    print('${error.message}: ${error.source}');\n  }\n}\n",
+              "focus": "/// 'percent' arriva da un campo di testo: può essere di tutto.\nint parsePercent(String text) {\n  final percent = int.tryParse(text);\n  if (percent == null || percent < 0 || percent > 100) {\n    throw FormatException('Percentuale non valida', text);\n  }\n  return percent;\n}"
+            }
+          ],
+          "question": {
+            "question": "L'utente scrive la sua età in un campo. Come controlli che sia un numero?",
+            "options": [
+              "Con un `assert`: è fatto per controllare",
+              "Con un `if`, e un messaggio a schermo",
+              "Con tutti e due, per sicurezza"
+            ],
+            "answer": 1,
+            "explanation": "Un utente che sbaglia non è un bug, e succede soprattutto in produzione. Aggiungere l'assert fermerebbe solo te, in debug, su un caso previsto."
+          }
+        }
+      ],
+      "takeaways": [
+        "`assert` lancia un `AssertionError` quando la condizione è falsa.",
+        "Funziona in debug. In release sparisce, condizione compresa.",
+        "Assert per gli errori di chi programma, eccezioni per i dati che arrivano da fuori."
+      ]
+    },
+    {
+      "id": "03-09",
+      "title": "typedef: dai un nome a un tipo",
+      "goal": "Accorciare un tipo che si ripete, sapendo che resta lo stesso.",
+      "bookSections": [
+        "3.6"
+      ],
+      "bookPages": "88-89",
+      "steps": [
+        {
+          "title": "Un secondo nome per un tipo lungo",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "`Map<String, List<int>>` in sei firme stanca, e non dice a che cosa serve. Dagli un nome: `typedef Nome = Tipo;`.\n\nÈ un **alias**, un secondo nome per un tipo che esiste già. Si scrive in UpperCamelCase, come una classe."
+            },
+            {
+              "type": "code",
+              "title": "Tipi con un nome",
+              "runtime": "dart",
+              "code": "typedef Points = List<int>;\ntypedef Scores = Map<String, Points>;\ntypedef Rule = bool Function(int value);\n\nScores keepOnly(Scores scores, Rule rule) => scores.map(\n  (player, points) =>\n      MapEntry(player, points.where(rule).toList()),\n);\n\nvoid main() {\n  final Scores scores = {\n    'Ada': [10, -1, 8],\n    'Ugo': [-3, 5],\n  };\n  print(keepOnly(scores, (points) => points > 0));\n\n  // Nessun tipo nuovo: stampa List<int>, non Points.\n  print(Points);\n}\n",
+              "focus": "typedef Points = List<int>;\ntypedef Scores = Map<String, Points>;\ntypedef Rule = bool Function(int value);\n\nScores keepOnly(Scores scores, Rule rule) => scores.map(\n  (player, points) =>\n      MapEntry(player, points.where(rule).toList()),\n);"
+            },
+            {
+              "type": "details",
+              "title": "Per quali tipi funziona?",
+              "text": "Per tutti: collezioni, funzioni, record, anche un altro alias (`Scores` usa `Points`). Può avere parametri di tipo: con `typedef Rule<T> = bool Function(T value);` scrivi `Rule<int>`, o `Rule<String>`."
+            }
+          ],
+          "question": {
+            "question": "`Check` è una funzione che riceve un `int` e risponde sì o no. Che cosa va nel buco?",
+            "options": [
+              "`(int) => bool`",
+              "`bool Function(int)`",
+              "`bool(int)`"
+            ],
+            "answer": 1,
+            "explanation": "A destra dell'uguale va un tipo normale, scritto come lo scriveresti in una firma. La forma con `=>` è di TypeScript.",
+            "code": "typedef Check = ___;\n\nfinal Check isEven = (n) => n.isEven;\n"
+          }
+        },
+        {
+          "title": "Nessun tipo nuovo",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "L'alias vive solo nel sorgente. Per il compilatore, e a runtime, c'è soltanto il tipo vero: nell'esempio di prima `print(Points)` stampa `List<int>`."
+            }
+          ],
+          "question": {
+            "question": "Che cosa stampa?",
+            "options": [
+              "`true`",
+              "`false`",
+              "Non compila: `Names` non è una classe"
+            ],
+            "answer": 0,
+            "explanation": "`Names` e `List<String>` sono lo stesso tipo con due nomi, quindi il controllo riesce.",
+            "code": "typedef Names = List<String>;\n\nvoid main() {\n  final Object friends = <String>['Ada'];\n  print(friends is Names);\n}\n"
+          }
+        },
+        {
+          "title": "Un alias non ti protegge",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "`Meters` e `Seconds` sono due nomi di `int`. Li scambi per sbaglio, e il compilatore non dice niente: il nome aiuta chi legge, non chi controlla."
+            },
+            {
+              "type": "code",
+              "title": "Un nome non è una protezione",
+              "runtime": "dart",
+              "code": "typedef Meters = int;\ntypedef Seconds = int;\n\ndouble speed(Meters distance, Seconds time) => distance / time;\n\nvoid main() {\n  const Meters track = 400;\n  const Seconds record = 43;\n  print(speed(track, record).toStringAsFixed(1));\n  // Argomenti scambiati: compila, ed è sbagliato.\n  print(speed(record, track).toStringAsFixed(1));\n}\n"
+            },
+            {
+              "type": "details",
+              "title": "E se voglio due tipi davvero diversi?",
+              "text": "Serve un tipo nuovo, non un secondo nome. Il più leggero è l'extension type: `extension type UserId(int value) {}`."
+            }
+          ],
+          "question": {
+            "question": "Un ordine con il numero di un utente. Che cosa stampa?",
+            "options": [
+              "Non compila: sono tipi diversi",
+              "`7`",
+              "Niente: a runtime lancia un `TypeError`"
+            ],
+            "answer": 1,
+            "explanation": "Per il compilatore stai mettendo un `int` in un `int`. Con due alias non se ne accorge nessuno.",
+            "code": "typedef UserId = int;\ntypedef OrderId = int;\n\nvoid main() {\n  const UserId user = 7;\n  const OrderId order = user;\n  print(order);\n}\n"
+          }
+        },
+        {
+          "title": "Una firma corta si legge già",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "`void Function(String)` dice tutto dov'è. Un `ErrorCallback` costringe ad andare a cercare la definizione.\n\nUsa un alias se il tipo è lungo, o torna in molti punti. Flutter lo fa con quello che trovi ovunque: `VoidCallback` è `void Function()`."
+            },
+            {
+              "type": "details",
+              "title": "E typedef senza il segno uguale?",
+              "text": "Nel codice vecchio trovi `typedef int Compare(a, b);`. Evitalo: lì `a` e `b` sono **nomi**, non tipi, e i parametri diventano `dynamic`. La forma con `=` non ha questa trappola."
+            }
+          ],
+          "question": {
+            "question": "Quale di questi merita di più un `typedef`?",
+            "options": [
+              "`void Function()`, usato in un solo metodo",
+              "`List<int>`, in una variabile locale",
+              "`Map<String, List<(int, DateTime)>>`, in sei firme"
+            ],
+            "answer": 2,
+            "explanation": "Il guadagno c'è quando il tipo è lungo e si ripete. Negli altri casi aggiungi un nome da cercare al posto di qualcosa che si legge già."
+          }
+        }
+      ],
+      "takeaways": [
+        "Un `typedef` è un secondo nome per lo stesso tipo: per il compilatore non cambia nulla.",
+        "Usalo per tipi lunghi e ripetuti. Una firma corta è più chiara scritta sul posto."
+      ],
+      "updates": [
+        {
+          "kind": "added",
+          "since": "Dart 3.3",
+          "text": "Il libro si ferma agli alias. Per avere un tipo davvero distinto, che il compilatore non confonde con quello che avvolge, oggi ci sono gli extension type: `extension type UserId(int value) {}`, senza costi a runtime.",
+          "url": "https://dart.dev/language/extension-types"
+        }
+      ],
+      "exercise": {
+        "prompt": "- Dichiara l'alias `Discount`: una funzione che riceve un prezzo in centesimi e restituisce quello scontato, entrambi `int`.\n- Usalo nella firma di `applyAll`, al posto di `Function`.\n- Scrivi il corpo: applica gli sconti nell'ordine della lista.",
+        "runtime": "dart",
+        "starter": "// typedef Discount = ...\n\nint applyAll(int cents, List<Function> discounts) {\n  throw UnimplementedError('Scrivi applyAll');\n}\n\nvoid check(int actual, int expected) {\n  if (actual != expected) {\n    throw StateError('atteso $expected, ottenuto $actual');\n  }\n}\n\nvoid main() {\n  int half(int cents) => cents ~/ 2;\n  int coupon(int cents) => cents - 500;\n\n  check(applyAll(3000, []), 3000);\n  check(applyAll(3000, [half, coupon]), 1000);\n  check(applyAll(3000, [coupon, half]), 1250);\n  print('✅');\n}\n",
+        "solution": "typedef Discount = int Function(int cents);\n\nint applyAll(int cents, List<Discount> discounts) {\n  var price = cents;\n  for (final discount in discounts) {\n    price = discount(price);\n  }\n  return price;\n}\n\nvoid check(int actual, int expected) {\n  if (actual != expected) {\n    throw StateError('atteso $expected, ottenuto $actual');\n  }\n}\n\nvoid main() {\n  int half(int cents) => cents ~/ 2;\n  int coupon(int cents) => cents - 500;\n\n  check(applyAll(3000, []), 3000);\n  check(applyAll(3000, [half, coupon]), 1000);\n  check(applyAll(3000, [coupon, half]), 1250);\n  print('✅');\n}\n"
+      }
+    }
+  ]
+}

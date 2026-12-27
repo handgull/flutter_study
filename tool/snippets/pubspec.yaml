@@ -1,0 +1,44 @@
+name: snippets
+description: "Where tool/check_content.dart compiles the code of the lessons"
+publish_to: "none"
+
+environment:
+  sdk: ^3.14.0
+
+dependencies:
+  collection: any
+  cupertino_ui: any
+  ffi: any
+  flutter:
+    sdk: flutter
+  flutter_localizations:
+    sdk: flutter
+  flutter_svg: any
+  flutter_web_plugins:
+    sdk: flutter
+  go_router: any
+  http: any
+  intl: any
+  material_ui: ^1.14.0
+  meta: any
+  plugin_platform_interface: any
+  shelf: any
+  shelf_router: any
+  shelf_static: any
+  url_launcher: any
+  web: any
+
+dev_dependencies:
+  checks: any
+  fake_async: any
+  flutter_driver:
+    sdk: flutter
+  flutter_test:
+    sdk: flutter
+  integration_test:
+    sdk: flutter
+  mocktail: any
+  test: any
+
+flutter:
+  uses-material-design: true

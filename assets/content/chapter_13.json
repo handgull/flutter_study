@@ -1,0 +1,2193 @@
+{
+  "number": 13,
+  "title": "Route e navigazione",
+  "part": "flutter",
+  "summary": "Come ci si sposta tra le pagine: la pila del Navigator, le pagine descritte dallo stato, i link con go_router. E poi il gesto indietro, gli URL sul web, gli elementi che galleggiano sopra a tutto.",
+  "lessons": [
+    {
+      "id": "13-01",
+      "title": "Route, pila e Navigator",
+      "goal": "Muoverti tra le pagine con Navigator, sapendo cosa succede alla pila.",
+      "bookSections": [
+        "13.1",
+        "13.1.1",
+        "13.2",
+        "13.2.2"
+      ],
+      "bookPages": "433-442",
+      "steps": [
+        {
+          "title": "Le pagine stanno in una pila",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Dall'elenco apri un dettaglio, poi torni indietro. Pensa a dei fogli sul tavolo: ne appoggi uno sopra, poi lo togli.\n\nIl tavolo è il `Navigator`, che `MaterialApp` e `CupertinoApp` creano per te. `push` aggiunge una pagina in cima, `pop` la toglie. Tu vedi sempre quella in cima."
+            },
+            {
+              "type": "details",
+              "title": "Come chiamare le tue pagine?",
+              "text": "Per convenzione il nome finisce in `Page` o `Screen`: `RecipePage`. Così una pagina si distingue subito dai pezzi che contiene.\n\nSe `Scaffold` non ti basta e scrivi una struttura tua da riusare, chiudi il nome con `Scaffold`: `WizardScaffold`. Si capisce a colpo d'occhio che ruolo ha."
+            }
+          ],
+          "question": {
+            "question": "Questa lista imita la pila. Che pagina vedi alla fine?",
+            "options": [
+              "`Foto`",
+              "`Dettaglio`",
+              "`Elenco`"
+            ],
+            "answer": 1,
+            "explanation": "`pop` toglie solo la pagina in cima, cioè Foto. Per arrivare a Elenco serve un secondo `pop`.",
+            "code": "void main() {\n  final pila = ['Elenco'];\n  pila.add('Dettaglio'); // push\n  pila.add('Foto'); // push\n  pila.removeLast(); // pop\n  print(pila.last);\n}\n"
+          }
+        },
+        {
+          "title": "pushReplacement prende il posto della cima",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Una pagina è un widget qualunque, di solito con uno `Scaffold`. Per entrare nella pila va avvolta in una **route**, un oggetto `Route` che sa come farla entrare e uscire. Qui la crea `_next()`.\n\n`pushReplacement` la mette **al posto** di quella in cima."
+            },
+            {
+              "type": "code",
+              "title": "Tre pulsanti, tre mosse sulla pila",
+              "runtime": "flutter",
+              "code": "import 'package:material_ui/material_ui.dart';\n\nvoid main() => runApp(const MaterialApp(home: LevelPage(level: 1)));\n\nclass LevelPage extends StatelessWidget {\n  const LevelPage({required this.level, super.key});\n\n  final int level;\n\n  Route<void> _next() => MaterialPageRoute<void>(\n    builder: (_) => LevelPage(level: level + 1),\n  );\n\n  @override\n  Widget build(BuildContext context) {\n    final navigator = Navigator.of(context);\n    return Scaffold(\n      // La freccia indietro compare da sola se sotto c'è una pagina.\n      appBar: AppBar(title: Text('Livello $level')),\n      body: Center(\n        child: Column(\n          mainAxisSize: MainAxisSize.min,\n          spacing: 12,\n          children: [\n            FilledButton(\n              onPressed: () => navigator.push(_next()),\n              child: const Text('push: aggiungi sopra'),\n            ),\n            OutlinedButton(\n              onPressed: () => navigator.pushReplacement(_next()),\n              child: const Text('pushReplacement: prendi il posto'),\n            ),\n            TextButton(\n              onPressed: () =>\n                  navigator.popUntil((route) => route.isFirst),\n              child: const Text('popUntil: torna alla prima'),\n            ),\n          ],\n        ),\n      ),\n    );\n  }\n}\n",
+              "focus": "            FilledButton(\n              onPressed: () => navigator.push(_next()),\n              child: const Text('push: aggiungi sopra'),\n            ),\n            OutlinedButton(\n              onPressed: () => navigator.pushReplacement(_next()),\n              child: const Text('pushReplacement: prendi il posto'),\n            ),\n            TextButton(\n              onPressed: () =>\n                  navigator.popUntil((route) => route.isFirst),\n              child: const Text('popUntil: torna alla prima'),\n            ),"
+            },
+            {
+              "type": "note",
+              "text": "Premi **Prova**: due `push`, un `pushReplacement`, poi la freccia che l'`AppBar` mette da sola. Il livello sostituito non c'è più."
+            }
+          ],
+          "question": {
+            "question": "La pila è Elenco, Dettaglio. Chiami `pushReplacement` con Modifica, poi `pop`. Che cosa vedi?",
+            "options": [
+              "Dettaglio",
+              "Una schermata vuota",
+              "Elenco"
+            ],
+            "answer": 2,
+            "explanation": "Modifica ha preso il posto di Dettaglio, quindi sotto c'era solo Elenco. Rivedresti Dettaglio se avessi usato `push`."
+          }
+        },
+        {
+          "title": "Più pagine in un colpo solo",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Tutti i metodi combinano due gesti: \"togli\" e \"aggiungi\"."
+            },
+            {
+              "type": "table",
+              "headers": [
+                "Metodo",
+                "Che cosa fa",
+                "Quando"
+              ],
+              "rows": [
+                [
+                  "`push`",
+                  "Aggiunge in cima",
+                  "Aprire un dettaglio"
+                ],
+                [
+                  "`pop`",
+                  "Toglie la cima",
+                  "Tornare indietro"
+                ],
+                [
+                  "`pushReplacement`",
+                  "Mette la nuova al posto della cima",
+                  "Passo successivo senza ritorno"
+                ],
+                [
+                  "`popUntil`",
+                  "Toglie finché la condizione è vera",
+                  "Chiudere un flusso a più passi"
+                ],
+                [
+                  "`pushAndRemoveUntil`",
+                  "Aggiunge e toglie quelle sotto, finché la condizione è vera",
+                  "Dopo login o logout, con `(_) => false`"
+                ],
+                [
+                  "`canPop`, `maybePop`",
+                  "Chiede se si può tornare; torna solo se è permesso",
+                  "Un pulsante indietro fatto da te"
+                ]
+              ]
+            }
+          ],
+          "question": {
+            "question": "Dopo il login, che può avere più passi, apri la home. Il gesto indietro non deve mai riportare lì. Che cosa scrivi?",
+            "options": [
+              "`push(home)`",
+              "`pushAndRemoveUntil(home, (_) => false)`",
+              "`pushReplacement(home)`"
+            ],
+            "answer": 1,
+            "explanation": "La condizione sempre falsa toglie tutto quello che c'era sotto. `pushReplacement` cambia solo la cima: se il login aveva più passi, i primi restano.",
+            "code": "void afterLogin(BuildContext context, Route<void> home) {\n  Navigator.of(context).___;\n}\n"
+          }
+        },
+        {
+          "title": "popUntil ha bisogno di una fermata",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "`popUntil` toglie pagine finché la condizione non è vera. Se non lo è mai, le toglie **tutte**: schermo vuoto.\n\nSuccede cercando un nome che non c'è, con `ModalRoute.withName('/carrello')`. Una route creata con `MaterialPageRoute` senza `settings` non ha nome.\n\n`(route) => route.isFirst` invece si ferma sempre."
+            }
+          ],
+          "question": {
+            "question": "Questa lista imita `popUntil`. Quante pagine restano?",
+            "options": [
+              "`3`",
+              "`1`",
+              "`0`"
+            ],
+            "answer": 2,
+            "explanation": "Nessuna pagina si chiama `/carrello`, quindi escono tutte. Anche la prima: la pagina data con `home` si chiama `/`.",
+            "code": "void main() {\n  // null: una route senza settings, quindi senza nome.\n  final pila = <String?>['/', null, null];\n  while (pila.isNotEmpty && pila.last != '/carrello') {\n    pila.removeLast();\n  }\n  print(pila.length);\n}\n"
+          }
+        },
+        {
+          "title": "La pagina sotto resta viva",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "La route decide la transizione:\n\n- `MaterialPageRoute` segue la piattaforma\n- `CupertinoPageRoute` scorre di lato ovunque\n- `PageRouteBuilder` ti lascia scrivere l'animazione\n\nLa pagina coperta non viene distrutta: resta in memoria con il suo stato."
+            },
+            {
+              "type": "details",
+              "title": "E i metodi con Named nel nome?",
+              "text": "`pushNamed`, `pushReplacementNamed` e gli altri fanno lo stesso partendo da un nome invece che da una route. Li vedi tra due lezioni.\n\nSolo `popAndPushNamed` non ha un gemello: chiude davvero la pagina in cima, con la sua animazione di uscita, e poi apre l'altra."
+            }
+          ],
+          "question": {
+            "question": "Scorri l'elenco fino in fondo, apri un dettaglio e torni indietro. Dove ritrovi l'elenco?",
+            "options": [
+              "In fondo, dov'era",
+              "In cima, perché si ricostruisce da zero",
+              "In cima, a meno di salvare la posizione tu"
+            ],
+            "answer": 0,
+            "explanation": "L'elenco era solo coperto, con stato e scroll intatti. Per questo tornare indietro è immediato."
+          }
+        },
+        {
+          "title": "Ordini passo passo o descrizione",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Quello visto finora è il modo **imperativo**, detto \"navigator 1.0\": dai ordini, `push` e `pop`. Basta per un'app piccola.\n\nIl modo **dichiarativo**, \"navigator 2.0\", usa `Router`: descrivi la pila che vuoi per uno stato o un URL, e Flutter calcola le differenze. Serve per link, web e pile costruite di colpo."
+            },
+            {
+              "type": "details",
+              "title": "Posso usarli insieme?",
+              "text": "Il secondo è costruito sopra il primo e non lo sostituisce, quindi mescolarli funziona. Però diventa difficile capire chi comanda la pila: scegline uno come regola dell'app."
+            }
+          ],
+          "question": {
+            "question": "Un link deve aprire la terza pagina di un'app web, con le due sotto già pronte. Quale modo scegli?",
+            "options": [
+              "Dichiarativo: descrivi la pila per quell'URL",
+              "Imperativo: tre `push` di fila all'avvio",
+              "Nessuno: una pila si costruisce solo toccando"
+            ],
+            "answer": 0,
+            "explanation": "Con il dichiarativo l'URL dice quale pila serve, e Flutter ci arriva da qualunque punto. Con i `push` dovresti ricostruire il percorso a mano."
+          }
+        }
+      ],
+      "takeaways": [
+        "Il `Navigator` è una pila di `Route`: vedi la cima, e la pagina sotto resta viva.",
+        "`push` aggiunge, `pop` toglie, `pushReplacement` sostituisce; `popUntil` e `pushAndRemoveUntil` lavorano su più pagine.",
+        "Imperativo per app piccole, dichiarativo quando contano URL, web e link. Non mescolarli."
+      ],
+      "updates": [
+        {
+          "kind": "changed",
+          "since": "Flutter 3.38",
+          "text": "Il libro descrive per Android una transizione con zoom e dissolvenza. Oggi il default di `MaterialPageRoute` su Android è `PredictiveBackPageTransitionsBuilder`: segue il gesto indietro e, senza gesto, usa la nuova `FadeForwardsPageTransitionsBuilder`. La durata passa da 300 a 450 ms, e può rompere i test che aspettano un tempo fisso.",
+          "url": "https://docs.flutter.dev/release/breaking-changes/default-android-page-transition"
+        }
+      ],
+      "exercise": {
+        "prompt": "Scrivi i due metodi mancanti di questa pila in miniatura.\n\n- `popUntil` toglie pagine dalla cima finché `test` non è vero per quella in cima\n- `pushAndRemoveUntil` toglie allo stesso modo, poi mette in cima la pagina nuova\n\nSe `test` non è mai vero la pila si svuota, senza errori.",
+        "runtime": "dart",
+        "starter": "class PageStack {\n  PageStack(String first) : _pages = [first];\n\n  final List<String> _pages;\n\n  List<String> get pages => List.unmodifiable(_pages);\n\n  void push(String page) => _pages.add(page);\n\n  void pop() => _pages.removeLast();\n\n  /// Toglie pagine dalla cima finché [test] non è vero.\n  void popUntil(bool Function(String page) test) {\n    throw UnimplementedError();\n  }\n\n  /// Mette [page] in cima e toglie quelle sotto finché [test]\n  /// non è vero.\n  void pushAndRemoveUntil(\n    String page,\n    bool Function(String page) test,\n  ) {\n    throw UnimplementedError();\n  }\n}\n\nvoid check(String step, PageStack stack, String expected) {\n  final actual = stack.pages.join(' > ');\n  if (actual != expected) {\n    throw StateError('$step: atteso \"$expected\", hai \"$actual\"');\n  }\n  print('$step: $actual');\n}\n\nvoid main() {\n  final stack = PageStack('home')\n    ..push('carrello')\n    ..push('indirizzo')\n    ..push('pagamento');\n\n  stack.popUntil((page) => page == 'carrello');\n  check('Torna al carrello', stack, 'home > carrello');\n\n  stack\n    ..push('pagamento')\n    ..pushAndRemoveUntil('ricevuta', (page) => page == 'home');\n  check('Ordine concluso', stack, 'home > ricevuta');\n\n  stack.pushAndRemoveUntil('login', (_) => false);\n  check('Logout', stack, 'login');\n  print('✅ La pila si comporta come il Navigator');\n}\n",
+        "solution": "class PageStack {\n  PageStack(String first) : _pages = [first];\n\n  final List<String> _pages;\n\n  List<String> get pages => List.unmodifiable(_pages);\n\n  void push(String page) => _pages.add(page);\n\n  void pop() => _pages.removeLast();\n\n  /// Toglie pagine dalla cima finché [test] non è vero.\n  void popUntil(bool Function(String page) test) {\n    // Senza il primo controllo, una pila svuotata darebbe errore.\n    while (_pages.isNotEmpty && !test(_pages.last)) {\n      pop();\n    }\n  }\n\n  /// Mette [page] in cima e toglie quelle sotto finché [test]\n  /// non è vero.\n  void pushAndRemoveUntil(\n    String page,\n    bool Function(String page) test,\n  ) {\n    popUntil(test);\n    push(page);\n  }\n}\n\nvoid check(String step, PageStack stack, String expected) {\n  final actual = stack.pages.join(' > ');\n  if (actual != expected) {\n    throw StateError('$step: atteso \"$expected\", hai \"$actual\"');\n  }\n  print('$step: $actual');\n}\n\nvoid main() {\n  final stack = PageStack('home')\n    ..push('carrello')\n    ..push('indirizzo')\n    ..push('pagamento');\n\n  stack.popUntil((page) => page == 'carrello');\n  check('Torna al carrello', stack, 'home > carrello');\n\n  stack\n    ..push('pagamento')\n    ..pushAndRemoveUntil('ricevuta', (page) => page == 'home');\n  check('Ordine concluso', stack, 'home > ricevuta');\n\n  stack.pushAndRemoveUntil('login', (_) => false);\n  check('Logout', stack, 'login');\n  print('✅ La pila si comporta come il Navigator');\n}\n"
+      }
+    },
+    {
+      "id": "13-02",
+      "title": "Dati avanti, indietro e in comune",
+      "goal": "Passare dati a una pagina, riceverne il risultato e condividerli tra più pagine.",
+      "bookSections": [
+        "13.2.3",
+        "13.2.3.1"
+      ],
+      "bookPages": "443-447",
+      "steps": [
+        {
+          "title": "Avanti: i dati passano dal costruttore",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Il dettaglio deve sapere quale ricetta mostrare. Una pagina è un widget: dalle i dati nel **costruttore**.\n\nIl compilatore controlla nomi e tipi, e chi legge vede subito di che cosa ha bisogno."
+            },
+            {
+              "type": "details",
+              "title": "E gli arguments delle route con nome?",
+              "text": "Le route con nome accettano `arguments: oggetto`, che leggi con `ModalRoute.of(context)!.settings.arguments`.\n\nÈ un `Object?`: serve un cast, che può fallire ad app avviata. E non finisce nell'URL. Se puoi, preferisci il costruttore."
+            }
+          ],
+          "question": {
+            "question": "Compila?",
+            "options": [
+              "Sì, e `id` vale `null`",
+              "Sì, ma va in errore quando la apri",
+              "Non compila: manca `id`"
+            ],
+            "answer": 2,
+            "explanation": "L'errore arriva mentre scrivi, non in mano all'utente. Con `arguments` lo scopriresti solo ad app avviata.",
+            "code": "class DetailPage extends StatelessWidget {\n  const DetailPage({required this.id, super.key});\n\n  final int id;\n\n  @override\n  Widget build(BuildContext context) => Text('Ricetta $id');\n}\n\nfinal route = MaterialPageRoute<void>(\n  builder: (_) => const DetailPage(),\n);\n"
+          }
+        },
+        {
+          "title": "Indietro: aspetta il push",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Vuoi che la pagina delle porzioni ti risponda. `push` restituisce un `Future`: si completa quando la pagina si chiude, con il valore passato a `pop`.\n\nIl tipo lo dichiari sulla route: `MaterialPageRoute<int>`. Chi sceglie risponde con `pop(n)`."
+            },
+            {
+              "type": "code",
+              "title": "Una scelta che torna indietro",
+              "runtime": "flutter",
+              "code": "import 'package:material_ui/material_ui.dart';\n\nvoid main() => runApp(const MaterialApp(home: RecipePage()));\n\nclass RecipePage extends StatefulWidget {\n  const RecipePage({super.key});\n\n  @override\n  State<RecipePage> createState() => _RecipePageState();\n}\n\nclass _RecipePageState extends State<RecipePage> {\n  var _portions = 2;\n\n  Future<void> _choosePortions() async {\n    final chosen = await Navigator.of(context).push(\n      MaterialPageRoute<int>(\n        builder: (_) => PortionsPage(current: _portions),\n      ),\n    );\n    // null: è tornato indietro senza scegliere.\n    if (chosen == null || !mounted) return;\n    setState(() => _portions = chosen);\n  }\n\n  @override\n  Widget build(BuildContext context) => Scaffold(\n    appBar: AppBar(title: const Text('Risotto')),\n    body: ListTile(\n      title: Text('Riso: ${_portions * 80} g'),\n      subtitle: Text('Per $_portions persone'),\n      trailing: const Icon(Icons.edit),\n      onTap: _choosePortions,\n    ),\n  );\n}\n\nclass PortionsPage extends StatelessWidget {\n  const PortionsPage({required this.current, super.key});\n\n  final int current;\n\n  @override\n  Widget build(BuildContext context) => Scaffold(\n    appBar: AppBar(title: const Text('In quanti siete?')),\n    body: ListView(\n      children: [\n        for (var n = 1; n <= 6; n++)\n          ListTile(\n            title: Text('$n'),\n            selected: n == current,\n            onTap: () => Navigator.of(context).pop(n),\n          ),\n      ],\n    ),\n  );\n}\n",
+              "focus": "  Future<void> _choosePortions() async {\n    final chosen = await Navigator.of(context).push(\n      MaterialPageRoute<int>(\n        builder: (_) => PortionsPage(current: _portions),\n      ),\n    );"
+            }
+          ],
+          "question": {
+            "question": "L'utente torna con il gesto indietro, senza scegliere. Quanto vale `chosen`?",
+            "options": [
+              "`0`, il valore di default di `int`",
+              "`null`",
+              "Niente: il `Future` non si completa"
+            ],
+            "answer": 1,
+            "explanation": "Il `Future` si completa sempre. Se nessuno ha passato un valore a `pop` il risultato è `null`, quindi il tipo è `int?`."
+          }
+        },
+        {
+          "title": "Prima di usarlo, due controlli",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Quando la risposta arriva possono essere successe due cose:\n\n- l'utente non ha scelto: il valore è `null`\n- la tua pagina non c'è più: `mounted` è falso\n\nControllale tutte e due prima di toccare lo stato o il `context`."
+            }
+          ],
+          "question": {
+            "question": "Che cosa va al posto del buco?",
+            "options": [
+              "`chosen == null`",
+              "`chosen == null && !mounted`",
+              "`chosen == null || !mounted`"
+            ],
+            "answer": 2,
+            "explanation": "Basta una delle due per fermarsi, quindi `||`. Con `&&` ti fermeresti solo quando succedono insieme.",
+            "code": "class PortionsState extends State<StatefulWidget> {\n  int? portions;\n\n  Future<void> choose(Route<int> route) async {\n    final chosen = await Navigator.of(context).push(route);\n    if (___) return;\n    setState(() => portions = chosen);\n  }\n\n  @override\n  Widget build(BuildContext context) => Text('$portions');\n}\n"
+          }
+        },
+        {
+          "title": "Chiudi più pagine con un risultato",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Un ordine ha tre passi: indirizzo, pagamento, conferma. L'ultimo può chiuderli tutti e consegnare il codice con `popUntilWithResult`.\n\nIl valore arriva a chi aveva aperto la **prima** pagina del flusso. Le altre `push` in attesa ricevono `null`."
+            },
+            {
+              "type": "code",
+              "title": "Dalla conferma alla home",
+              "runtime": "none",
+              "code": "import 'package:flutter/widgets.dart';\n\n/// Nell'ultimo passo dell'ordine. La pila è:\n/// home > indirizzo > pagamento > conferma\nvoid completeOrder(BuildContext context, String orderCode) {\n  // Lo riceve chi, dalla home, aspetta la push di \"indirizzo\".\n  Navigator.of(context).popUntilWithResult<String>(\n    (route) => route.isFirst,\n    orderCode,\n  );\n}\n",
+              "focus": "/// Nell'ultimo passo dell'ordine. La pila è:\n/// home > indirizzo > pagamento > conferma\nvoid completeOrder(BuildContext context, String orderCode) {\n  // Lo riceve chi, dalla home, aspetta la push di \"indirizzo\".\n  Navigator.of(context).popUntilWithResult<String>(\n    (route) => route.isFirst,\n    orderCode,\n  );\n}"
+            }
+          ],
+          "question": {
+            "question": "La pila è home, A, B, C. In C chiami `popUntilWithResult((route) => route.isFirst, 'ok')`. Chi riceve `'ok'`?",
+            "options": [
+              "Chi aspettava la `push` di A",
+              "Chi aspettava la `push` di C",
+              "Tutte e tre le `push` in attesa"
+            ],
+            "answer": 0,
+            "explanation": "Il risultato va all'ultima route tolta, cioè A, aperta dalla home. B e C si completano con `null`."
+          }
+        },
+        {
+          "title": "Le pagine sono sorelle, non figlie",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Il carrello serve a cinque pagine. Passarlo di mano in mano è fragile, e metterlo dentro la home non basta.\n\nUna pagina aperta con `push` **non** è figlia di chi l'ha aperta. Sono sorelle, tutte figlie del `Navigator` creato da `MaterialApp`. Un `InheritedWidget` dentro la home, dalle altre, non si vede."
+            }
+          ],
+          "question": {
+            "question": "`FavoritesScope` sta attorno al `body` della home. Apri `DetailPage` con `push`: lo trova?",
+            "options": [
+              "No: la home non è tra i suoi antenati",
+              "Sì: la home resta sotto nella pila",
+              "Sì, ma solo se la home è uno `StatefulWidget`"
+            ],
+            "answer": 0,
+            "explanation": "La pila non è l'albero dei widget. Nell'albero le due pagine stanno affiancate sotto il `Navigator`: che la home sia viva non cambia niente."
+          }
+        },
+        {
+          "title": "Lo stato comune va sopra MaterialApp",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Se la home non basta, sali: metti lo stato **sopra** `MaterialApp`. Così sta sopra il `Navigator`, e lo vedono tutte le pagine."
+            },
+            {
+              "type": "code",
+              "title": "Preferiti visibili da ogni pagina",
+              "runtime": "flutter",
+              "code": "import 'package:material_ui/material_ui.dart';\n\nclass Favorites extends ValueNotifier<Set<String>> {\n  Favorites() : super(const {});\n\n  void toggle(String recipe) => value = value.contains(recipe)\n      ? ({...value}..remove(recipe))\n      : {...value, recipe};\n}\n\nclass FavoritesScope extends InheritedNotifier<Favorites> {\n  const FavoritesScope({\n    required Favorites super.notifier,\n    required super.child,\n    super.key,\n  });\n\n  static Favorites of(BuildContext context) => context\n      .dependOnInheritedWidgetOfExactType<FavoritesScope>()!\n      .notifier!;\n}\n\n// Lo scope sta sopra MaterialApp, quindi sopra il Navigator.\nvoid main() => runApp(\n  FavoritesScope(\n    notifier: Favorites(),\n    child: const MaterialApp(home: RecipesPage()),\n  ),\n);\n\nclass RecipesPage extends StatelessWidget {\n  const RecipesPage({super.key});\n\n  @override\n  Widget build(BuildContext context) {\n    final count = FavoritesScope.of(context).value.length;\n    return Scaffold(\n      appBar: AppBar(title: Text('Ricette ($count preferite)')),\n      body: ListView(\n        children: [\n          for (final recipe in ['Carbonara', 'Ribollita', 'Tiramisù'])\n            ListTile(\n              title: Text(recipe),\n              onTap: () => Navigator.of(context).push(\n                MaterialPageRoute<void>(\n                  builder: (_) => DetailPage(recipe: recipe),\n                ),\n              ),\n            ),\n        ],\n      ),\n    );\n  }\n}\n\nclass DetailPage extends StatelessWidget {\n  const DetailPage({required this.recipe, super.key});\n\n  final String recipe;\n\n  @override\n  Widget build(BuildContext context) {\n    final favorites = FavoritesScope.of(context);\n    return Scaffold(\n      appBar: AppBar(title: Text(recipe)),\n      body: Center(\n        child: IconButton(\n          iconSize: 64,\n          tooltip: 'Preferita',\n          onPressed: () => favorites.toggle(recipe),\n          icon: Icon(\n            favorites.value.contains(recipe)\n                ? Icons.favorite\n                : Icons.favorite_border,\n          ),\n        ),\n      ),\n    );\n  }\n}\n",
+              "focus": "// Lo scope sta sopra MaterialApp, quindi sopra il Navigator.\nvoid main() => runApp(\n  FavoritesScope(\n    notifier: Favorites(),\n    child: const MaterialApp(home: RecipesPage()),\n  ),\n);"
+            },
+            {
+              "type": "note",
+              "text": "Premi **Prova**, apri una ricetta e tocca il cuore. Poi torna all'elenco."
+            }
+          ],
+          "question": {
+            "question": "Nel dettaglio hai messo un cuore a Carbonara. Torni indietro: che cosa dice il titolo dell'elenco?",
+            "options": [
+              "Ricette (0 preferite), finché non lo ricarichi",
+              "Ricette (1 preferite)",
+              "Un errore: l'elenco non vede lo scope"
+            ],
+            "answer": 1,
+            "explanation": "L'elenco era coperto ma vivo, e ascolta lo stesso `Favorites`. Quando il notifier cambia, si ridisegna anche lui."
+          }
+        }
+      ],
+      "takeaways": [
+        "Avanti: costruttore. Indietro: `await push` e `pop(valore)`. Il risultato può sempre essere `null`.",
+        "Dopo un `await` controlla `mounted` prima di toccare lo stato o il `context`.",
+        "Le pagine sono sorelle sotto il `Navigator`: lo stato comune va sopra `MaterialApp`."
+      ],
+      "updates": [
+        {
+          "kind": "added",
+          "since": "Flutter 3.41",
+          "text": "Il libro restituisce dati solo una pagina alla volta, con `pop`. `Navigator.popUntilWithResult` chiude più pagine e consegna il valore alla pagina di destinazione.",
+          "url": "https://flutter.dev/blog/whats-new-in-flutter-3-41"
+        },
+        {
+          "kind": "changed",
+          "since": "Flutter 3.32",
+          "text": "Ai tempi del libro una `push` in attesa poteva non completarsi mai se la sua route veniva rimossa invece che chiusa con `pop`. Ora si completa anche in quel caso, e `removeRoute` accetta anche un risultato.",
+          "url": "https://docs.flutter.dev/release/breaking-changes/navigator-complete-route"
+        },
+        {
+          "kind": "changed",
+          "since": "docs.flutter.dev",
+          "text": "Il libro preferisce `pushNamed` con `arguments` al costruttore. La documentazione va nella direzione opposta, già da prima che il libro uscisse: sconsiglia le route con nome nella maggior parte delle app, e propone `Navigator` con `MaterialPageRoute` oppure go_router.",
+          "url": "https://docs.flutter.dev/ui/navigation"
+        }
+      ],
+      "exercise": {
+        "prompt": "Fai tornare una scelta.\n\n- **Cambia colore** apre `ColorPage`\n- toccando un colore la pagina si chiude, e il quadrato prende quel colore\n- tornando con la freccia, il quadrato resta com'era",
+        "runtime": "flutter",
+        "starter": "import 'package:material_ui/material_ui.dart';\n\nvoid main() => runApp(const MaterialApp(home: SquarePage()));\n\nclass SquarePage extends StatefulWidget {\n  const SquarePage({super.key});\n\n  @override\n  State<SquarePage> createState() => _SquarePageState();\n}\n\nclass _SquarePageState extends State<SquarePage> {\n  Color _color = Colors.teal;\n\n  Future<void> _changeColor() async {\n    // TODO: apri ColorPage, aspetta il colore scelto e usalo.\n  }\n\n  @override\n  Widget build(BuildContext context) => Scaffold(\n    body: Center(\n      child: Column(\n        mainAxisSize: MainAxisSize.min,\n        spacing: 16,\n        children: [\n          Container(width: 120, height: 120, color: _color),\n          FilledButton(\n            onPressed: _changeColor,\n            child: const Text('Cambia colore'),\n          ),\n        ],\n      ),\n    ),\n  );\n}\n\nclass ColorPage extends StatelessWidget {\n  const ColorPage({super.key});\n\n  @override\n  Widget build(BuildContext context) => Scaffold(\n    appBar: AppBar(title: const Text('Scegli un colore')),\n    body: ListView(\n      children: [\n        for (final (name, color) in [\n          ('Acqua', Colors.teal),\n          ('Arancio', Colors.orange),\n          ('Rosa', Colors.pink),\n        ])\n          ListTile(\n            leading: CircleAvatar(backgroundColor: color),\n            title: Text(name),\n            onTap: () {\n              // TODO: chiudi la pagina restituendo il colore.\n            },\n          ),\n      ],\n    ),\n  );\n}\n",
+        "solution": "import 'package:material_ui/material_ui.dart';\n\nvoid main() => runApp(const MaterialApp(home: SquarePage()));\n\nclass SquarePage extends StatefulWidget {\n  const SquarePage({super.key});\n\n  @override\n  State<SquarePage> createState() => _SquarePageState();\n}\n\nclass _SquarePageState extends State<SquarePage> {\n  Color _color = Colors.teal;\n\n  Future<void> _changeColor() async {\n    final chosen = await Navigator.of(context).push(\n      MaterialPageRoute<Color>(builder: (_) => const ColorPage()),\n    );\n    if (chosen == null || !mounted) return;\n    setState(() => _color = chosen);\n  }\n\n  @override\n  Widget build(BuildContext context) => Scaffold(\n    body: Center(\n      child: Column(\n        mainAxisSize: MainAxisSize.min,\n        spacing: 16,\n        children: [\n          Container(width: 120, height: 120, color: _color),\n          FilledButton(\n            onPressed: _changeColor,\n            child: const Text('Cambia colore'),\n          ),\n        ],\n      ),\n    ),\n  );\n}\n\nclass ColorPage extends StatelessWidget {\n  const ColorPage({super.key});\n\n  @override\n  Widget build(BuildContext context) => Scaffold(\n    appBar: AppBar(title: const Text('Scegli un colore')),\n    body: ListView(\n      children: [\n        for (final (name, color) in [\n          ('Acqua', Colors.teal),\n          ('Arancio', Colors.orange),\n          ('Rosa', Colors.pink),\n        ])\n          ListTile(\n            leading: CircleAvatar(backgroundColor: color),\n            title: Text(name),\n            onTap: () => Navigator.of(context).pop<Color>(color),\n          ),\n      ],\n    ),\n  );\n}\n"
+      }
+    },
+    {
+      "id": "13-03",
+      "title": "Route con nome e deep link",
+      "goal": "Collegare nomi, URL e pagine con onGenerateRoute, e sapere quando non basta.",
+      "bookSections": [
+        "13.2.1",
+        "13.2.4"
+      ],
+      "bookPages": "438-440, 447-450",
+      "steps": [
+        {
+          "title": "Un nome che sembra un URL",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Un messaggio contiene il link `/ricette/2`. L'app deve aprirsi proprio lì: è un **deep link**, un indirizzo che porta a una schermata precisa.\n\nServe una pagina a cui riferirsi con una stringa, cioè una **route con nome**. Chi naviga scrive il nome e non conosce il widget."
+            }
+          ],
+          "question": {
+            "question": "Vuoi aprire la ricetta 2 usando solo il suo nome. Che cosa va al posto del buco?",
+            "options": [
+              "`pushNamed`",
+              "`push`",
+              "`popUntil`"
+            ],
+            "answer": 0,
+            "explanation": "`pushNamed` prende una stringa e lascia a `MaterialApp` il compito di trovare la pagina. `push` vuole una route già pronta.",
+            "code": "void openRecipe(BuildContext context) {\n  Navigator.of(context).___('/ricette/2');\n}\n"
+          }
+        },
+        {
+          "title": "Una funzione traduce i nomi",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "I nomi diventano pagine in un punto solo: `onGenerateRoute`. Riceve il nome e ne legge le parti.\n\nNon tagliare la stringa: usa `Uri.parse`. `pathSegments` e `queryParameters` sono già decodificati, e un pattern sulla lista descrive bene i percorsi. I valori però sono testo, magari scritto a mano: `int.tryParse`, mai `int.parse` alla cieca."
+            },
+            {
+              "type": "code",
+              "title": "Dal nome alla pagina",
+              "runtime": "flutter",
+              "code": "import 'package:material_ui/material_ui.dart';\n\nRoute<void>? generateRoute(RouteSettings settings) {\n  final uri = Uri.parse(settings.name ?? '/');\n  final portions = int.tryParse(uri.queryParameters['per'] ?? '');\n\n  final Widget? page = switch (uri.pathSegments) {\n    [] => const InfoPage('Home'),\n    ['ricette'] => const InfoPage('Tutte le ricette'),\n    ['ricette', final id] when int.tryParse(id) != null =>\n      InfoPage('Ricetta $id per ${portions ?? 2}'),\n    _ => null,\n  };\n  // null: nome sconosciuto, ci pensa onUnknownRoute.\n  if (page == null) return null;\n  return MaterialPageRoute<void>(\n    settings: settings, // dà il nome alla route, e l'URL al browser\n    builder: (_) => page,\n  );\n}\n\nvoid main() => runApp(\n  MaterialApp(\n    // Come se l'app fosse stata aperta da un link.\n    initialRoute: '/ricette/2?per=6',\n    onGenerateRoute: generateRoute,\n    onUnknownRoute: (settings) => MaterialPageRoute<void>(\n      settings: settings,\n      builder: (_) => InfoPage('${settings.name} non esiste'),\n    ),\n  ),\n);\n\nclass InfoPage extends StatelessWidget {\n  const InfoPage(this.title, {super.key});\n\n  final String title;\n\n  @override\n  Widget build(BuildContext context) => Scaffold(\n    appBar: AppBar(title: Text(title)),\n    body: ListView(\n      children: [\n        for (final name in ['/ricette', '/ricette/7', '/boh'])\n          ListTile(\n            title: Text('pushNamed(\"$name\")'),\n            onTap: () => Navigator.of(context).pushNamed(name),\n          ),\n      ],\n    ),\n  );\n}\n",
+              "focus": "Route<void>? generateRoute(RouteSettings settings) {\n  final uri = Uri.parse(settings.name ?? '/');\n  final portions = int.tryParse(uri.queryParameters['per'] ?? '');\n\n  final Widget? page = switch (uri.pathSegments) {\n    [] => const InfoPage('Home'),\n    ['ricette'] => const InfoPage('Tutte le ricette'),\n    ['ricette', final id] when int.tryParse(id) != null =>\n      InfoPage('Ricetta $id per ${portions ?? 2}'),\n    _ => null,\n  };"
+            },
+            {
+              "type": "details",
+              "title": "Dove la metto? E la mappa routes?",
+              "text": "Tieni nomi e funzione in un file dedicato, per esempio `routes.dart`: è la mappa dell'app, e si prova senza aprire una schermata.\n\n`MaterialApp` offre anche `routes`, una mappa da nome a pagina, comoda per un prototipo. Se la pagina è una sola, basta `home`.\n\n`Uri.parse` funziona anche se il nome è un URL intero, con il dominio."
+            }
+          ],
+          "question": {
+            "question": "Che cosa stampa?",
+            "options": [
+              "`7 / sei`",
+              "`7 / 2`",
+              "`ricette / 2`"
+            ],
+            "answer": 1,
+            "explanation": "`tryParse` su \"sei\" dà `null`, e scatta il default 2. `int.parse` avrebbe lanciato un'eccezione.",
+            "code": "void main() {\n  final uri = Uri.parse('/ricette/7?per=sei');\n  final per = uri.queryParameters['per'] ?? '';\n  print(uri.pathSegments.last);\n  print(int.tryParse(per) ?? 2);\n}\n"
+          }
+        },
+        {
+          "title": "Passa sempre settings alla route",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "`settings` contiene il nome. Se non lo passi, la route è anonima:\n\n- sul web l'URL non cambia\n- `ModalRoute.withName` non la riconosce\n\n`null` invece significa \"questo nome non lo conosco\": ci pensa `onUnknownRoute`."
+            },
+            {
+              "type": "code",
+              "title": "La route prende il suo nome",
+              "runtime": "flutter",
+              "code": "import 'package:material_ui/material_ui.dart';\n\nRoute<void>? generateRoute(RouteSettings settings) {\n  final uri = Uri.parse(settings.name ?? '/');\n  final portions = int.tryParse(uri.queryParameters['per'] ?? '');\n\n  final Widget? page = switch (uri.pathSegments) {\n    [] => const InfoPage('Home'),\n    ['ricette'] => const InfoPage('Tutte le ricette'),\n    ['ricette', final id] when int.tryParse(id) != null =>\n      InfoPage('Ricetta $id per ${portions ?? 2}'),\n    _ => null,\n  };\n  // null: nome sconosciuto, ci pensa onUnknownRoute.\n  if (page == null) return null;\n  return MaterialPageRoute<void>(\n    settings: settings, // dà il nome alla route, e l'URL al browser\n    builder: (_) => page,\n  );\n}\n\nvoid main() => runApp(\n  MaterialApp(\n    // Come se l'app fosse stata aperta da un link.\n    initialRoute: '/ricette/2?per=6',\n    onGenerateRoute: generateRoute,\n    onUnknownRoute: (settings) => MaterialPageRoute<void>(\n      settings: settings,\n      builder: (_) => InfoPage('${settings.name} non esiste'),\n    ),\n  ),\n);\n\nclass InfoPage extends StatelessWidget {\n  const InfoPage(this.title, {super.key});\n\n  final String title;\n\n  @override\n  Widget build(BuildContext context) => Scaffold(\n    appBar: AppBar(title: Text(title)),\n    body: ListView(\n      children: [\n        for (final name in ['/ricette', '/ricette/7', '/boh'])\n          ListTile(\n            title: Text('pushNamed(\"$name\")'),\n            onTap: () => Navigator.of(context).pushNamed(name),\n          ),\n      ],\n    ),\n  );\n}\n",
+              "focus": "  // null: nome sconosciuto, ci pensa onUnknownRoute.\n  if (page == null) return null;\n  return MaterialPageRoute<void>(\n    settings: settings, // dà il nome alla route, e l'URL al browser\n    builder: (_) => page,\n  );\n}"
+            }
+          ],
+          "question": {
+            "question": "Sul web questa pagina si apre, ma l'URL non cambia. Che cosa manca?",
+            "options": [
+              "Aprirla con `push` invece che con `pushNamed`",
+              "`onUnknownRoute` in `MaterialApp`",
+              "`settings: settings` nella route"
+            ],
+            "answer": 2,
+            "explanation": "Il `Navigator` comunica al browser il nome della route in cima, e questa non ce l'ha. Il nome arriva in `settings`, ma devi passarlo avanti tu.",
+            "code": "Route<void>? generateRoute(RouteSettings settings) {\n  if (settings.name != '/ricette') return null;\n  return MaterialPageRoute<void>(\n    builder: (_) => const Text('Tutte le ricette'),\n  );\n}\n"
+          }
+        },
+        {
+          "title": "Un link apre anche le pagine sotto",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Se il nome iniziale comincia con `/`, il `Navigator` prova ad aprire ogni prefisso. Per `/ricette/2?per=6`:\n\n- `/`\n- `/ricette`\n- `/ricette/2?per=6`\n\nCosì la freccia indietro ha dove portare. I prefissi per cui restituisci `null` vengono saltati."
+            },
+            {
+              "type": "code",
+              "title": "Parti da un link",
+              "runtime": "flutter",
+              "code": "import 'package:material_ui/material_ui.dart';\n\nRoute<void>? generateRoute(RouteSettings settings) {\n  final uri = Uri.parse(settings.name ?? '/');\n  final portions = int.tryParse(uri.queryParameters['per'] ?? '');\n\n  final Widget? page = switch (uri.pathSegments) {\n    [] => const InfoPage('Home'),\n    ['ricette'] => const InfoPage('Tutte le ricette'),\n    ['ricette', final id] when int.tryParse(id) != null =>\n      InfoPage('Ricetta $id per ${portions ?? 2}'),\n    _ => null,\n  };\n  // null: nome sconosciuto, ci pensa onUnknownRoute.\n  if (page == null) return null;\n  return MaterialPageRoute<void>(\n    settings: settings, // dà il nome alla route, e l'URL al browser\n    builder: (_) => page,\n  );\n}\n\nvoid main() => runApp(\n  MaterialApp(\n    // Come se l'app fosse stata aperta da un link.\n    initialRoute: '/ricette/2?per=6',\n    onGenerateRoute: generateRoute,\n    onUnknownRoute: (settings) => MaterialPageRoute<void>(\n      settings: settings,\n      builder: (_) => InfoPage('${settings.name} non esiste'),\n    ),\n  ),\n);\n\nclass InfoPage extends StatelessWidget {\n  const InfoPage(this.title, {super.key});\n\n  final String title;\n\n  @override\n  Widget build(BuildContext context) => Scaffold(\n    appBar: AppBar(title: Text(title)),\n    body: ListView(\n      children: [\n        for (final name in ['/ricette', '/ricette/7', '/boh'])\n          ListTile(\n            title: Text('pushNamed(\"$name\")'),\n            onTap: () => Navigator.of(context).pushNamed(name),\n          ),\n      ],\n    ),\n  );\n}\n",
+              "focus": "void main() => runApp(\n  MaterialApp(\n    // Come se l'app fosse stata aperta da un link.\n    initialRoute: '/ricette/2?per=6',\n    onGenerateRoute: generateRoute,\n    onUnknownRoute: (settings) => MaterialPageRoute<void>(\n      settings: settings,\n      builder: (_) => InfoPage('${settings.name} non esiste'),\n    ),\n  ),\n);"
+            },
+            {
+              "type": "details",
+              "title": "Vale su tutte le piattaforme?",
+              "text": "Vale per `initialRoute` e per il web. Con l'app **chiusa** cambia:\n\n- Android: il nome iniziale è l'URL intero, come `https://esempio.it/ricette/2`. Non comincia con `/`, quindi si apre solo quella pagina.\n- iOS: l'app parte da `/`, e il link arriva subito dopo, come un `pushNamed`."
+            }
+          ],
+          "question": {
+            "question": "`initialRoute` è `/ricette/2`. La funzione restituisce `null` per `/ricette`. Quante pagine ha la pila?",
+            "options": [
+              "Due: `/` e `/ricette/2`",
+              "Una: solo `/ricette/2`",
+              "Tre, con una pagina vuota in mezzo"
+            ],
+            "answer": 0,
+            "explanation": "I prefissi si provano tutti, e quelli senza route si saltano. La freccia indietro porta alla home."
+          }
+        },
+        {
+          "title": "Nome sconosciuto? Restituisci null",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Viene naturale far restituire una pagina d'errore a `onGenerateRoute`. Ma i prefissi passano tutti da lì: se uno non esiste, l'errore finisce **in mezzo** alla pila.\n\nRestituisci `null` e lascia l'errore a `onUnknownRoute`."
+            },
+            {
+              "type": "details",
+              "title": "E se non esiste il nome iniziale?",
+              "text": "`onUnknownRoute` serve solo ad app avviata. Se a non esistere è il nome **iniziale**, Flutter lo ignora e apre `/`."
+            }
+          ],
+          "question": {
+            "question": "Per i nomi sconosciuti dai una pagina d'errore, e `/ricette` non esiste. `initialRoute` è `/ricette/2`: premi indietro. Dove arrivi?",
+            "options": [
+              "Alla home",
+              "Fuori dall'app",
+              "Alla pagina d'errore"
+            ],
+            "answer": 2,
+            "explanation": "La pila è `/`, errore, `/ricette/2`. Con `null` il prefisso mancante sarebbe stato saltato."
+          }
+        },
+        {
+          "title": "Con molti link, passa a go_router",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "La documentazione consiglia le route con nome solo per esigenze semplici. Due limiti:\n\n- un link che arriva ad app aperta aggiunge sempre una pagina in cima, ovunque sia l'utente\n- il pulsante avanti del browser non è supportato\n\nTi servono i link? go_router. Non ti servono? `push` con `MaterialPageRoute`, più semplice e più sicuro."
+            },
+            {
+              "type": "details",
+              "title": "Che cosa va configurato per i link?",
+              "text": "Sul web niente. Su Android e iOS devi dichiarare il dominio che apre l'app: si chiamano App Links e Universal Links. La consegna dell'URL a Flutter invece è già attiva."
+            }
+          ],
+          "question": {
+            "question": "Usi le route con nome. L'utente sta scrivendo una nota e tocca un link a `/ricette/3`. Che cosa succede?",
+            "options": [
+              "La ricetta si apre sopra la nota",
+              "La pila riparte dalla home, con la ricetta sopra",
+              "Decidi tu, in `onUnknownRoute`"
+            ],
+            "answer": 0,
+            "explanation": "All'arrivo di un link il comportamento è fisso: una pagina in più in cima. Se vuoi deciderlo tu, serve go_router."
+          }
+        }
+      ],
+      "takeaways": [
+        "`onGenerateRoute` traduce un nome in una route; `null` significa \"non lo conosco\".",
+        "Passa sempre `settings` alla route: è il suo nome, e l'URL nel browser.",
+        "Un nome iniziale che comincia con `/` apre anche i prefissi del percorso, se esistono.",
+        "Route con nome solo per casi semplici: con link e web usa go_router."
+      ],
+      "updates": [
+        {
+          "kind": "changed",
+          "since": "docs.flutter.dev",
+          "text": "Il libro raccomanda le route con nome per facilità di manutenzione e deep link. La documentazione le sconsiglia nella maggior parte delle app, e lo faceva già prima che il libro uscisse, per i limiti descritti qui sopra. Indica go_router o `Navigator` con `MaterialPageRoute`.",
+          "url": "https://docs.flutter.dev/ui/navigation"
+        },
+        {
+          "kind": "changed",
+          "since": "Flutter 3.27",
+          "text": "Il gestore dei deep link di Flutter su Android e iOS è attivo di default. Se usi un plugin come app_links devi spegnerlo: `flutter_deeplinking_enabled` a `false` nel manifest Android, `FlutterDeepLinkingEnabled` a `false` in `Info.plist`.",
+          "url": "https://docs.flutter.dev/release/breaking-changes/deep-links-flag-change"
+        },
+        {
+          "kind": "changed",
+          "since": "Errata del libro",
+          "text": "Per il libro, `home` e `initialRoute` insieme causano un'eccezione. In realtà convivono: `home` è la pagina di `/`, `initialRoute` dice da dove partire. A essere vietata è una voce `/` in `routes` quando c'è già `home`.",
+          "url": "https://api.flutter.dev/flutter/widgets/WidgetsApp/home.html"
+        }
+      ],
+      "exercise": {
+        "prompt": "Scrivi `parseRoute`: trasforma il nome di una route in una destinazione tipizzata.\n\n- `/` è `Home`\n- `/articoli/ID` è `Article`, se `ID` è un intero\n- `/cerca` è `Search`, con `q` (vuoto se manca) e `pagina` (1 se manca o non è un numero)\n- tutto il resto è `Unknown`",
+        "runtime": "dart",
+        "starter": "sealed class Destination {\n  const Destination();\n}\n\nfinal class Home extends Destination {\n  const Home();\n  @override\n  String toString() => 'Home';\n}\n\nfinal class Article extends Destination {\n  const Article(this.id);\n  final int id;\n  @override\n  String toString() => 'Article($id)';\n}\n\nfinal class Search extends Destination {\n  const Search(this.text, {required this.page});\n  final String text;\n  final int page;\n  @override\n  String toString() => 'Search($text, $page)';\n}\n\nfinal class Unknown extends Destination {\n  const Unknown();\n  @override\n  String toString() => 'Unknown';\n}\n\nDestination parseRoute(String name) {\n  throw UnimplementedError();\n}\n\nvoid main() {\n  const expected = {\n    '/': 'Home',\n    '/articoli/7': 'Article(7)',\n    '/articoli/sette': 'Unknown',\n    '/articoli': 'Unknown',\n    '/cerca': 'Search(, 1)',\n    '/cerca?q=pane%20nero&pagina=2': 'Search(pane nero, 2)',\n    '/cerca?q=olio&pagina=due': 'Search(olio, 1)',\n  };\n  for (final MapEntry(key: name, value: wanted) in expected.entries) {\n    final found = '${parseRoute(name)}';\n    if (found != wanted) {\n      throw StateError('$name: atteso $wanted, hai $found');\n    }\n    print('$name -> $found');\n  }\n  print('✅ Ogni nome porta nel posto giusto');\n}\n",
+        "solution": "sealed class Destination {\n  const Destination();\n}\n\nfinal class Home extends Destination {\n  const Home();\n  @override\n  String toString() => 'Home';\n}\n\nfinal class Article extends Destination {\n  const Article(this.id);\n  final int id;\n  @override\n  String toString() => 'Article($id)';\n}\n\nfinal class Search extends Destination {\n  const Search(this.text, {required this.page});\n  final String text;\n  final int page;\n  @override\n  String toString() => 'Search($text, $page)';\n}\n\nfinal class Unknown extends Destination {\n  const Unknown();\n  @override\n  String toString() => 'Unknown';\n}\n\nDestination parseRoute(String name) {\n  final uri = Uri.parse(name);\n  final query = uri.queryParameters;\n  switch (uri.pathSegments) {\n    case []:\n      return const Home();\n    case ['articoli', final text]:\n      final id = int.tryParse(text);\n      return id == null ? const Unknown() : Article(id);\n    case ['cerca']:\n      return Search(\n        query['q'] ?? '',\n        page: int.tryParse(query['pagina'] ?? '') ?? 1,\n      );\n    default:\n      return const Unknown();\n  }\n}\n\nvoid main() {\n  const expected = {\n    '/': 'Home',\n    '/articoli/7': 'Article(7)',\n    '/articoli/sette': 'Unknown',\n    '/articoli': 'Unknown',\n    '/cerca': 'Search(, 1)',\n    '/cerca?q=pane%20nero&pagina=2': 'Search(pane nero, 2)',\n    '/cerca?q=olio&pagina=due': 'Search(olio, 1)',\n  };\n  for (final MapEntry(key: name, value: wanted) in expected.entries) {\n    final found = '${parseRoute(name)}';\n    if (found != wanted) {\n      throw StateError('$name: atteso $wanted, hai $found');\n    }\n    print('$name -> $found');\n  }\n  print('✅ Ogni nome porta nel posto giusto');\n}\n"
+      }
+    },
+    {
+      "id": "13-04",
+      "title": "Intercettare il ritorno con PopScope",
+      "goal": "Chiedere conferma prima di uscire senza rompere il gesto indietro.",
+      "bookSections": [
+        "13.2.2"
+      ],
+      "bookPages": "440-442, 454-456",
+      "steps": [
+        {
+          "title": "Il gesto indietro non ti aspetta",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "C'è una nota non salvata, e l'utente fa il gesto indietro. Vuoi chiedergli conferma.\n\nMa su Android il gesto è **predittivo**: mentre il dito si muove, il sistema mostra già la pagina sotto. In quel momento Flutter non può aspettare una tua risposta. Deve sapere **prima** se la pagina può chiudersi."
+            }
+          ],
+          "question": {
+            "question": "Perché non basta una funzione asincrona che risponde al momento del gesto?",
+            "options": [
+              "Ricostruirebbe il widget a ogni gesto",
+              "Su Android le funzioni asincrone non fermano i gesti",
+              "La risposta arriverebbe ad animazione già iniziata"
+            ],
+            "answer": 2,
+            "explanation": "Il sistema decide se mostrare l'anteprima quando il dito parte. La risposta di un dialogo arriva molto dopo."
+          }
+        },
+        {
+          "title": "canPop decide prima",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "`PopScope` risponde in anticipo, con due pezzi:\n\n- `canPop`: un valore sempre aggiornato, dice se si può uscire\n- `onPopInvokedWithResult`: ti avvisa **dopo** il tentativo. `didPop` è `true` se la pagina si è chiusa, `false` se è stata fermata\n\nQui si esce liberi solo con il campo vuoto."
+            },
+            {
+              "type": "code",
+              "title": "Conferma solo se c'è qualcosa da perdere",
+              "runtime": "flutter",
+              "code": "import 'package:material_ui/material_ui.dart';\n\nvoid main() => runApp(const MaterialApp(home: NotesPage()));\n\nclass NotesPage extends StatelessWidget {\n  const NotesPage({super.key});\n\n  @override\n  Widget build(BuildContext context) => Scaffold(\n    appBar: AppBar(title: const Text('Note')),\n    body: const Center(child: Text('Nessuna nota')),\n    floatingActionButton: FloatingActionButton(\n      onPressed: () => Navigator.of(context).push(\n        MaterialPageRoute<void>(builder: (_) => const EditPage()),\n      ),\n      child: const Icon(Icons.add),\n    ),\n  );\n}\n\nclass EditPage extends StatefulWidget {\n  const EditPage({super.key});\n\n  @override\n  State<EditPage> createState() => _EditPageState();\n}\n\nclass _EditPageState extends State<EditPage> {\n  final _text = TextEditingController();\n\n  @override\n  void dispose() {\n    _text.dispose();\n    super.dispose();\n  }\n\n  Future<void> _confirmExit() async {\n    final leave = await showDialog<bool>(\n      context: context,\n      builder: (context) => AlertDialog(\n        title: const Text('Buttare la nota?'),\n        actions: [\n          TextButton(\n            onPressed: () => Navigator.of(context).pop(false),\n            child: const Text('Resta'),\n          ),\n          FilledButton(\n            onPressed: () => Navigator.of(context).pop(true),\n            child: const Text('Butta'),\n          ),\n        ],\n      ),\n    );\n    if (leave != true || !mounted) return;\n    // pop non chiede il permesso a canPop: ora si esce davvero.\n    Navigator.of(context).pop();\n  }\n\n  @override\n  Widget build(BuildContext context) => ValueListenableBuilder(\n    valueListenable: _text,\n    builder: (context, value, child) => PopScope<Object?>(\n      canPop: value.text.isEmpty,\n      onPopInvokedWithResult: (didPop, result) {\n        if (!didPop) _confirmExit();\n      },\n      child: child!,\n    ),\n    child: Scaffold(\n      appBar: AppBar(title: const Text('Nuova nota')),\n      body: Padding(\n        padding: const EdgeInsets.all(16),\n        child: TextField(controller: _text, autofocus: true),\n      ),\n    ),\n  );\n}\n",
+              "focus": "    builder: (context, value, child) => PopScope<Object?>(\n      canPop: value.text.isEmpty,\n      onPopInvokedWithResult: (didPop, result) {\n        if (!didPop) _confirmExit();\n      },\n      child: child!,\n    ),"
+            }
+          ],
+          "question": {
+            "question": "Vuoi fermare l'uscita solo se ci sono modifiche da salvare. Che cosa scrivi?",
+            "options": [
+              "`!hasUnsavedChanges`",
+              "`hasUnsavedChanges`",
+              "`false`"
+            ],
+            "answer": 0,
+            "explanation": "`canPop` dice quando si **può** uscire, cioè quando non c'è niente da salvare. Con `false` fisso toglieresti l'anteprima del gesto anche a chi non ha cambiato niente.",
+            "code": "Widget guard(bool hasUnsavedChanges, Widget page) =>\n    PopScope<Object?>(\n      canPop: ___,\n      child: page,\n    );\n"
+          }
+        },
+        {
+          "title": "Chiedi conferma, poi esci davvero",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Se `didPop` è `false` la pagina è ancora lì: apri il dialogo. Se l'utente conferma, `leave` è `true` e chiami `pop()`: non chiede il permesso a `canPop`, ed esce.\n\nQuel `pop` però richiama la callback, con `didPop` a `true`. Per questo si controlla sempre."
+            },
+            {
+              "type": "code",
+              "title": "Dopo la risposta",
+              "runtime": "flutter",
+              "code": "import 'package:material_ui/material_ui.dart';\n\nvoid main() => runApp(const MaterialApp(home: NotesPage()));\n\nclass NotesPage extends StatelessWidget {\n  const NotesPage({super.key});\n\n  @override\n  Widget build(BuildContext context) => Scaffold(\n    appBar: AppBar(title: const Text('Note')),\n    body: const Center(child: Text('Nessuna nota')),\n    floatingActionButton: FloatingActionButton(\n      onPressed: () => Navigator.of(context).push(\n        MaterialPageRoute<void>(builder: (_) => const EditPage()),\n      ),\n      child: const Icon(Icons.add),\n    ),\n  );\n}\n\nclass EditPage extends StatefulWidget {\n  const EditPage({super.key});\n\n  @override\n  State<EditPage> createState() => _EditPageState();\n}\n\nclass _EditPageState extends State<EditPage> {\n  final _text = TextEditingController();\n\n  @override\n  void dispose() {\n    _text.dispose();\n    super.dispose();\n  }\n\n  Future<void> _confirmExit() async {\n    final leave = await showDialog<bool>(\n      context: context,\n      builder: (context) => AlertDialog(\n        title: const Text('Buttare la nota?'),\n        actions: [\n          TextButton(\n            onPressed: () => Navigator.of(context).pop(false),\n            child: const Text('Resta'),\n          ),\n          FilledButton(\n            onPressed: () => Navigator.of(context).pop(true),\n            child: const Text('Butta'),\n          ),\n        ],\n      ),\n    );\n    if (leave != true || !mounted) return;\n    // pop non chiede il permesso a canPop: ora si esce davvero.\n    Navigator.of(context).pop();\n  }\n\n  @override\n  Widget build(BuildContext context) => ValueListenableBuilder(\n    valueListenable: _text,\n    builder: (context, value, child) => PopScope<Object?>(\n      canPop: value.text.isEmpty,\n      onPopInvokedWithResult: (didPop, result) {\n        if (!didPop) _confirmExit();\n      },\n      child: child!,\n    ),\n    child: Scaffold(\n      appBar: AppBar(title: const Text('Nuova nota')),\n      body: Padding(\n        padding: const EdgeInsets.all(16),\n        child: TextField(controller: _text, autofocus: true),\n      ),\n    ),\n  );\n}\n",
+              "focus": "    if (leave != true || !mounted) return;\n    // pop non chiede il permesso a canPop: ora si esce davvero.\n    Navigator.of(context).pop();\n  }"
+            }
+          ],
+          "question": {
+            "question": "L'utente conferma, la pagina si chiude, ma la domanda ricompare. Che cosa manca?",
+            "options": [
+              "`canPop: true`",
+              "Il controllo `if (!didPop)`",
+              "Un secondo `pop()`"
+            ],
+            "answer": 1,
+            "explanation": "La callback arriva anche quando la pagina si chiude davvero. Senza il controllo, la domanda parte su una pagina che sta uscendo.",
+            "code": "Widget guard(Widget page, VoidCallback askToLeave) =>\n    PopScope<Object?>(\n      canPop: false,\n      onPopInvokedWithResult: (didPop, result) => askToLeave(),\n      child: page,\n    );\n"
+          }
+        },
+        {
+          "title": "canPop false non è un muro",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Dipende da chi chiede di uscire."
+            },
+            {
+              "type": "table",
+              "headers": [
+                "Chi chiede di uscire",
+                "Viene fermato?"
+              ],
+              "rows": [
+                [
+                  "Tasto o gesto indietro di Android",
+                  "Sì, e `onPopInvokedWithResult` riceve `false`"
+                ],
+                [
+                  "Freccia dell'`AppBar`, `maybePop()`",
+                  "Sì, allo stesso modo"
+                ],
+                [
+                  "Swipe dal bordo in stile iOS",
+                  "Sì, ma il gesto non parte e la callback non viene chiamata"
+                ],
+                [
+                  "`Navigator.pop()`",
+                  "No: chiude comunque, con `didPop` a `true`"
+                ],
+                [
+                  "`context.go()` di go_router",
+                  "No: per quello c'è `onExit` sulla `GoRoute`"
+                ]
+              ]
+            }
+          ],
+          "question": {
+            "question": "Con `canPop: false`, un pulsante chiama `Navigator.of(context).pop('x')`. Che cosa succede?",
+            "options": [
+              "La pagina si chiude, e la callback riceve `true` e `'x'`",
+              "Niente: `canPop` lo impedisce",
+              "La pagina resta, e la callback riceve `false`"
+            ],
+            "answer": 0,
+            "explanation": "`pop` è un ordine: chiude e basta. È `maybePop`, usato dal gesto e dalla freccia dell'`AppBar`, che consulta `canPop`."
+          }
+        },
+        {
+          "title": "Con go_router serve anche onExit",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "`PopScope` ferma solo i tentativi di chiudere la pagina in cima. `context.go()` di go_router fa altro: riscrive la pila intera.\n\nPer bloccarlo c'è `onExit` sulla `GoRoute`: una funzione che risponde `false` per restare."
+            },
+            {
+              "type": "details",
+              "title": "E se ho un Form, o un Navigator dentro la pagina?",
+              "text": "`Form` ha gli stessi `canPop` e `onPopInvokedWithResult`: non serve un `PopScope` attorno.\n\n`NavigatorPopHandler` serve quando hai un `Navigator` dentro una pagina. Porta il gesto indietro a quello interno finché ha pagine da chiudere, poi lo lascia al principale."
+            }
+          ],
+          "question": {
+            "question": "La pagina ha `PopScope(canPop: false)`. Dal menu parte `context.go('/profilo')`. Che cosa vedi?",
+            "options": [
+              "La pagina di prima, con la callback chiamata",
+              "Un errore di go_router",
+              "Il profilo"
+            ],
+            "answer": 2,
+            "explanation": "`go` cambia la pila senza chiedere un `pop`, quindi `PopScope` non viene nemmeno interrogato."
+          }
+        },
+        {
+          "title": "L'anteprima la concede Android",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "In `MaterialApp` le animazioni predittive sono già il default. Il gesto però lo concede il sistema:\n\n- da Android 16: attivo da solo, se l'app ha target SDK 36, il default di Flutter oggi\n- su Android 13, 14 e 15: va dichiarato nel manifest"
+            },
+            {
+              "type": "code",
+              "title": "AndroidManifest.xml",
+              "language": "xml",
+              "code": "<!-- Gli altri attributi restano come sono. -->\n<application\n    android:enableOnBackInvokedCallback=\"true\">\n    <!-- ... -->\n</application>\n"
+            }
+          ],
+          "question": {
+            "question": "Target SDK 36, telefono con Android 14: il gesto non è animato. Da dove cominci?",
+            "options": [
+              "Da `enableOnBackInvokedCallback` nel manifest",
+              "Da `canPop: true` su ogni pagina",
+              "Niente da fare: serve Android 16"
+            ],
+            "answer": 0,
+            "explanation": "Il target 36 lo attiva da solo soltanto da Android 16. Su Android 13, 14 e 15 serve quella riga."
+          }
+        }
+      ],
+      "takeaways": [
+        "`canPop` si decide prima del gesto; `onPopInvokedWithResult` racconta com'è andata.",
+        "Calcola `canPop` dallo stato: `false` solo quando c'è davvero qualcosa da perdere.",
+        "`pop()` ignora `canPop`; `maybePop()` e il gesto indietro lo rispettano."
+      ],
+      "updates": [
+        {
+          "kind": "added",
+          "since": "Flutter 3.16",
+          "text": "Il libro ferma un'uscita solo con `onPopPage` che restituisce `false`. `PopScope` ha sostituito il vecchio `WillPopScope`, deprecato perché decideva durante il gesto.",
+          "url": "https://docs.flutter.dev/release/breaking-changes/android-predictive-back"
+        },
+        {
+          "kind": "changed",
+          "since": "Flutter 3.24",
+          "text": "`PopScope` è diventato generico e la sua callback è `onPopInvokedWithResult`, che riceve anche il risultato del `pop`. La precedente `onPopInvoked` è deprecata.",
+          "url": "https://docs.flutter.dev/release/breaking-changes/popscope-with-result"
+        }
+      ],
+      "exercise": {
+        "prompt": "Una partita a testa o croce non si abbandona a metà.\n\n- prima di **tre lanci** la freccia indietro non chiude la pagina, e mostra uno `SnackBar` con \"Finisci la partita\"\n- dal terzo lancio in poi si esce normalmente",
+        "runtime": "flutter",
+        "starter": "import 'dart:math';\n\nimport 'package:material_ui/material_ui.dart';\n\nvoid main() => runApp(const MaterialApp(home: LobbyPage()));\n\nclass LobbyPage extends StatelessWidget {\n  const LobbyPage({super.key});\n\n  @override\n  Widget build(BuildContext context) => Scaffold(\n    body: Center(\n      child: FilledButton(\n        onPressed: () => Navigator.of(context).push(\n          MaterialPageRoute<void>(builder: (_) => const CoinPage()),\n        ),\n        child: const Text('Gioca'),\n      ),\n    ),\n  );\n}\n\nclass CoinPage extends StatefulWidget {\n  const CoinPage({super.key});\n\n  @override\n  State<CoinPage> createState() => _CoinPageState();\n}\n\nclass _CoinPageState extends State<CoinPage> {\n  final _random = Random();\n  final _flips = <String>[];\n\n  void _flip() => setState(\n    () => _flips.add(_random.nextBool() ? 'testa' : 'croce'),\n  );\n\n  // TODO: impedisci l'uscita finché _flips ha meno di 3 elementi.\n  @override\n  Widget build(BuildContext context) => Scaffold(\n    appBar: AppBar(title: Text('Lanci: ${_flips.length} di 3')),\n    body: Center(child: Text(_flips.join(', '))),\n    floatingActionButton: FloatingActionButton(\n      onPressed: _flip,\n      child: const Icon(Icons.casino),\n    ),\n  );\n}\n",
+        "solution": "import 'dart:math';\n\nimport 'package:material_ui/material_ui.dart';\n\nvoid main() => runApp(const MaterialApp(home: LobbyPage()));\n\nclass LobbyPage extends StatelessWidget {\n  const LobbyPage({super.key});\n\n  @override\n  Widget build(BuildContext context) => Scaffold(\n    body: Center(\n      child: FilledButton(\n        onPressed: () => Navigator.of(context).push(\n          MaterialPageRoute<void>(builder: (_) => const CoinPage()),\n        ),\n        child: const Text('Gioca'),\n      ),\n    ),\n  );\n}\n\nclass CoinPage extends StatefulWidget {\n  const CoinPage({super.key});\n\n  @override\n  State<CoinPage> createState() => _CoinPageState();\n}\n\nclass _CoinPageState extends State<CoinPage> {\n  final _random = Random();\n  final _flips = <String>[];\n\n  void _flip() => setState(\n    () => _flips.add(_random.nextBool() ? 'testa' : 'croce'),\n  );\n\n  @override\n  Widget build(BuildContext context) => PopScope<Object?>(\n    canPop: _flips.length >= 3,\n    onPopInvokedWithResult: (didPop, result) {\n      if (didPop) return;\n      ScaffoldMessenger.of(context).showSnackBar(\n        const SnackBar(content: Text('Finisci la partita')),\n      );\n    },\n    child: Scaffold(\n      appBar: AppBar(title: Text('Lanci: ${_flips.length} di 3')),\n      body: Center(child: Text(_flips.join(', '))),\n      floatingActionButton: FloatingActionButton(\n        onPressed: _flip,\n        child: const Icon(Icons.casino),\n      ),\n    ),\n  );\n}\n"
+      }
+    },
+    {
+      "id": "13-05",
+      "title": "La pila come funzione dello stato",
+      "goal": "Descrivere le pagine con Navigator.pages invece di aprirle una a una.",
+      "bookSections": [
+        "13.3",
+        "13.3.1"
+      ],
+      "bookPages": "450-457",
+      "steps": [
+        {
+          "title": "La pila segue lo stato",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Con `push` la pila dipende da tutti gli ordini dati fin lì. C'è un altro modo: ricavarla dallo stato, come fa `build` con i widget.\n\n\"Se c'è una ricetta scelta, sopra l'elenco c'è la sua pagina.\" È l'approccio **dichiarativo**."
+            }
+          ],
+          "question": {
+            "question": "Che cosa stampa?",
+            "options": [
+              "`2 / 2`",
+              "`3 / 1`",
+              "`2 / 1`"
+            ],
+            "answer": 2,
+            "explanation": "Stesso stato, stessa pila, sempre. Nella seconda riga manca la ricetta, quindi resta solo l'elenco.",
+            "code": "List<String> pagesFor({String? recipe, bool cooking = false}) => [\n  'elenco',\n  if (recipe != null) recipe,\n  if (recipe != null && cooking) 'fornelli',\n];\n\nvoid main() {\n  print(pagesFor(recipe: 'Risotto').length);\n  print(pagesFor(cooking: true).length);\n}\n"
+          }
+        },
+        {
+          "title": "Cambia lo stato, non la pila",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "A `Navigator` dai l'elenco `pages`, dal basso verso l'alto. Ogni `Page` (`MaterialPage`, `CupertinoPage`) è la **descrizione** di una pagina. Quando l'elenco cambia, il `Navigator` lo confronta con quello di prima e anima entrate e uscite."
+            },
+            {
+              "type": "code",
+              "title": "Lo stato diventa pagine",
+              "runtime": "flutter",
+              "code": "import 'package:material_ui/material_ui.dart';\n\nclass RecipesNavigation extends ChangeNotifier {\n  String? recipe;\n  var cooking = false;\n\n  void show({String? recipe, bool cooking = false}) {\n    this.recipe = recipe;\n    this.cooking = cooking;\n    notifyListeners();\n  }\n\n  List<Page<void>> get pages => [\n    const MaterialPage(key: ValueKey('list'), child: ListPage()),\n    if (recipe case final recipe?) ...[\n      MaterialPage(key: ValueKey(recipe), child: RecipePage(recipe)),\n      if (cooking)\n        const MaterialPage(key: ValueKey('cook'), child: CookPage()),\n    ],\n  ];\n\n  /// Una pagina è uscita con un pop: lo stato deve saperlo.\n  void onRemoved(Page<Object?> page) {\n    final onlyCooking = page.key == const ValueKey('cook');\n    show(recipe: onlyCooking ? recipe : null);\n  }\n}\n\nfinal navigation = RecipesNavigation();\nfinal navigatorKey = GlobalKey<NavigatorState>();\n\nvoid main() => runApp(\n  MaterialApp(\n    home: NavigatorPopHandler<Object?>(\n      // Il tasto indietro di Android arriva al Navigator interno.\n      onPopWithResult: (_) => navigatorKey.currentState!.pop(),\n      child: ListenableBuilder(\n        listenable: navigation,\n        builder: (context, _) => Navigator(\n          key: navigatorKey,\n          pages: navigation.pages,\n          onDidRemovePage: navigation.onRemoved,\n        ),\n      ),\n    ),\n  ),\n);\n\nclass ListPage extends StatelessWidget {\n  const ListPage({super.key});\n\n  @override\n  Widget build(BuildContext context) => Scaffold(\n    appBar: AppBar(title: const Text('Ricette')),\n    body: ListView(\n      children: [\n        for (final recipe in ['Carbonara', 'Risotto'])\n          ListTile(\n            title: Text(recipe),\n            onTap: () => navigation.show(recipe: recipe),\n          ),\n        ListTile(\n          title: const Text('Subito ai fornelli con il risotto'),\n          subtitle: const Text('Due pagine in un colpo solo'),\n          onTap: () =>\n              navigation.show(recipe: 'Risotto', cooking: true),\n        ),\n      ],\n    ),\n  );\n}\n\nclass RecipePage extends StatelessWidget {\n  const RecipePage(this.recipe, {super.key});\n\n  final String recipe;\n\n  @override\n  Widget build(BuildContext context) => Scaffold(\n    appBar: AppBar(title: Text(recipe)),\n    body: Center(\n      child: FilledButton(\n        onPressed: () =>\n            navigation.show(recipe: recipe, cooking: true),\n        child: const Text('Cucina'),\n      ),\n    ),\n  );\n}\n\nclass CookPage extends StatelessWidget {\n  const CookPage({super.key});\n\n  @override\n  Widget build(BuildContext context) => Scaffold(\n    appBar: AppBar(title: const Text('Ai fornelli')),\n    body: Center(\n      child: FilledButton(\n        onPressed: navigation.show,\n        child: const Text('Fatto: torna all\\'elenco'),\n      ),\n    ),\n  );\n}\n",
+              "focus": "  List<Page<void>> get pages => [\n    const MaterialPage(key: ValueKey('list'), child: ListPage()),\n    if (recipe case final recipe?) ...[\n      MaterialPage(key: ValueKey(recipe), child: RecipePage(recipe)),\n      if (cooking)\n        const MaterialPage(key: ValueKey('cook'), child: CookPage()),\n    ],\n  ];"
+            },
+            {
+              "type": "note",
+              "text": "Premi **Prova**: l'ultima voce apre due pagine insieme, \"Fatto\" ne chiude due. Nessuno chiama `push`."
+            }
+          ],
+          "question": {
+            "question": "Una notifica deve aprire il terzo livello, con le due pagine sotto pronte. Perché `pages` è comodo?",
+            "options": [
+              "Imposti lo stato, e la pila intera ne deriva",
+              "Carica le pagine in parallelo",
+              "Le pagine sotto non vengono mai costruite"
+            ],
+            "answer": 0,
+            "explanation": "Con i comandi servirebbero tre `push` in ordine. Qui descrivi il risultato, e il `Navigator` ci arriva da qualunque punto."
+          }
+        },
+        {
+          "title": "Se l'utente esce, aggiorna lo stato",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "La freccia indietro e i gesti tolgono una pagina **senza** passare dal tuo stato. `onDidRemovePage` te lo dice, e tu lo aggiorni."
+            },
+            {
+              "type": "code",
+              "title": "La pagina è uscita: riallinea lo stato",
+              "runtime": "flutter",
+              "code": "import 'package:material_ui/material_ui.dart';\n\nclass RecipesNavigation extends ChangeNotifier {\n  String? recipe;\n  var cooking = false;\n\n  void show({String? recipe, bool cooking = false}) {\n    this.recipe = recipe;\n    this.cooking = cooking;\n    notifyListeners();\n  }\n\n  List<Page<void>> get pages => [\n    const MaterialPage(key: ValueKey('list'), child: ListPage()),\n    if (recipe case final recipe?) ...[\n      MaterialPage(key: ValueKey(recipe), child: RecipePage(recipe)),\n      if (cooking)\n        const MaterialPage(key: ValueKey('cook'), child: CookPage()),\n    ],\n  ];\n\n  /// Una pagina è uscita con un pop: lo stato deve saperlo.\n  void onRemoved(Page<Object?> page) {\n    final onlyCooking = page.key == const ValueKey('cook');\n    show(recipe: onlyCooking ? recipe : null);\n  }\n}\n\nfinal navigation = RecipesNavigation();\nfinal navigatorKey = GlobalKey<NavigatorState>();\n\nvoid main() => runApp(\n  MaterialApp(\n    home: NavigatorPopHandler<Object?>(\n      // Il tasto indietro di Android arriva al Navigator interno.\n      onPopWithResult: (_) => navigatorKey.currentState!.pop(),\n      child: ListenableBuilder(\n        listenable: navigation,\n        builder: (context, _) => Navigator(\n          key: navigatorKey,\n          pages: navigation.pages,\n          onDidRemovePage: navigation.onRemoved,\n        ),\n      ),\n    ),\n  ),\n);\n\nclass ListPage extends StatelessWidget {\n  const ListPage({super.key});\n\n  @override\n  Widget build(BuildContext context) => Scaffold(\n    appBar: AppBar(title: const Text('Ricette')),\n    body: ListView(\n      children: [\n        for (final recipe in ['Carbonara', 'Risotto'])\n          ListTile(\n            title: Text(recipe),\n            onTap: () => navigation.show(recipe: recipe),\n          ),\n        ListTile(\n          title: const Text('Subito ai fornelli con il risotto'),\n          subtitle: const Text('Due pagine in un colpo solo'),\n          onTap: () =>\n              navigation.show(recipe: 'Risotto', cooking: true),\n        ),\n      ],\n    ),\n  );\n}\n\nclass RecipePage extends StatelessWidget {\n  const RecipePage(this.recipe, {super.key});\n\n  final String recipe;\n\n  @override\n  Widget build(BuildContext context) => Scaffold(\n    appBar: AppBar(title: Text(recipe)),\n    body: Center(\n      child: FilledButton(\n        onPressed: () =>\n            navigation.show(recipe: recipe, cooking: true),\n        child: const Text('Cucina'),\n      ),\n    ),\n  );\n}\n\nclass CookPage extends StatelessWidget {\n  const CookPage({super.key});\n\n  @override\n  Widget build(BuildContext context) => Scaffold(\n    appBar: AppBar(title: const Text('Ai fornelli')),\n    body: Center(\n      child: FilledButton(\n        onPressed: navigation.show,\n        child: const Text('Fatto: torna all\\'elenco'),\n      ),\n    ),\n  );\n}\n",
+              "focus": "  /// Una pagina è uscita con un pop: lo stato deve saperlo.\n  void onRemoved(Page<Object?> page) {\n    final onlyCooking = page.key == const ValueKey('cook');\n    show(recipe: onlyCooking ? recipe : null);\n  }"
+            },
+            {
+              "type": "details",
+              "title": "E per vietare l'uscita?",
+              "text": "Ci sono `canPop` e `onPopInvoked` sulla `Page`, con lo stesso significato di `PopScope`.\n\nNell'esempio c'è anche un `NavigatorPopHandler`: porta il tasto indietro di Android al `Navigator` interno."
+            }
+          ],
+          "question": {
+            "question": "L'utente chiude il dettaglio con la freccia, ma `onDidRemovePage` è vuota. Che cosa succede al prossimo rebuild?",
+            "options": [
+              "Niente: il `Navigator` ricorda la chiusura",
+              "Il dettaglio ricompare",
+              "Un errore di chiave duplicata"
+            ],
+            "answer": 1,
+            "explanation": "Per lo stato quella pagina è ancora nella pila, quindi il `Navigator` la mostra di nuovo."
+          }
+        },
+        {
+          "title": "Una key diversa per ogni pagina",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Due `Page` dello stesso tipo e senza `key`, per il `Navigator`, sono la **stessa** pagina.\n\nDai a ognuna una chiave, per esempio `ValueKey(recipe)`. Nello stesso elenco devono essere tutte diverse."
+            }
+          ],
+          "question": {
+            "question": "Lo stato passa da \"Carbonara\" a \"Risotto\". Che cosa vedi?",
+            "options": [
+              "Una transizione dall'una all'altra",
+              "Il contenuto cambia di colpo",
+              "Un errore: la `key` è obbligatoria"
+            ],
+            "answer": 1,
+            "explanation": "Stesso tipo e nessuna chiave: è la stessa pagina, aggiornata sul posto. Con `ValueKey(recipe)` sarebbero due pagine, e partirebbe la transizione.",
+            "code": "List<Page<void>> pagesFor(String recipe) => [\n  const MaterialPage(child: Text('Elenco')),\n  MaterialPage(child: Text(recipe)),\n];\n"
+          }
+        },
+        {
+          "title": "Niente push per le destinazioni",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Se il `Navigator` usa `pages`, evita `push`. La route nuova non è nello stato: resta agganciata alla pagina sotto, e sparisce con lei.\n\nVa bene solo per ciò che non è una **destinazione**, cioè un posto in cui l'utente si trova."
+            }
+          ],
+          "question": {
+            "question": "Usi `pages`. Quale di questi apri comunque con un comando?",
+            "options": [
+              "Il dettaglio di una ricetta",
+              "La pagina di pagamento",
+              "Il dialogo \"Vuoi eliminare?\""
+            ],
+            "answer": 2,
+            "explanation": "Un dialogo aperto con `showDialog` è una domanda di passaggio, non un posto dove si trova l'utente. Gli altri due devono stare nello stato."
+          }
+        },
+        {
+          "title": "Nello stato solo dove sei",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Nello stato di navigazione metti solo **dove si trova** l'utente. Carrello, login e preferiti vivono in classi loro, sopra il `Navigator`: una pagina che ne ha bisogno le legge da lì.\n\nPiù classi piccole, ognuna con un compito, si provano meglio di una che sa tutto."
+            }
+          ],
+          "question": {
+            "question": "Che cosa metti in `RecipesNavigation`?",
+            "options": [
+              "Quale ricetta è aperta",
+              "Il numero di articoli nel carrello",
+              "Il nome dell'utente"
+            ],
+            "answer": 0,
+            "explanation": "Solo la ricetta aperta cambia la pila. Carrello e utente servono alle pagine, ma non dicono dove sei."
+          }
+        }
+      ],
+      "takeaways": [
+        "`pages` descrive la pila dal basso all'alto; il `Navigator` calcola le differenze.",
+        "`onDidRemovePage` riporta nello stato le pagine chiuse dall'utente.",
+        "Una `key` diversa per ogni pagina, e niente `push` per le destinazioni."
+      ],
+      "updates": [
+        {
+          "kind": "deprecated",
+          "since": "Flutter 3.24",
+          "text": "Il libro usa `onPopPage`, che chiama `route.didPop` e può negare l'uscita restituendo `false`. È deprecata: `onDidRemovePage` informa soltanto, e per negare ci sono `Page.canPop` e `Page.onPopInvoked`.",
+          "url": "https://docs.flutter.dev/release/breaking-changes/navigator-and-page-api"
+        }
+      ],
+      "exercise": {
+        "prompt": "Scrivi le due metà della navigazione dichiarativa di un negozio.\n\n`pagesFor` dà i nomi delle pagine:\n\n- senza accesso, solo `accedi`\n- altrimenti `catalogo`, poi `prodotto N` se scelto, poi `cassa` se aperta\n\n`afterPop` dà lo stato dopo la chiusura della pagina in cima: il suo `pagesFor` deve avere una pagina in meno.",
+        "runtime": "dart",
+        "starter": "typedef Shop = ({bool loggedIn, int? product, bool checkout});\n\nList<String> pagesFor(Shop shop) {\n  throw UnimplementedError();\n}\n\n/// Chiamata solo quando sopra il catalogo c'è almeno una pagina.\nShop afterPop(Shop shop) {\n  throw UnimplementedError();\n}\n\nvoid main() {\n  const cases = <(Shop, String)>[\n    ((loggedIn: false, product: 3, checkout: true), 'accedi'),\n    ((loggedIn: true, product: null, checkout: false), 'catalogo'),\n    (\n      (loggedIn: true, product: null, checkout: true),\n      'catalogo > cassa',\n    ),\n    (\n      (loggedIn: true, product: 3, checkout: true),\n      'catalogo > prodotto 3 > cassa',\n    ),\n  ];\n  for (final (shop, expected) in cases) {\n    final pages = pagesFor(shop);\n    if (pages.join(' > ') != expected) {\n      throw StateError('$shop: atteso \"$expected\", hai $pages');\n    }\n    print(expected);\n    if (pages.length == 1) continue;\n    final after = pagesFor(afterPop(shop));\n    final below = pages.sublist(0, pages.length - 1);\n    if (after.join() != below.join()) {\n      throw StateError('Dopo il pop attese $below, hai $after');\n    }\n  }\n  print('✅ Pila e stato vanno sempre d\\'accordo');\n}\n",
+        "solution": "typedef Shop = ({bool loggedIn, int? product, bool checkout});\n\nList<String> pagesFor(Shop shop) => [\n  if (!shop.loggedIn)\n    'accedi'\n  else ...[\n    'catalogo',\n    if (shop.product case final id?) 'prodotto $id',\n    if (shop.checkout) 'cassa',\n  ],\n];\n\n/// Chiamata solo quando sopra il catalogo c'è almeno una pagina.\nShop afterPop(Shop shop) => shop.checkout\n    // In cima c'è la cassa: si torna a ciò che c'era sotto.\n    ? (loggedIn: true, product: shop.product, checkout: false)\n    : (loggedIn: true, product: null, checkout: false);\n\nvoid main() {\n  const cases = <(Shop, String)>[\n    ((loggedIn: false, product: 3, checkout: true), 'accedi'),\n    ((loggedIn: true, product: null, checkout: false), 'catalogo'),\n    (\n      (loggedIn: true, product: null, checkout: true),\n      'catalogo > cassa',\n    ),\n    (\n      (loggedIn: true, product: 3, checkout: true),\n      'catalogo > prodotto 3 > cassa',\n    ),\n  ];\n  for (final (shop, expected) in cases) {\n    final pages = pagesFor(shop);\n    if (pages.join(' > ') != expected) {\n      throw StateError('$shop: atteso \"$expected\", hai $pages');\n    }\n    print(expected);\n    if (pages.length == 1) continue;\n    final after = pagesFor(afterPop(shop));\n    final below = pages.sublist(0, pages.length - 1);\n    if (after.join() != below.join()) {\n      throw StateError('Dopo il pop attese $below, hai $after');\n    }\n  }\n  print('✅ Pila e stato vanno sempre d\\'accordo');\n}\n"
+      }
+    },
+    {
+      "id": "13-06",
+      "title": "Router: dall'URL alla pila e ritorno",
+      "goal": "Capire i pezzi di Router, quelli che go_router scrive al posto tuo.",
+      "bookSections": [
+        "13.3.2",
+        "13.3.2.1",
+        "13.3.2.2",
+        "13.3.2.3"
+      ],
+      "bookPages": "457-463",
+      "steps": [
+        {
+          "title": "Collega la pila al mondo esterno",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Con `pages` la pila segue lo stato. Ma se l'utente scrive un URL nel browser, chi cambia lo stato? E se tocca una ricetta, chi cambia l'URL?\n\nLo fa `Router`, che ottieni con `MaterialApp.router`. In mezzo c'è un tipo scelto da te: dice dove si trova l'utente."
+            },
+            {
+              "type": "code",
+              "title": "I tre posti dell'app",
+              "runtime": "flutter",
+              "code": "import 'package:flutter/foundation.dart';\nimport 'package:material_ui/material_ui.dart';\n\nsealed class AppPath {\n  const AppPath();\n}\n\nfinal class ListPath extends AppPath {\n  const ListPath();\n}\n\nfinal class RecipePath extends AppPath {\n  const RecipePath(this.id);\n  final int id;\n}\n\nfinal class UnknownPath extends AppPath {\n  const UnknownPath();\n}\n\nclass AppPathParser extends RouteInformationParser<AppPath> {\n  const AppPathParser();\n\n  @override\n  Future<AppPath> parseRouteInformation(\n    RouteInformation routeInformation,\n  ) {\n    final path = switch (routeInformation.uri.pathSegments) {\n      [] => const ListPath(),\n      ['ricette', final id] when int.tryParse(id) != null =>\n        RecipePath(int.parse(id)),\n      _ => const UnknownPath(),\n    };\n    // Niente da aspettare: la prima pagina appare subito.\n    return SynchronousFuture(path);\n  }\n\n  @override\n  RouteInformation restoreRouteInformation(AppPath configuration) {\n    final location = switch (configuration) {\n      ListPath() => '/',\n      RecipePath(:final id) => '/ricette/$id',\n      UnknownPath() => '/non-trovata',\n    };\n    return RouteInformation(uri: Uri.parse(location));\n  }\n}\n\nclass AppRouterDelegate extends RouterDelegate<AppPath>\n    with ChangeNotifier, PopNavigatorRouterDelegateMixin<AppPath> {\n  AppPath _path = const ListPath();\n\n  @override\n  final navigatorKey = GlobalKey<NavigatorState>();\n\n  // Il Router lo legge per aggiornare l'URL.\n  @override\n  AppPath get currentConfiguration => _path;\n\n  // Arriva dall'esterno: un link, o avanti e indietro del browser.\n  @override\n  Future<void> setNewRoutePath(AppPath configuration) {\n    _path = configuration;\n    return SynchronousFuture(null);\n  }\n\n  // Arriva dall'interno: un tocco nell'app.\n  void open(AppPath path) {\n    _path = path;\n    notifyListeners();\n  }\n\n  @override\n  Widget build(BuildContext context) => Navigator(\n    key: navigatorKey,\n    pages: [\n      MaterialPage<void>(\n        key: const ValueKey('list'),\n        child: ListPage(onOpen: (id) => open(RecipePath(id))),\n      ),\n      if (_path case RecipePath(:final id))\n        MaterialPage<void>(\n          key: ValueKey(id),\n          child: TitlePage('Ricetta $id'),\n        ),\n      if (_path is UnknownPath)\n        const MaterialPage<void>(\n          key: ValueKey('unknown'),\n          child: TitlePage('Pagina non trovata'),\n        ),\n    ],\n    onDidRemovePage: (page) {\n      if (page.key != const ValueKey('list')) open(const ListPath());\n    },\n  );\n}\n\n// Fuori da build: ricrearlo farebbe perdere lo stato.\nfinal routerDelegate = AppRouterDelegate();\n\nvoid main() => runApp(\n  MaterialApp.router(\n    routeInformationParser: const AppPathParser(),\n    routerDelegate: routerDelegate,\n  ),\n);\n\nclass ListPage extends StatelessWidget {\n  const ListPage({required this.onOpen, super.key});\n\n  final ValueChanged<int> onOpen;\n\n  @override\n  Widget build(BuildContext context) => Scaffold(\n    appBar: AppBar(title: const Text('Ricette')),\n    body: ListView(\n      children: [\n        for (var id = 1; id <= 5; id++)\n          ListTile(\n            title: Text('Ricetta $id'),\n            onTap: () => onOpen(id),\n          ),\n      ],\n    ),\n  );\n}\n\nclass TitlePage extends StatelessWidget {\n  const TitlePage(this.title, {super.key});\n\n  final String title;\n\n  @override\n  Widget build(BuildContext context) =>\n      Scaffold(appBar: AppBar(title: Text(title)));\n}\n",
+              "focus": "sealed class AppPath {\n  const AppPath();\n}\n\nfinal class ListPath extends AppPath {\n  const ListPath();\n}\n\nfinal class RecipePath extends AppPath {\n  const RecipePath(this.id);\n  final int id;\n}\n\nfinal class UnknownPath extends AppPath {\n  const UnknownPath();\n}"
+            }
+          ],
+          "question": {
+            "question": "Aggiungi una pagina delle impostazioni. Da dove cominci?",
+            "options": [
+              "Da una nuova classe che estende `AppPath`",
+              "Da un `push` nella pagina iniziale",
+              "Da un secondo `Router`"
+            ],
+            "answer": 0,
+            "explanation": "Ogni posto dell'app è un valore di quel tipo. `AppPath` è `sealed`: il compilatore ti indica poi gli `switch` da completare."
+          }
+        },
+        {
+          "title": "Quattro pezzi, due li scrivi tu",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Il `Router` si divide il lavoro. Provider e dispatcher hanno già una versione di default, che basta quasi sempre. A te restano parser e delegate."
+            },
+            {
+              "type": "table",
+              "headers": [
+                "Pezzo",
+                "Che cosa fa"
+              ],
+              "rows": [
+                [
+                  "`RouteInformationProvider`",
+                  "Riceve gli URL dalla piattaforma, e le comunica quelli nuovi"
+                ],
+                [
+                  "`RouteInformationParser`",
+                  "Traduce un URL nel tuo tipo, e viceversa"
+                ],
+                [
+                  "`RouterDelegate`",
+                  "Tiene lo stato, costruisce il `Navigator` con le `pages`, avvisa dei cambi"
+                ],
+                [
+                  "`BackButtonDispatcher`",
+                  "Porta il tasto indietro al delegate"
+                ]
+              ]
+            }
+          ],
+          "question": {
+            "question": "Arriva `/ricette/tre`, che non è un numero. Quale pezzo decide che cosa significa?",
+            "options": [
+              "`RouterDelegate`",
+              "`RouteInformationProvider`",
+              "`RouteInformationParser`"
+            ],
+            "answer": 2,
+            "explanation": "Il parser è il solo a leggere URL: agli altri arriva già un `AppPath`, qui `UnknownPath`. Il provider consegna l'indirizzo senza capirlo."
+          }
+        },
+        {
+          "title": "Il parser traduce nei due versi",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "`parseRouteInformation` va dall'URL al tuo tipo. `restoreRouteInformation` fa il viaggio inverso.\n\nRileggere l'URL appena scritto deve dare la stessa posizione. È un test facile da scrivere, e il primo da avere."
+            },
+            {
+              "type": "code",
+              "title": "Dal tuo tipo all'URL",
+              "runtime": "flutter",
+              "code": "import 'package:flutter/foundation.dart';\nimport 'package:material_ui/material_ui.dart';\n\nsealed class AppPath {\n  const AppPath();\n}\n\nfinal class ListPath extends AppPath {\n  const ListPath();\n}\n\nfinal class RecipePath extends AppPath {\n  const RecipePath(this.id);\n  final int id;\n}\n\nfinal class UnknownPath extends AppPath {\n  const UnknownPath();\n}\n\nclass AppPathParser extends RouteInformationParser<AppPath> {\n  const AppPathParser();\n\n  @override\n  Future<AppPath> parseRouteInformation(\n    RouteInformation routeInformation,\n  ) {\n    final path = switch (routeInformation.uri.pathSegments) {\n      [] => const ListPath(),\n      ['ricette', final id] when int.tryParse(id) != null =>\n        RecipePath(int.parse(id)),\n      _ => const UnknownPath(),\n    };\n    // Niente da aspettare: la prima pagina appare subito.\n    return SynchronousFuture(path);\n  }\n\n  @override\n  RouteInformation restoreRouteInformation(AppPath configuration) {\n    final location = switch (configuration) {\n      ListPath() => '/',\n      RecipePath(:final id) => '/ricette/$id',\n      UnknownPath() => '/non-trovata',\n    };\n    return RouteInformation(uri: Uri.parse(location));\n  }\n}\n\nclass AppRouterDelegate extends RouterDelegate<AppPath>\n    with ChangeNotifier, PopNavigatorRouterDelegateMixin<AppPath> {\n  AppPath _path = const ListPath();\n\n  @override\n  final navigatorKey = GlobalKey<NavigatorState>();\n\n  // Il Router lo legge per aggiornare l'URL.\n  @override\n  AppPath get currentConfiguration => _path;\n\n  // Arriva dall'esterno: un link, o avanti e indietro del browser.\n  @override\n  Future<void> setNewRoutePath(AppPath configuration) {\n    _path = configuration;\n    return SynchronousFuture(null);\n  }\n\n  // Arriva dall'interno: un tocco nell'app.\n  void open(AppPath path) {\n    _path = path;\n    notifyListeners();\n  }\n\n  @override\n  Widget build(BuildContext context) => Navigator(\n    key: navigatorKey,\n    pages: [\n      MaterialPage<void>(\n        key: const ValueKey('list'),\n        child: ListPage(onOpen: (id) => open(RecipePath(id))),\n      ),\n      if (_path case RecipePath(:final id))\n        MaterialPage<void>(\n          key: ValueKey(id),\n          child: TitlePage('Ricetta $id'),\n        ),\n      if (_path is UnknownPath)\n        const MaterialPage<void>(\n          key: ValueKey('unknown'),\n          child: TitlePage('Pagina non trovata'),\n        ),\n    ],\n    onDidRemovePage: (page) {\n      if (page.key != const ValueKey('list')) open(const ListPath());\n    },\n  );\n}\n\n// Fuori da build: ricrearlo farebbe perdere lo stato.\nfinal routerDelegate = AppRouterDelegate();\n\nvoid main() => runApp(\n  MaterialApp.router(\n    routeInformationParser: const AppPathParser(),\n    routerDelegate: routerDelegate,\n  ),\n);\n\nclass ListPage extends StatelessWidget {\n  const ListPage({required this.onOpen, super.key});\n\n  final ValueChanged<int> onOpen;\n\n  @override\n  Widget build(BuildContext context) => Scaffold(\n    appBar: AppBar(title: const Text('Ricette')),\n    body: ListView(\n      children: [\n        for (var id = 1; id <= 5; id++)\n          ListTile(\n            title: Text('Ricetta $id'),\n            onTap: () => onOpen(id),\n          ),\n      ],\n    ),\n  );\n}\n\nclass TitlePage extends StatelessWidget {\n  const TitlePage(this.title, {super.key});\n\n  final String title;\n\n  @override\n  Widget build(BuildContext context) =>\n      Scaffold(appBar: AppBar(title: Text(title)));\n}\n",
+              "focus": "  @override\n  RouteInformation restoreRouteInformation(AppPath configuration) {\n    final location = switch (configuration) {\n      ListPath() => '/',\n      RecipePath(:final id) => '/ricette/$id',\n      UnknownPath() => '/non-trovata',\n    };\n    return RouteInformation(uri: Uri.parse(location));\n  }"
+            }
+          ],
+          "question": {
+            "question": "La lettura riconosce `/ricette/3`, ma la scrittura produce `/ricetta/3`. Quando te ne accorgi?",
+            "options": [
+              "Subito: l'app non compila",
+              "Quando ricarichi la pagina nel browser",
+              "Al primo tocco: la pagina non si apre"
+            ],
+            "answer": 1,
+            "explanation": "Navigando nell'app conta lo stato, e tutto sembra a posto. L'URL sbagliato viene riletto al ricaricamento, tornando indietro nel browser, o da chi riceve il link: finisce su \"non trovata\"."
+          }
+        },
+        {
+          "title": "Da fuori: entra un URL",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Segui il viaggio di `/ricette/3`:\n\n- il parser lo trasforma in `RecipePath(3)`\n- `setNewRoutePath` lo salva nel delegate\n- il `Router` ricostruisce il `Navigator`"
+            },
+            {
+              "type": "code",
+              "title": "Le due porte del delegate",
+              "runtime": "flutter",
+              "code": "import 'package:flutter/foundation.dart';\nimport 'package:material_ui/material_ui.dart';\n\nsealed class AppPath {\n  const AppPath();\n}\n\nfinal class ListPath extends AppPath {\n  const ListPath();\n}\n\nfinal class RecipePath extends AppPath {\n  const RecipePath(this.id);\n  final int id;\n}\n\nfinal class UnknownPath extends AppPath {\n  const UnknownPath();\n}\n\nclass AppPathParser extends RouteInformationParser<AppPath> {\n  const AppPathParser();\n\n  @override\n  Future<AppPath> parseRouteInformation(\n    RouteInformation routeInformation,\n  ) {\n    final path = switch (routeInformation.uri.pathSegments) {\n      [] => const ListPath(),\n      ['ricette', final id] when int.tryParse(id) != null =>\n        RecipePath(int.parse(id)),\n      _ => const UnknownPath(),\n    };\n    // Niente da aspettare: la prima pagina appare subito.\n    return SynchronousFuture(path);\n  }\n\n  @override\n  RouteInformation restoreRouteInformation(AppPath configuration) {\n    final location = switch (configuration) {\n      ListPath() => '/',\n      RecipePath(:final id) => '/ricette/$id',\n      UnknownPath() => '/non-trovata',\n    };\n    return RouteInformation(uri: Uri.parse(location));\n  }\n}\n\nclass AppRouterDelegate extends RouterDelegate<AppPath>\n    with ChangeNotifier, PopNavigatorRouterDelegateMixin<AppPath> {\n  AppPath _path = const ListPath();\n\n  @override\n  final navigatorKey = GlobalKey<NavigatorState>();\n\n  // Il Router lo legge per aggiornare l'URL.\n  @override\n  AppPath get currentConfiguration => _path;\n\n  // Arriva dall'esterno: un link, o avanti e indietro del browser.\n  @override\n  Future<void> setNewRoutePath(AppPath configuration) {\n    _path = configuration;\n    return SynchronousFuture(null);\n  }\n\n  // Arriva dall'interno: un tocco nell'app.\n  void open(AppPath path) {\n    _path = path;\n    notifyListeners();\n  }\n\n  @override\n  Widget build(BuildContext context) => Navigator(\n    key: navigatorKey,\n    pages: [\n      MaterialPage<void>(\n        key: const ValueKey('list'),\n        child: ListPage(onOpen: (id) => open(RecipePath(id))),\n      ),\n      if (_path case RecipePath(:final id))\n        MaterialPage<void>(\n          key: ValueKey(id),\n          child: TitlePage('Ricetta $id'),\n        ),\n      if (_path is UnknownPath)\n        const MaterialPage<void>(\n          key: ValueKey('unknown'),\n          child: TitlePage('Pagina non trovata'),\n        ),\n    ],\n    onDidRemovePage: (page) {\n      if (page.key != const ValueKey('list')) open(const ListPath());\n    },\n  );\n}\n\n// Fuori da build: ricrearlo farebbe perdere lo stato.\nfinal routerDelegate = AppRouterDelegate();\n\nvoid main() => runApp(\n  MaterialApp.router(\n    routeInformationParser: const AppPathParser(),\n    routerDelegate: routerDelegate,\n  ),\n);\n\nclass ListPage extends StatelessWidget {\n  const ListPage({required this.onOpen, super.key});\n\n  final ValueChanged<int> onOpen;\n\n  @override\n  Widget build(BuildContext context) => Scaffold(\n    appBar: AppBar(title: const Text('Ricette')),\n    body: ListView(\n      children: [\n        for (var id = 1; id <= 5; id++)\n          ListTile(\n            title: Text('Ricetta $id'),\n            onTap: () => onOpen(id),\n          ),\n      ],\n    ),\n  );\n}\n\nclass TitlePage extends StatelessWidget {\n  const TitlePage(this.title, {super.key});\n\n  final String title;\n\n  @override\n  Widget build(BuildContext context) =>\n      Scaffold(appBar: AppBar(title: Text(title)));\n}\n",
+              "focus": "  // Il Router lo legge per aggiornare l'URL.\n  @override\n  AppPath get currentConfiguration => _path;\n\n  // Arriva dall'esterno: un link, o avanti e indietro del browser.\n  @override\n  Future<void> setNewRoutePath(AppPath configuration) {\n    _path = configuration;\n    return SynchronousFuture(null);\n  }\n\n  // Arriva dall'interno: un tocco nell'app.\n  void open(AppPath path) {\n    _path = path;\n    notifyListeners();\n  }"
+            }
+          ],
+          "question": {
+            "question": "Chi chiama `setNewRoutePath`?",
+            "options": [
+              "La tua pagina, quando l'utente tocca una voce",
+              "Il `Navigator`, dopo ogni `pop`",
+              "Il `Router`, quando arriva un URL nuovo"
+            ],
+            "answer": 2,
+            "explanation": "È la porta per ciò che viene da fuori: un link, o avanti e indietro del browser. Per i tocchi c'è `open`; dopo un `pop` arriva `onDidRemovePage`."
+          }
+        },
+        {
+          "title": "Da dentro: esce un URL",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "L'utente tocca la ricetta 3:\n\n- `open` cambia lo stato e chiama `notifyListeners`\n- il `Router` ricostruisce e legge `currentConfiguration`\n- il parser la traduce in URL per il browser"
+            },
+            {
+              "type": "details",
+              "title": "Perché SynchronousFuture? E perché il delegate è globale?",
+              "text": "Il parser non ha niente da aspettare: con `SynchronousFuture` la prima pagina appare subito.\n\nIl delegate tiene lo stato, quindi nasce una volta sola, fuori da `build`. Ricrearlo farebbe perdere la posizione."
+            }
+          ],
+          "question": {
+            "question": "Il delegate non ridefinisce `currentConfiguration`. Sul web tocchi una ricetta: che cosa succede?",
+            "options": [
+              "La pagina si apre, ma l'URL non cambia",
+              "La pagina non si apre",
+              "Il parser riceve un URL vuoto"
+            ],
+            "answer": 0,
+            "explanation": "Di default vale `null`, e il `Router` non comunica niente al browser. La pila funziona, ma non hai un link da copiare né una cronologia."
+          }
+        },
+        {
+          "title": "Anche il tasto indietro aggiorna lo stato",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Il tasto indietro di Android passa dal mixin `PopNavigatorRouterDelegateMixin`. Chiama `maybePop` sul `Navigator` che ha la `navigatorKey`.\n\nLa pagina esce, `onDidRemovePage` aggiorna lo stato, e tutto torna allineato."
+            },
+            {
+              "type": "code",
+              "title": "Uscita dal dettaglio",
+              "runtime": "flutter",
+              "code": "import 'package:flutter/foundation.dart';\nimport 'package:material_ui/material_ui.dart';\n\nsealed class AppPath {\n  const AppPath();\n}\n\nfinal class ListPath extends AppPath {\n  const ListPath();\n}\n\nfinal class RecipePath extends AppPath {\n  const RecipePath(this.id);\n  final int id;\n}\n\nfinal class UnknownPath extends AppPath {\n  const UnknownPath();\n}\n\nclass AppPathParser extends RouteInformationParser<AppPath> {\n  const AppPathParser();\n\n  @override\n  Future<AppPath> parseRouteInformation(\n    RouteInformation routeInformation,\n  ) {\n    final path = switch (routeInformation.uri.pathSegments) {\n      [] => const ListPath(),\n      ['ricette', final id] when int.tryParse(id) != null =>\n        RecipePath(int.parse(id)),\n      _ => const UnknownPath(),\n    };\n    // Niente da aspettare: la prima pagina appare subito.\n    return SynchronousFuture(path);\n  }\n\n  @override\n  RouteInformation restoreRouteInformation(AppPath configuration) {\n    final location = switch (configuration) {\n      ListPath() => '/',\n      RecipePath(:final id) => '/ricette/$id',\n      UnknownPath() => '/non-trovata',\n    };\n    return RouteInformation(uri: Uri.parse(location));\n  }\n}\n\nclass AppRouterDelegate extends RouterDelegate<AppPath>\n    with ChangeNotifier, PopNavigatorRouterDelegateMixin<AppPath> {\n  AppPath _path = const ListPath();\n\n  @override\n  final navigatorKey = GlobalKey<NavigatorState>();\n\n  // Il Router lo legge per aggiornare l'URL.\n  @override\n  AppPath get currentConfiguration => _path;\n\n  // Arriva dall'esterno: un link, o avanti e indietro del browser.\n  @override\n  Future<void> setNewRoutePath(AppPath configuration) {\n    _path = configuration;\n    return SynchronousFuture(null);\n  }\n\n  // Arriva dall'interno: un tocco nell'app.\n  void open(AppPath path) {\n    _path = path;\n    notifyListeners();\n  }\n\n  @override\n  Widget build(BuildContext context) => Navigator(\n    key: navigatorKey,\n    pages: [\n      MaterialPage<void>(\n        key: const ValueKey('list'),\n        child: ListPage(onOpen: (id) => open(RecipePath(id))),\n      ),\n      if (_path case RecipePath(:final id))\n        MaterialPage<void>(\n          key: ValueKey(id),\n          child: TitlePage('Ricetta $id'),\n        ),\n      if (_path is UnknownPath)\n        const MaterialPage<void>(\n          key: ValueKey('unknown'),\n          child: TitlePage('Pagina non trovata'),\n        ),\n    ],\n    onDidRemovePage: (page) {\n      if (page.key != const ValueKey('list')) open(const ListPath());\n    },\n  );\n}\n\n// Fuori da build: ricrearlo farebbe perdere lo stato.\nfinal routerDelegate = AppRouterDelegate();\n\nvoid main() => runApp(\n  MaterialApp.router(\n    routeInformationParser: const AppPathParser(),\n    routerDelegate: routerDelegate,\n  ),\n);\n\nclass ListPage extends StatelessWidget {\n  const ListPage({required this.onOpen, super.key});\n\n  final ValueChanged<int> onOpen;\n\n  @override\n  Widget build(BuildContext context) => Scaffold(\n    appBar: AppBar(title: const Text('Ricette')),\n    body: ListView(\n      children: [\n        for (var id = 1; id <= 5; id++)\n          ListTile(\n            title: Text('Ricetta $id'),\n            onTap: () => onOpen(id),\n          ),\n      ],\n    ),\n  );\n}\n\nclass TitlePage extends StatelessWidget {\n  const TitlePage(this.title, {super.key});\n\n  final String title;\n\n  @override\n  Widget build(BuildContext context) =>\n      Scaffold(appBar: AppBar(title: Text(title)));\n}\n",
+              "focus": "    onDidRemovePage: (page) {\n      if (page.key != const ValueKey('list')) open(const ListPath());\n    },"
+            }
+          ],
+          "question": {
+            "question": "Sei su `/ricette/3` e premi indietro. Quale pezzo riporta `_path` a `ListPath`?",
+            "options": [
+              "`onDidRemovePage`",
+              "`setNewRoutePath`",
+              "`parseRouteInformation`"
+            ],
+            "answer": 0,
+            "explanation": "Non è arrivato nessun URL: è uscita una pagina. Da `onDidRemovePage` parte `open`, e anche l'URL si aggiorna."
+          }
+        },
+        {
+          "title": "Quasi nessuno lo scrive a mano",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Tutto questo per un elenco e un dettaglio. Aggiungi sotto-pagine, parametri e il rinvio al login per chi non è entrato: il delegate diventa un piccolo framework da mantenere. Di solito lo fa un pacchetto.\n\nConoscere i pezzi però ti aiuta a capire gli errori che i pacchetti mostrano."
+            }
+          ],
+          "question": {
+            "question": "Venti pagine, area riservata, link da email. Che cosa scegli?",
+            "options": [
+              "Un `Router` a mano: i link lo richiedono",
+              "Un `Router` a mano, ma senza parser",
+              "Un pacchetto come go_router"
+            ],
+            "answer": 2,
+            "explanation": "Il lavoro è quello standard, e il pacchetto lo fa già. A mano conviene solo se ti serve un controllo della pila che i pacchetti non danno."
+          }
+        }
+      ],
+      "takeaways": [
+        "Il parser traduce tra URL e stato, nei due versi; il delegate tiene lo stato e costruisce la pila.",
+        "Da fuori si entra con `setNewRoutePath`. Da dentro si esce con `notifyListeners` e `currentConfiguration`.",
+        "Scritto a mano è tanto codice: di norma lo fa go_router."
+      ],
+      "exercise": {
+        "prompt": "Il parser di questa rubrica sa leggere gli URL ma non scriverli. Completa `toUri`.\n\nFunziona se `parse(toUri(x))` dà sempre `x`, anche quando il testo cercato contiene spazi o `&`.",
+        "runtime": "dart",
+        "starter": "sealed class AppPath {\n  const AppPath();\n}\n\nfinal class Contacts extends AppPath {\n  const Contacts();\n  @override\n  String toString() => 'Contacts';\n}\n\nfinal class Contact extends AppPath {\n  const Contact(this.id);\n  final int id;\n  @override\n  String toString() => 'Contact($id)';\n}\n\nfinal class Search extends AppPath {\n  const Search(this.text);\n  final String text;\n  @override\n  String toString() => 'Search($text)';\n}\n\nAppPath parse(Uri uri) => switch (uri.pathSegments) {\n  ['contatti', final id] => Contact(int.parse(id)),\n  ['cerca'] => Search(uri.queryParameters['q'] ?? ''),\n  _ => const Contacts(),\n};\n\nUri toUri(AppPath path) {\n  throw UnimplementedError();\n}\n\nvoid main() {\n  const paths = [\n    Contacts(),\n    Contact(42),\n    Search('rossi'),\n    Search('Rossi & figli'),\n  ];\n  for (final path in paths) {\n    final uri = toUri(path);\n    if (!uri.path.startsWith('/')) {\n      throw StateError('\"$uri\" deve cominciare con /');\n    }\n    // Come fa il browser: scrive l'URL, poi lo rilegge.\n    final back = parse(Uri.parse('$uri'));\n    if ('$back' != '$path') {\n      throw StateError('$path è diventato $back passando da $uri');\n    }\n    print('$path <-> $uri');\n  }\n  print('✅ Andata e ritorno senza perdere niente');\n}\n",
+        "solution": "sealed class AppPath {\n  const AppPath();\n}\n\nfinal class Contacts extends AppPath {\n  const Contacts();\n  @override\n  String toString() => 'Contacts';\n}\n\nfinal class Contact extends AppPath {\n  const Contact(this.id);\n  final int id;\n  @override\n  String toString() => 'Contact($id)';\n}\n\nfinal class Search extends AppPath {\n  const Search(this.text);\n  final String text;\n  @override\n  String toString() => 'Search($text)';\n}\n\nAppPath parse(Uri uri) => switch (uri.pathSegments) {\n  ['contatti', final id] => Contact(int.parse(id)),\n  ['cerca'] => Search(uri.queryParameters['q'] ?? ''),\n  _ => const Contacts(),\n};\n\nUri toUri(AppPath path) => switch (path) {\n  Contacts() => Uri(path: '/'),\n  Contact(:final id) => Uri(path: '/contatti/$id'),\n  // queryParameters codifica spazi e simboli al posto nostro.\n  Search(:final text) => Uri(\n    path: '/cerca',\n    queryParameters: {'q': text},\n  ),\n};\n\nvoid main() {\n  const paths = [\n    Contacts(),\n    Contact(42),\n    Search('rossi'),\n    Search('Rossi & figli'),\n  ];\n  for (final path in paths) {\n    final uri = toUri(path);\n    if (!uri.path.startsWith('/')) {\n      throw StateError('\"$uri\" deve cominciare con /');\n    }\n    // Come fa il browser: scrive l'URL, poi lo rilegge.\n    final back = parse(Uri.parse('$uri'));\n    if ('$back' != '$path') {\n      throw StateError('$path è diventato $back passando da $uri');\n    }\n    print('$path <-> $uri');\n  }\n  print('✅ Andata e ritorno senza perdere niente');\n}\n"
+      }
+    },
+    {
+      "id": "13-07",
+      "title": "go_router: route, go e push",
+      "goal": "Configurare go_router e scegliere tra go e push sapendo che pila ottieni.",
+      "bookSections": [
+        "13.4",
+        "13.4.1"
+      ],
+      "bookPages": "463-469",
+      "steps": [
+        {
+          "title": "Elenchi i percorsi, lui fa il resto",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "go_router è il pacchetto ufficiale del team Flutter: scrive parser e delegate al posto tuo, e tiene allineati URL e pila. Lo passi a `MaterialApp.router` con `routerConfig`.\n\nTu disegni un albero, e l'albero **è** la pila: `/ricette/:id` è figlia di `/`, quindi si apre sopra la home."
+            },
+            {
+              "type": "code",
+              "title": "L'albero delle route",
+              "runtime": "none",
+              "code": "import 'package:go_router/go_router.dart';\nimport 'package:material_ui/material_ui.dart';\n\nfinal session = ValueNotifier(false); // true: accesso fatto\n\nfinal router = GoRouter(\n  // Quando cambia, i redirect vengono rivalutati.\n  refreshListenable: session,\n  redirect: (context, state) {\n    final area = state.uri.pathSegments.firstOrNull;\n    if (area == 'profilo' && !session.value) {\n      return Uri(\n        path: '/accedi',\n        queryParameters: {'da': '${state.uri}'},\n      ).toString();\n    }\n    if (area == 'accedi' && session.value) {\n      return state.uri.queryParameters['da'] ?? '/';\n    }\n    return null; // va bene così\n  },\n  errorBuilder: (context, state) => TitlePage('${state.uri}?'),\n  routes: [\n    GoRoute(\n      path: '/',\n      builder: (context, state) => const HomePage(),\n      routes: [\n        // Figlie: si aprono sopra la home, a /ricette/3 e /profilo.\n        GoRoute(\n          path: 'ricette/:id',\n          builder: (context, state) =>\n              TitlePage('Ricetta ${state.pathParameters['id']}'),\n        ),\n        GoRoute(\n          path: 'profilo',\n          builder: (context, state) => const TitlePage('Profilo'),\n        ),\n      ],\n    ),\n    GoRoute(\n      path: '/accedi',\n      builder: (context, state) => Scaffold(\n        body: Center(\n          child: FilledButton(\n            onPressed: () => session.value = true,\n            child: const Text('Accedi'),\n          ),\n        ),\n      ),\n    ),\n  ],\n);\n\nvoid main() => runApp(MaterialApp.router(routerConfig: router));\n\nclass HomePage extends StatelessWidget {\n  const HomePage({super.key});\n\n  @override\n  Widget build(BuildContext context) => Scaffold(\n    body: ListView(\n      children: [\n        ListTile(\n          title: const Text('Ricetta 3'),\n          onTap: () => context.go('/ricette/3'),\n        ),\n        ListTile(\n          title: const Text('Profilo'),\n          onTap: () => context.go('/profilo'),\n        ),\n      ],\n    ),\n  );\n}\n\nclass TitlePage extends StatelessWidget {\n  const TitlePage(this.title, {super.key});\n\n  final String title;\n\n  @override\n  Widget build(BuildContext context) =>\n      Scaffold(appBar: AppBar(title: Text(title)));\n}\n",
+              "focus": "  routes: [\n    GoRoute(\n      path: '/',\n      builder: (context, state) => const HomePage(),\n      routes: [\n        // Figlie: si aprono sopra la home, a /ricette/3 e /profilo.\n        GoRoute(\n          path: 'ricette/:id',\n          builder: (context, state) =>\n              TitlePage('Ricetta ${state.pathParameters['id']}'),\n        ),\n        GoRoute(\n          path: 'profilo',\n          builder: (context, state) => const TitlePage('Profilo'),\n        ),\n      ],"
+            }
+          ],
+          "question": {
+            "question": "Su Android apri il link `/ricette/3`, poi fai il gesto indietro. Dove arrivi?",
+            "options": [
+              "Fuori dall'app: la pila ha una pagina sola",
+              "Sulla pagina d'errore",
+              "Sulla home"
+            ],
+            "answer": 2,
+            "explanation": "Tutte le route lungo il percorso finiscono nella pila. Se la ricetta fosse accanto alla home invece che dentro, sarebbe da sola e usciresti."
+          }
+        },
+        {
+          "title": "go cambia posto, push aggiunge",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "La differenza più importante della lezione. Nel dubbio usa `go`: dà la stessa pila che darebbe un link."
+            },
+            {
+              "type": "table",
+              "headers": [
+                "",
+                "`context.go('/b')`",
+                "`context.push('/b')`"
+              ],
+              "rows": [
+                [
+                  "Pila",
+                  "La **sostituisce tutta** con quella che l'albero prevede per `/b`",
+                  "Aggiunge **solo** la pagina di `/b` sopra quella attuale"
+                ],
+                [
+                  "URL sul web",
+                  "Diventa `/b`",
+                  "Resta quello di prima"
+                ],
+                [
+                  "Risultato",
+                  "Nessuno",
+                  "`await context.push<T>` riceve il valore di `context.pop(valore)`"
+                ],
+                [
+                  "Usalo per",
+                  "Cambiare posto: menu, schede, link, dopo il login",
+                  "Una deviazione da cui si torna: scegliere, confermare"
+                ]
+              ]
+            },
+            {
+              "type": "details",
+              "title": "Che cosa sono context.go e context.push?",
+              "text": "Scorciatoie di `GoRouter.of(context).go` e `.push`.\n\nDopo il login, `go('/')` non lascia niente sotto: il gesto indietro esce dall'app. Il tasto indietro del browser invece segue la cronologia, non la pila."
+            }
+          ],
+          "question": {
+            "question": "`/a`, `/b` e `/c` sono sorelle. Sei su `/a`, fai `push('/b')`, poi `go('/c')`. Che cosa c'è sotto `/c`?",
+            "options": [
+              "`/b`",
+              "Niente",
+              "`/a`: `go` ha preso il posto di `/b`"
+            ],
+            "answer": 1,
+            "explanation": "`go` non cambia solo la cima: butta l'intera pila e costruisce quella prevista per `/c`, che non ha una madre. Per avere `/a` sotto, `/c` dovrebbe essere sua figlia."
+          }
+        },
+        {
+          "title": "push è una deviazione",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Usa `push` quando l'utente va a scegliere qualcosa e torna con una risposta. La pagina chiude con `context.pop(valore)`.\n\nIn cambio, l'URL resta quello di prima: se ricarichi, quella pagina si perde."
+            }
+          ],
+          "question": {
+            "question": "Vuoi aspettare la quantità scelta dall'utente. Che cosa va al posto del buco?",
+            "options": [
+              "`push`",
+              "`go`",
+              "`pop`"
+            ],
+            "answer": 0,
+            "explanation": "Solo `push` restituisce un `Future` con il risultato. `go` cambia posto e non torna, quindi non ha niente da consegnare.",
+            "code": "import 'package:go_router/go_router.dart';\n\nFuture<int> askAmount(BuildContext context) async {\n  final amount = await context.___<int>('/quantita');\n  return amount ?? 1;\n}\n"
+          }
+        },
+        {
+          "title": "redirect: lasci passare o rimandi",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Chi non ha fatto l'accesso apre `/profilo`. Un **redirect** riceve la destinazione e risponde con un'altra, oppure con `null` per lasciar passare.\n\nQuello di `GoRouter` vale per ogni navigazione. Quello di una `GoRoute` solo per lei e le sue figlie."
+            },
+            {
+              "type": "code",
+              "title": "Prima l'accesso, poi dove volevi andare",
+              "runtime": "none",
+              "code": "import 'package:go_router/go_router.dart';\nimport 'package:material_ui/material_ui.dart';\n\nfinal session = ValueNotifier(false); // true: accesso fatto\n\nfinal router = GoRouter(\n  // Quando cambia, i redirect vengono rivalutati.\n  refreshListenable: session,\n  redirect: (context, state) {\n    final area = state.uri.pathSegments.firstOrNull;\n    if (area == 'profilo' && !session.value) {\n      return Uri(\n        path: '/accedi',\n        queryParameters: {'da': '${state.uri}'},\n      ).toString();\n    }\n    if (area == 'accedi' && session.value) {\n      return state.uri.queryParameters['da'] ?? '/';\n    }\n    return null; // va bene così\n  },\n  errorBuilder: (context, state) => TitlePage('${state.uri}?'),\n  routes: [\n    GoRoute(\n      path: '/',\n      builder: (context, state) => const HomePage(),\n      routes: [\n        // Figlie: si aprono sopra la home, a /ricette/3 e /profilo.\n        GoRoute(\n          path: 'ricette/:id',\n          builder: (context, state) =>\n              TitlePage('Ricetta ${state.pathParameters['id']}'),\n        ),\n        GoRoute(\n          path: 'profilo',\n          builder: (context, state) => const TitlePage('Profilo'),\n        ),\n      ],\n    ),\n    GoRoute(\n      path: '/accedi',\n      builder: (context, state) => Scaffold(\n        body: Center(\n          child: FilledButton(\n            onPressed: () => session.value = true,\n            child: const Text('Accedi'),\n          ),\n        ),\n      ),\n    ),\n  ],\n);\n\nvoid main() => runApp(MaterialApp.router(routerConfig: router));\n\nclass HomePage extends StatelessWidget {\n  const HomePage({super.key});\n\n  @override\n  Widget build(BuildContext context) => Scaffold(\n    body: ListView(\n      children: [\n        ListTile(\n          title: const Text('Ricetta 3'),\n          onTap: () => context.go('/ricette/3'),\n        ),\n        ListTile(\n          title: const Text('Profilo'),\n          onTap: () => context.go('/profilo'),\n        ),\n      ],\n    ),\n  );\n}\n\nclass TitlePage extends StatelessWidget {\n  const TitlePage(this.title, {super.key});\n\n  final String title;\n\n  @override\n  Widget build(BuildContext context) =>\n      Scaffold(appBar: AppBar(title: Text(title)));\n}\n",
+              "focus": "  redirect: (context, state) {\n    final area = state.uri.pathSegments.firstOrNull;\n    if (area == 'profilo' && !session.value) {\n      return Uri(\n        path: '/accedi',\n        queryParameters: {'da': '${state.uri}'},\n      ).toString();\n    }\n    if (area == 'accedi' && session.value) {\n      return state.uri.queryParameters['da'] ?? '/';\n    }\n    return null; // va bene così\n  },"
+            },
+            {
+              "type": "details",
+              "title": "E se due redirect si rimandano a vicenda?",
+              "text": "go_router riconosce il giro e mostra la pagina d'errore: `state.error` elenca i passaggi, e basta per trovare le due regole in conflitto.\n\nSuccede lo stesso se i redirect di fila superano `redirectLimit`, cinque di default."
+            }
+          ],
+          "question": {
+            "question": "Con il redirect qui sopra, senza accesso apri `/ricette/3`. Che cosa succede?",
+            "options": [
+              "Vai ad `/accedi`, e poi torni alla ricetta",
+              "La ricetta si apre: risponde `null`",
+              "Vai alla home"
+            ],
+            "answer": 1,
+            "explanation": "Le due regole riguardano solo `/profilo` e `/accedi`. Per tutto il resto si arriva in fondo, a `null`, che vuol dire \"lascia passare\"."
+          }
+        },
+        {
+          "title": "Avvisa il router quando accedi",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "I redirect girano quando navighi. Se l'utente tocca **Accedi** e la pagina resta la stessa, nessuno li ricontrolla.\n\n`refreshListenable` risolve: quando quel notifier cambia, i redirect vengono rivalutati. Una pagina aperta con `push` però resta esclusa: se un redirect l'ha mandata ad `/accedi`, dopo l'accesso resta lì."
+            }
+          ],
+          "question": {
+            "question": "L'utente tocca **Accedi**, `session` diventa `true`, ma resta su `/accedi`. Che cosa manca?",
+            "options": [
+              "`refreshListenable: session`",
+              "Una seconda route `/accedi`",
+              "`redirectLimit: 1`"
+            ],
+            "answer": 0,
+            "explanation": "La regola è giusta, ma nessuno la rilegge: il router non sa che `session` è cambiato.",
+            "code": "import 'package:go_router/go_router.dart';\n\nfinal session = ValueNotifier(false);\n\nfinal router = GoRouter(\n  redirect: (context, state) =>\n      session.value && state.uri.path == '/accedi' ? '/' : null,\n  routes: [\n    GoRoute(path: '/', builder: (_, _) => const Text('Home')),\n    GoRoute(path: '/accedi', builder: (_, _) => const Text('Login')),\n  ],\n);\n"
+          }
+        },
+        {
+          "title": "Un solo GoRouter, fuori da build",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Il router ricorda dove sei. Crealo una volta sola: in una variabile globale `final` o in uno `State`.\n\nSe le regole dipendono da uno stato non serve ricrearlo: usa `redirect` con `refreshListenable`."
+            }
+          ],
+          "question": {
+            "question": "Cambi il tema e l'app torna sempre alla home. Perché?",
+            "options": [
+              "Manca `initialLocation`",
+              "Il tema va passato a `GoRouter`",
+              "Ogni `build` crea un router nuovo"
+            ],
+            "answer": 2,
+            "explanation": "Il router nuovo riparte dalla posizione iniziale. Spostalo fuori da `build` e la posizione resta.",
+            "code": "import 'package:go_router/go_router.dart';\n\nclass App extends StatelessWidget {\n  const App({required this.theme, required this.routes, super.key});\n\n  final ThemeData theme;\n  final List<RouteBase> routes;\n\n  @override\n  Widget build(BuildContext context) => MaterialApp.router(\n    theme: theme,\n    routerConfig: GoRouter(routes: routes),\n  );\n}\n"
+          }
+        },
+        {
+          "title": "Una pila per ogni scheda",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "In basso c'è una barra con due schede. Deve restare ferma mentre cambia il contenuto, e ogni scheda deve ricordare dov'eri.\n\nÈ il lavoro di `StatefulShellRoute`: una pila per ogni scheda."
+            },
+            {
+              "type": "code",
+              "title": "La barra sta fuori, le pagine dentro",
+              "runtime": "none",
+              "code": "import 'package:go_router/go_router.dart';\nimport 'package:material_ui/material_ui.dart';\n\nfinal tabsRouter = GoRouter(\n  initialLocation: '/ricette',\n  routes: [\n    StatefulShellRoute.indexedStack(\n      builder: (context, state, shell) => Scaffold(\n        body: shell,\n        bottomNavigationBar: NavigationBar(\n          selectedIndex: shell.currentIndex,\n          onDestinationSelected: shell.goBranch,\n          destinations: const [\n            NavigationDestination(\n              icon: Icon(Icons.menu_book),\n              label: 'Ricette',\n            ),\n            NavigationDestination(\n              icon: Icon(Icons.shopping_cart),\n              label: 'Spesa',\n            ),\n          ],\n        ),\n      ),\n      branches: [\n        for (final path in ['/ricette', '/spesa'])\n          StatefulShellBranch(\n            routes: [\n              GoRoute(\n                path: path,\n                builder: (context, state) =>\n                    Center(child: Text(path)),\n              ),\n            ],\n          ),\n      ],\n    ),\n  ],\n);\n",
+              "focus": "    StatefulShellRoute.indexedStack(\n      builder: (context, state, shell) => Scaffold(\n        body: shell,\n        bottomNavigationBar: NavigationBar(\n          selectedIndex: shell.currentIndex,\n          onDestinationSelected: shell.goBranch,"
+            },
+            {
+              "type": "details",
+              "title": "Quali altri pezzi userò presto?",
+              "text": "- `pageBuilder` al posto di `builder`, per scegliere la transizione. Restituisce una `MaterialPage`, una `CupertinoPage` o una `CustomTransitionPage`. Passa sempre `key: state.pageKey`, che identifica la pagina nella pila.\n- `GoRouterState.of(context)`, per leggere URL e parametri della route in cui si trova il widget. Si aggiorna quando cambiano.\n- `errorBuilder`, per sostituire la pagina d'errore che go_router ha già di suo."
+            }
+          ],
+          "question": {
+            "question": "Nella scheda Ricette apri un dettaglio, passi a Spesa, poi tocchi di nuovo Ricette. Che cosa vedi?",
+            "options": [
+              "L'elenco delle ricette, ripartito da capo",
+              "La scheda Spesa, con il dettaglio sopra",
+              "Il dettaglio che avevi lasciato"
+            ],
+            "answer": 2,
+            "explanation": "Ogni scheda ha la sua pila, e `goBranch` ci torna com'era. Con una pila sola il dettaglio sarebbe andato perso."
+          }
+        }
+      ],
+      "takeaways": [
+        "L'albero delle `GoRoute` è la pila: una figlia si apre sopra la madre.",
+        "`go` sostituisce tutta la pila e cambia l'URL; `push` aggiunge una pagina e non lo cambia.",
+        "`redirect` restituisce una nuova posizione o `null`; con `refreshListenable` segue il login.",
+        "Un solo `GoRouter`, creato fuori da `build`."
+      ],
+      "updates": [
+        {
+          "kind": "changed",
+          "since": "go_router 8",
+          "text": "Con la versione usata dal libro anche `push` aggiornava l'URL. Dalla 8 le pagine aperte con `push` non lo cambiano più, e avanti e indietro del browser tengono conto di `push` e `pop`.",
+          "url": "https://pub.dev/packages/go_router/changelog"
+        },
+        {
+          "kind": "changed",
+          "since": "Errata del libro",
+          "text": "Per il libro `go` sostituisce la pagina in cima e lascia le altre. Sostituisce invece tutta la pila, con le pagine previste dall'albero per la destinazione.",
+          "url": "https://pub.dev/documentation/go_router/latest/topics/Navigation-topic.html"
+        },
+        {
+          "kind": "removed",
+          "since": "go_router 9",
+          "text": "Il libro ascolta il router con un `ListenableBuilder` e legge `router.location`. `GoRouter` non è più un `ChangeNotifier` e `location` non esiste più: si usa `GoRouterState.of(context)`.",
+          "url": "https://pub.dev/packages/go_router/changelog"
+        },
+        {
+          "kind": "changed",
+          "since": "go_router 10",
+          "text": "`state.location`, usato dal libro nei redirect, è diventato `state.uri`: un `Uri` completo, con percorso e parametri già separati.",
+          "url": "https://pub.dev/packages/go_router/changelog"
+        },
+        {
+          "kind": "changed",
+          "since": "go_router 15",
+          "text": "Gli URL distinguono maiuscole e minuscole: `/Profilo` non è più `/profilo`. Si torna al comportamento di prima con `caseSensitive: false` sulla `GoRoute`.",
+          "url": "https://pub.dev/packages/go_router/changelog"
+        },
+        {
+          "kind": "added",
+          "since": "go_router 16.3",
+          "text": "Il libro controlla l'accesso solo con `redirect`. `GoRouter` ha anche `onEnter`: riceve la posizione attuale e quella richiesta, viene prima dei redirect e può bloccare la navigazione, lasciando l'utente dov'è.",
+          "url": "https://pub.dev/documentation/go_router/latest/go_router/GoRouter-class.html"
+        },
+        {
+          "kind": "changed",
+          "since": "go_router 18",
+          "text": "Il pacchetto è alla versione 18, che usa `material_ui` e `cupertino_ui`, e si dichiara completo: il team Flutter corregge gli errori e ne cura la stabilità, senza nuove funzioni in programma. Resta la scelta indicata dalla documentazione.",
+          "url": "https://pub.dev/packages/go_router"
+        }
+      ],
+      "exercise": {
+        "prompt": "Scrivi la funzione `redirect` di un'app con area riservata.\n\n- senza accesso, `/profilo` e le pagine sotto vanno a `/accedi?da=…`, con la destinazione codificata\n- con l'accesso fatto, `/accedi` va a `da`, oppure a `/`\n- in tutti gli altri casi `null`",
+        "runtime": "dart",
+        "starter": "String? redirect(Uri uri, {required bool loggedIn}) {\n  throw UnimplementedError();\n}\n\n/// Segue i redirect come go_router: cinque al massimo.\nString resolve(String location, {required bool loggedIn}) {\n  var current = location;\n  for (var i = 0; i <= 5; i++) {\n    final next = redirect(Uri.parse(current), loggedIn: loggedIn);\n    if (next == null) return current;\n    current = next;\n  }\n  throw StateError('$location: troppi redirect');\n}\n\nvoid check(String from, String expected, {required bool loggedIn}) {\n  final found = resolve(from, loggedIn: loggedIn);\n  if (found != expected) {\n    throw StateError('$from: atteso $expected, hai $found');\n  }\n  print('${loggedIn ? 'dentro' : 'fuori '}  $from -> $found');\n}\n\nvoid main() {\n  check('/', '/', loggedIn: false);\n  check('/profilomani', '/profilomani', loggedIn: false);\n  check('/profilo', '/accedi?da=%2Fprofilo', loggedIn: false);\n  check('/profilo/dati', '/profilo/dati', loggedIn: true);\n  check('/accedi', '/', loggedIn: true);\n\n  // Il viaggio intero: link privato, accesso, destinazione.\n  final login = resolve('/profilo/foto?n=2', loggedIn: false);\n  check(login, '/profilo/foto?n=2', loggedIn: true);\n  print('✅ Nessuno entra senza chiave, nessuno si perde');\n}\n",
+        "solution": "String? redirect(Uri uri, {required bool loggedIn}) {\n  // Il primo segmento, non startsWith: /profilomani è pubblica.\n  final area = uri.pathSegments.firstOrNull;\n  if (area == 'profilo' && !loggedIn) {\n    return Uri(\n      path: '/accedi',\n      queryParameters: {'da': '$uri'},\n    ).toString();\n  }\n  if (area == 'accedi' && loggedIn) {\n    return uri.queryParameters['da'] ?? '/';\n  }\n  return null;\n}\n\n/// Segue i redirect come go_router: cinque al massimo.\nString resolve(String location, {required bool loggedIn}) {\n  var current = location;\n  for (var i = 0; i <= 5; i++) {\n    final next = redirect(Uri.parse(current), loggedIn: loggedIn);\n    if (next == null) return current;\n    current = next;\n  }\n  throw StateError('$location: troppi redirect');\n}\n\nvoid check(String from, String expected, {required bool loggedIn}) {\n  final found = resolve(from, loggedIn: loggedIn);\n  if (found != expected) {\n    throw StateError('$from: atteso $expected, hai $found');\n  }\n  print('${loggedIn ? 'dentro' : 'fuori '}  $from -> $found');\n}\n\nvoid main() {\n  check('/', '/', loggedIn: false);\n  check('/profilomani', '/profilomani', loggedIn: false);\n  check('/profilo', '/accedi?da=%2Fprofilo', loggedIn: false);\n  check('/profilo/dati', '/profilo/dati', loggedIn: true);\n  check('/accedi', '/', loggedIn: true);\n\n  // Il viaggio intero: link privato, accesso, destinazione.\n  final login = resolve('/profilo/foto?n=2', loggedIn: false);\n  check(login, '/profilo/foto?n=2', loggedIn: true);\n  print('✅ Nessuno entra senza chiave, nessuno si perde');\n}\n"
+      }
+    },
+    {
+      "id": "13-08",
+      "title": "go_router: dati nell'URL",
+      "goal": "Scegliere tra parametri di percorso, di query, extra e stato condiviso.",
+      "bookSections": [
+        "13.4.2"
+      ],
+      "bookPages": "469-472",
+      "steps": [
+        {
+          "title": "Quello che non è nell'URL è perso",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Qualcuno copia il link, ricarica la pagina, arriva da una notifica. In tutti e tre i casi l'unica cosa che hai è l'indirizzo.\n\nQuindi per ogni dato chiediti: deve **stare nell'indirizzo**?"
+            },
+            {
+              "type": "table",
+              "headers": [
+                "Modo",
+                "Si scrive",
+                "Resta in un link?",
+                "Per che cosa"
+              ],
+              "rows": [
+                [
+                  "Parametro di percorso",
+                  "`/ricette/:id`",
+                  "Sì",
+                  "Ciò che identifica la pagina: senza, non esiste"
+                ],
+                [
+                  "Parametro di query",
+                  "`?per=6`",
+                  "Sì",
+                  "Opzioni con un default: filtri, ordinamento, provenienza"
+                ],
+                [
+                  "`extra`",
+                  "`go(url, extra: oggetto)`",
+                  "No",
+                  "Un oggetto già in memoria, solo per risparmiare una lettura"
+                ],
+                [
+                  "Stato condiviso",
+                  "Un notifier sopra il router",
+                  "No",
+                  "Dati che servono a più pagine"
+                ]
+              ]
+            }
+          ],
+          "question": {
+            "question": "Apri il dettaglio con `go('/dettaglio', extra: ricetta)`. Un collega riceve il link e l'app va in errore. Perché?",
+            "options": [
+              "Nel link c'è solo `/dettaglio`: `extra` è `null`",
+              "`extra` funziona solo con `push`",
+              "`extra` va dichiarato nel percorso"
+            ],
+            "answer": 0,
+            "explanation": "La ricetta viveva nella memoria di chi navigava. Ciò che identifica la pagina va nel percorso: `/dettaglio/7`, da cui rileggerla."
+          }
+        },
+        {
+          "title": "Il percorso identifica, la query configura",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Senza l'`id` la pagina non esiste: sta nel percorso. Senza il numero di persone esiste lo stesso, con un default: sta nella query.\n\nIl percorso lo leggi da `state.pathParameters`, la query da `state.uri.queryParameters`."
+            }
+          ],
+          "question": {
+            "question": "La route è `/ricette/:id` e si apre `/ricette/7?per=4`. Quanto vale `state.pathParameters`?",
+            "options": [
+              "`{'id': 7}`",
+              "`{'id': '7', 'per': '4'}`",
+              "`{'id': '7'}`"
+            ],
+            "answer": 2,
+            "explanation": "I valori sono sempre stringhe, perché vengono da un URL. `per` sta nella query, separato."
+          }
+        },
+        {
+          "title": "Nel builder le stringhe diventano tipi",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Il `builder` della route è il confine: lì converti, e la pagina riceve un `int` senza sapere niente di URL.\n\nUn parametro di percorso c'è sempre, ma può contenere qualunque cosa. Con `\\d+` accetti solo cifre. Uno di query può anche mancare: dagli un default."
+            },
+            {
+              "type": "code",
+              "title": "Leggere i parametri nella route",
+              "runtime": "none",
+              "code": "import 'package:go_router/go_router.dart';\nimport 'package:material_ui/material_ui.dart';\n\nfinal router = GoRouter(\n  initialLocation: '/ricette/3?per=6',\n  errorBuilder: (context, state) =>\n      Scaffold(body: Center(child: Text('${state.uri} non esiste'))),\n  routes: [\n    GoRoute(\n      name: 'ricetta',\n      // Solo cifre: /ricette/tre non corrisponde.\n      path: r'/ricette/:id(\\d+)',\n      builder: (context, state) => RecipePage(\n        id: int.parse(state.pathParameters['id']!),\n        portions:\n            int.tryParse(state.uri.queryParameters['per'] ?? '') ?? 2,\n      ),\n    ),\n  ],\n);\n\nvoid main() => runApp(MaterialApp.router(routerConfig: router));\n\n/// Non sa niente di URL: riceve valori già controllati.\nclass RecipePage extends StatelessWidget {\n  const RecipePage({\n    required this.id,\n    required this.portions,\n    super.key,\n  });\n\n  final int id;\n  final int portions;\n\n  @override\n  Widget build(BuildContext context) => Scaffold(\n    appBar: AppBar(title: Text('Ricetta $id')),\n    body: ListTile(\n      title: Text('Per $portions persone'),\n      trailing: const Icon(Icons.navigate_next),\n      onTap: () => context.goNamed(\n        'ricetta',\n        pathParameters: {'id': '${id + 1}'},\n        queryParameters: {'per': '$portions'},\n      ),\n    ),\n  );\n}\n",
+              "focus": "    GoRoute(\n      name: 'ricetta',\n      // Solo cifre: /ricette/tre non corrisponde.\n      path: r'/ricette/:id(\\d+)',\n      builder: (context, state) => RecipePage(\n        id: int.parse(state.pathParameters['id']!),\n        portions:\n            int.tryParse(state.uri.queryParameters['per'] ?? '') ?? 2,\n      ),\n    ),"
+            }
+          ],
+          "question": {
+            "question": "Se `per` manca o non è un numero, vuoi 2. Che cosa scrivi?",
+            "options": [
+              "`int.parse(text!)`",
+              "`int.tryParse(text ?? '') ?? 2`",
+              "`int.parse(text ?? '2')`"
+            ],
+            "answer": 1,
+            "explanation": "Copre i due casi: `null` e testo sbagliato. L'ultima opzione gestisce solo l'assenza, e con `?per=due` lancia un'eccezione.",
+            "code": "int readPortions(Uri uri) {\n  final text = uri.queryParameters['per'];\n  return ___;\n}\n"
+          }
+        },
+        {
+          "title": "goNamed: il percorso sta in un posto",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Se scrivi `/ricette/3` in venti punti, cambiarlo è una caccia. Dai un nome alla route e usa `goNamed`: l'indirizzo lo costruisce lui."
+            },
+            {
+              "type": "code",
+              "title": "Vai alla ricetta successiva",
+              "runtime": "none",
+              "code": "import 'package:go_router/go_router.dart';\nimport 'package:material_ui/material_ui.dart';\n\nfinal router = GoRouter(\n  initialLocation: '/ricette/3?per=6',\n  errorBuilder: (context, state) =>\n      Scaffold(body: Center(child: Text('${state.uri} non esiste'))),\n  routes: [\n    GoRoute(\n      name: 'ricetta',\n      // Solo cifre: /ricette/tre non corrisponde.\n      path: r'/ricette/:id(\\d+)',\n      builder: (context, state) => RecipePage(\n        id: int.parse(state.pathParameters['id']!),\n        portions:\n            int.tryParse(state.uri.queryParameters['per'] ?? '') ?? 2,\n      ),\n    ),\n  ],\n);\n\nvoid main() => runApp(MaterialApp.router(routerConfig: router));\n\n/// Non sa niente di URL: riceve valori già controllati.\nclass RecipePage extends StatelessWidget {\n  const RecipePage({\n    required this.id,\n    required this.portions,\n    super.key,\n  });\n\n  final int id;\n  final int portions;\n\n  @override\n  Widget build(BuildContext context) => Scaffold(\n    appBar: AppBar(title: Text('Ricetta $id')),\n    body: ListTile(\n      title: Text('Per $portions persone'),\n      trailing: const Icon(Icons.navigate_next),\n      onTap: () => context.goNamed(\n        'ricetta',\n        pathParameters: {'id': '${id + 1}'},\n        queryParameters: {'per': '$portions'},\n      ),\n    ),\n  );\n}\n",
+              "focus": "      onTap: () => context.goNamed(\n        'ricetta',\n        pathParameters: {'id': '${id + 1}'},\n        queryParameters: {'per': '$portions'},\n      ),"
+            },
+            {
+              "type": "details",
+              "title": "E il controllo dei tipi?",
+              "text": "I parametri di `goNamed` restano stringhe. Per avere anche il controllo dei tipi c'è go_router_builder, che genera una classe per ogni route."
+            }
+          ],
+          "question": {
+            "question": "Il percorso `/ricette/:id` diventa `/piatti/:id`. Navighi sempre con `goNamed`. Quanti punti cambi?",
+            "options": [
+              "Uno: il `path` della route",
+              "Tutti quelli che navigano",
+              "Nessuno, nemmeno la route"
+            ],
+            "answer": 0,
+            "explanation": "Chi naviga conosce solo il nome `ricetta`. L'indirizzo è scritto una volta sola, nella `GoRoute`."
+          }
+        },
+        {
+          "title": "Mai incollare testo in un URL",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "L'utente cerca \"sale & pepe\". Se incolli il testo nell'indirizzo, la `&` separa i parametri e la ricerca si spezza. Anche `?`, `#` e gli spazi in un URL hanno regole loro.\n\nComponi con `Uri`: codifica lui i caratteri speciali."
+            },
+            {
+              "type": "code",
+              "title": "Incollato e composto",
+              "runtime": "dart",
+              "code": "void main() {\n  const text = 'sale & pepe';\n\n  final pasted = Uri.parse('/cerca?q=$text');\n  print('Incollato: ${pasted.queryParameters}');\n\n  final built = Uri(path: '/cerca', queryParameters: {'q': text});\n  print('Con Uri:   $built');\n  print('Riletto:   ${built.queryParameters}');\n}\n"
+            }
+          ],
+          "question": {
+            "question": "Che cosa stampa?",
+            "options": [
+              "`latte`",
+              "`latte & miele`",
+              "`null`"
+            ],
+            "answer": 0,
+            "explanation": "Dopo la `&` comincia un secondo parametro, di nome \"miele\". Con `Uri(path: …, queryParameters: …)` la `&` diventa `%26` e il testo arriva intero.",
+            "code": "void main() {\n  const text = 'latte&miele';\n  final uri = Uri.parse('/cerca?q=$text');\n  print(uri.queryParameters['q']);\n}\n"
+          }
+        },
+        {
+          "title": "extra è comodo e traditore",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "`extra` porta un oggetto già in memoria e ti risparmia una lettura. Nei test passa sempre. Poi un utente apre un link, e trova `null`.\n\nSe lo usi, la pagina deve saper vivere senza."
+            },
+            {
+              "type": "details",
+              "title": "E con la cronologia del browser?",
+              "text": "Sul web `extra` viene salvato nella cronologia. Un oggetto che non diventa JSON viene scartato, a meno di dare a `GoRouter` un `extraCodec`."
+            }
+          ],
+          "question": {
+            "question": "Apri `/ricette/7` con `extra: ricetta`. Come la fai funzionare anche da un link?",
+            "options": [
+              "Metti `extra!` nel `builder`",
+              "Aggiungi un `extraCodec`",
+              "Se `extra` è `null`, ricarichi la ricetta dall'`id`"
+            ],
+            "answer": 2,
+            "explanation": "Nell'indirizzo c'è l'`id`, e basta per ritrovare tutto. Il codec conserva `extra` nella cronologia, ma da un link esterno resta `null`."
+          }
+        }
+      ],
+      "takeaways": [
+        "Il percorso identifica, la query configura: entrambi sono stringhe da validare.",
+        "`extra` non è nell'URL: da un link è sempre `null`.",
+        "Converti nel `builder`, e componi gli indirizzi con `Uri` o `goNamed`."
+      ],
+      "updates": [
+        {
+          "kind": "changed",
+          "since": "go_router 10",
+          "text": "Il libro legge `state.params` e `state.queryParams`. Il primo è diventato `pathParameters` con la versione 7; i parametri di query, dalla 10, si leggono da `state.uri.queryParameters`.",
+          "url": "https://pub.dev/packages/go_router/changelog"
+        },
+        {
+          "kind": "added",
+          "since": "go_router 12.1",
+          "text": "Per il libro `extra` si perde sempre con la cronologia del browser. Oggi viene serializzato, e con `extraCodec` puoi conservare anche oggetti tuoi. Da un link esterno resta comunque `null`.",
+          "url": "https://pub.dev/documentation/go_router/latest/topics/Navigation-topic.html"
+        }
+      ],
+      "exercise": {
+        "prompt": "Scrivi il cuore di un router: `match` confronta un modello come `/ricette/:id` con un indirizzo.\n\n- se corrispondono, restituisce i parametri di percorso, già decodificati\n- altrimenti `null`\n\nI segmenti normali devono essere uguali, il loro numero anche. La query non conta.",
+        "runtime": "dart",
+        "starter": "Map<String, String>? match(String pattern, String location) {\n  throw UnimplementedError();\n}\n\nvoid main() {\n  const cases = [\n    ('/ricette', '/ricette', '{}'),\n    ('/ricette/:id', '/ricette/12', '{id: 12}'),\n    ('/ricette/:id', '/ricette/12?per=4', '{id: 12}'),\n    ('/ricette/:id', '/ricette', 'null'),\n    ('/ricette/:id', '/ricette/12/note', 'null'),\n    ('/ricette/:id', '/autori/12', 'null'),\n    ('/cuochi/:nome/:anno', '/cuochi/Ada%20B/1998',\n        '{nome: Ada B, anno: 1998}'),\n  ];\n  for (final (pattern, location, expected) in cases) {\n    final found = '${match(pattern, location)}';\n    if (found != expected) {\n      throw StateError(\n        '$location su $pattern: atteso $expected, hai $found',\n      );\n    }\n    print('$pattern  $location  $found');\n  }\n  print('✅ Hai scritto un piccolo router');\n}\n",
+        "solution": "Map<String, String>? match(String pattern, String location) {\n  // pathSegments è già decodificato e ignora la query.\n  final names = Uri.parse(pattern).pathSegments;\n  final values = Uri.parse(location).pathSegments;\n  if (names.length != values.length) return null;\n\n  final parameters = <String, String>{};\n  for (final (index, name) in names.indexed) {\n    if (name.startsWith(':')) {\n      parameters[name.substring(1)] = values[index];\n    } else if (name != values[index]) {\n      return null;\n    }\n  }\n  return parameters;\n}\n\nvoid main() {\n  const cases = [\n    ('/ricette', '/ricette', '{}'),\n    ('/ricette/:id', '/ricette/12', '{id: 12}'),\n    ('/ricette/:id', '/ricette/12?per=4', '{id: 12}'),\n    ('/ricette/:id', '/ricette', 'null'),\n    ('/ricette/:id', '/ricette/12/note', 'null'),\n    ('/ricette/:id', '/autori/12', 'null'),\n    ('/cuochi/:nome/:anno', '/cuochi/Ada%20B/1998',\n        '{nome: Ada B, anno: 1998}'),\n  ];\n  for (final (pattern, location, expected) in cases) {\n    final found = '${match(pattern, location)}';\n    if (found != expected) {\n      throw StateError(\n        '$location su $pattern: atteso $expected, hai $found',\n      );\n    }\n    print('$pattern  $location  $found');\n  }\n  print('✅ Hai scritto un piccolo router');\n}\n"
+      }
+    },
+    {
+      "id": "13-09",
+      "title": "Scegliere il sistema, pulire gli URL, ripristinare",
+      "goal": "Scegliere come navigare, e sistemare due dettagli che si scoprono in produzione.",
+      "bookSections": [
+        "13.5",
+        "13.5.1",
+        "13.5.2"
+      ],
+      "bookPages": "472-476",
+      "steps": [
+        {
+          "title": "Tre sistemi, tre prezzi",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Risolvono lo stesso problema. Cambia quanto scrivi e quanto ottieni."
+            },
+            {
+              "type": "table",
+              "headers": [
+                "",
+                "`Navigator`",
+                "`Router` a mano",
+                "go_router"
+              ],
+              "rows": [
+                [
+                  "Chi gestisce la pila",
+                  "I tuoi `push` e `pop`",
+                  "Il tuo delegate",
+                  "L'albero delle route"
+                ],
+                [
+                  "Deep link",
+                  "Base, con le route con nome",
+                  "Come decidi tu",
+                  "Compresi"
+                ],
+                [
+                  "Parametri dell'URL",
+                  "Li leggi con `Uri`",
+                  "Li leggi con `Uri`",
+                  "Già pronti in `GoRouterState`"
+                ],
+                [
+                  "Codice da scrivere",
+                  "Pochissimo",
+                  "Tanto",
+                  "Poco"
+                ],
+                [
+                  "Quando",
+                  "Poche pagine, niente web né link",
+                  "Serve un controllo che i pacchetti non danno",
+                  "Tutto il resto"
+                ]
+              ]
+            },
+            {
+              "type": "details",
+              "title": "Posso mescolarli?",
+              "text": "I tre strati poggiano l'uno sull'altro, quindi niente te lo impedisce. Ma non farlo per abitudine: chi legge deve sapere dove si decide la pila.\n\nL'eccezione sana sono i dialoghi, che si aprono con `showDialog` in tutti e tre i casi."
+            }
+          ],
+          "question": {
+            "question": "App interna per tablet: tre schermate, niente web, niente link. Che cosa scegli?",
+            "options": [
+              "Route con nome e `onGenerateRoute`",
+              "`Navigator` con `MaterialPageRoute`",
+              "`Router` con parser e delegate tuoi"
+            ],
+            "answer": 1,
+            "explanation": "Senza URL da gestire, `push` e costruttori sono il codice minimo, e il più controllato dal compilatore. Il resto è lavoro in più per vantaggi che non usi."
+          }
+        },
+        {
+          "title": "Togli il cancelletto dagli URL",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Sul web Flutter scrive gli indirizzi dopo un `#`: `esempio.it/#/ricette/3`. Per avere `esempio.it/ricette/3` chiama `usePathUrlStrategy()` prima di `runApp`.\n\nSulle altre piattaforme la chiamata non fa niente, quindi non serve un controllo."
+            },
+            {
+              "type": "code",
+              "title": "Percorsi puliti sul web",
+              "runtime": "none",
+              "code": "import 'package:flutter/widgets.dart';\nimport 'package:flutter_web_plugins/url_strategy.dart';\n\nvoid main() {\n  usePathUrlStrategy();\n  runApp(\n    const Center(\n      child: Text('Ciao', textDirection: TextDirection.ltr),\n    ),\n  );\n}\n"
+            },
+            {
+              "type": "details",
+              "title": "Da dove arriva quella funzione?",
+              "text": "Dal pacchetto `flutter_web_plugins`, che fa parte dell'SDK. In `pubspec.yaml`, sotto `dependencies`, scrivi `flutter_web_plugins:` e nella riga sotto, rientrata, `sdk: flutter`: la stessa forma che ha già `flutter`."
+            }
+          ],
+          "question": {
+            "question": "Il browser chiede al server il `path` dell'indirizzo. Quale percorso arriva?",
+            "options": [
+              "`/#/ricette/3`",
+              "`/ricette/3`",
+              "`/`"
+            ],
+            "answer": 2,
+            "explanation": "Quello che segue il `#` resta nel browser. È il vantaggio del cancelletto: il server vede sempre e solo `/`.",
+            "code": "void main() {\n  final uri = Uri.parse('https://esempio.it/#/ricette/3');\n  print(uri.path);\n}\n"
+          }
+        },
+        {
+          "title": "Il server deve rispondere index.html",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Senza `#`, chi ricarica `esempio.it/ricette/3` chiede quel percorso **al server**. Lì non c'è nessun file, e arriva un 404.\n\nConfigura il server perché risponda `index.html` a ogni percorso sconosciuto. Poi ci pensa Flutter."
+            },
+            {
+              "type": "code",
+              "title": "firebase.json: tutto a index.html",
+              "language": "json",
+              "code": "{\n  \"hosting\": {\n    \"public\": \"build/web\",\n    \"rewrites\": [\n      { \"source\": \"**\", \"destination\": \"/index.html\" }\n    ]\n  }\n}\n"
+            },
+            {
+              "type": "details",
+              "title": "E se l'app non sta alla radice del dominio?",
+              "text": "Se sta, per esempio, in `esempio.it/app/`, anche `<base href>` in `web/index.html` deve dire `/app/`. Altrimenti gli URL puntano fuori dall'app."
+            }
+          ],
+          "question": {
+            "question": "In locale va tutto. Pubblicato il sito, ricaricare `/ricette/3` dà un 404. Che cosa manca?",
+            "options": [
+              "La regola del server verso `index.html`",
+              "Una route `/ricette/3` nell'app",
+              "Una seconda `usePathUrlStrategy` in release"
+            ],
+            "answer": 0,
+            "explanation": "Il 404 arriva dal server, prima che Flutter parta. In locale non lo vedi perché `flutter run` applica già quella regola."
+          }
+        },
+        {
+          "title": "Ritrova l'app dov'era",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Il sistema chiude la tua app in background per liberare memoria. L'utente torna e si aspetta la stessa pagina.\n\nSi parte sempre da `restorationScopeId` su `MaterialApp`. Il resto dipende da come navighi:"
+            },
+            {
+              "type": "table",
+              "headers": [
+                "Navighi con",
+                "Che cosa aggiungi"
+              ],
+              "rows": [
+                [
+                  "go_router",
+                  "`restorationScopeId` anche su `GoRouter`"
+                ],
+                [
+                  "`Navigator.pages`",
+                  "`restorationScopeId` sul `Navigator`, un `restorationId` diverso su ogni `Page`"
+                ],
+                [
+                  "`push`",
+                  "le versioni `restorable…`: `restorablePush`, `restorablePushNamed`"
+                ]
+              ]
+            },
+            {
+              "type": "details",
+              "title": "go_router: serve altro?",
+              "text": "Le route con `builder` no. Quelle con `pageBuilder` vogliono un `restorationId` sulla pagina.\n\nUna `StatefulShellRoute` vuole un `restorationScopeId` suo, uno per ogni scheda, e un `pageBuilder` con `restorationId`."
+            },
+            {
+              "type": "details",
+              "title": "Navigator.pages: che cosa torna?",
+              "text": "Torna ciò che sta **dentro** le pagine. Quali pagine ci sono lo decide il tuo stato: rendilo ripristinabile con una `RestorableProperty`.\n\nCon `MaterialApp.router` basta l'URL, che il `Router` salva da solo."
+            }
+          ],
+          "question": {
+            "question": "Hai messo `restorationScopeId` su `MaterialApp`, e apri il dettaglio con `push`. Il sistema chiude l'app: al ritorno che cosa vedi?",
+            "options": [
+              "Il dettaglio, com'era",
+              "Il dettaglio, ma senza dati",
+              "La home"
+            ],
+            "answer": 2,
+            "explanation": "Una route aperta con il `push` normale non si ripristina. Serviva `restorablePush`."
+          }
+        },
+        {
+          "title": "Una push che sopravvive",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Al riavvio Flutter deve ricreare la route, ma la pagina che l'aveva aperta non esiste ancora. Per questo `restorablePush` vuole una funzione **statica**: la cerca per nome e la richiama.\n\n`@pragma('vm:entry-point')`, sul metodo e sulla classe, dice al compilatore di conservarli: così al riavvio si ritrovano per nome."
+            },
+            {
+              "type": "code",
+              "title": "La funzione che ricrea la route",
+              "runtime": "none",
+              "code": "import 'package:material_ui/material_ui.dart';\n\nvoid main() => runApp(\n  const MaterialApp(restorationScopeId: 'app', home: ListPage()),\n);\n\n// Va annotata anche la classe, non solo il metodo.\n@pragma('vm:entry-point')\nclass ListPage extends StatelessWidget {\n  const ListPage({super.key});\n\n  // Statica: al riavvio Flutter la cerca per nome e la richiama,\n  // quando la pagina che l'ha usata non esiste ancora.\n  @pragma('vm:entry-point')\n  static Route<void> _recipeRoute(\n    BuildContext context,\n    Object? arguments,\n  ) => MaterialPageRoute<void>(\n    builder: (_) => RecipePage(id: arguments! as int),\n  );\n\n  @override\n  Widget build(BuildContext context) => Scaffold(\n    body: Center(\n      child: FilledButton(\n        onPressed: () => Navigator.of(\n          context,\n        ).restorablePush(_recipeRoute, arguments: 7),\n        child: const Text('Apri la ricetta 7'),\n      ),\n    ),\n  );\n}\n\nclass RecipePage extends StatelessWidget {\n  const RecipePage({required this.id, super.key});\n\n  final int id;\n\n  @override\n  Widget build(BuildContext context) =>\n      Scaffold(appBar: AppBar(title: Text('Ricetta $id')));\n}\n",
+              "focus": "  @pragma('vm:entry-point')\n  static Route<void> _recipeRoute(\n    BuildContext context,\n    Object? arguments,\n  ) => MaterialPageRoute<void>(\n    builder: (_) => RecipePage(id: arguments! as int),\n  );\n\n  @override\n  Widget build(BuildContext context) => Scaffold(\n    body: Center(\n      child: FilledButton(\n        onPressed: () => Navigator.of(\n          context,\n        ).restorablePush(_recipeRoute, arguments: 7),"
+            }
+          ],
+          "question": {
+            "question": "Perché una closure non va bene?",
+            "options": [
+              "Perché è più lenta di una funzione statica",
+              "Perché la route deve essere `const`",
+              "Perché nel processo nuovo quella closure non esiste più"
+            ],
+            "answer": 2,
+            "explanation": "Il sistema ha chiuso il processo, e con lui variabili e closure. Una funzione statica si ritrova per nome."
+          }
+        },
+        {
+          "title": "Negli arguments solo dati semplici",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Gli `arguments` vengono serializzati e salvati dal sistema: numeri, stringhe, liste, mappe.\n\n`restorablePush` restituisce un identificativo, non un `Future`. Se aspetti un risultato dalla pagina ti serve un `RestorableRouteFuture`."
+            }
+          ],
+          "question": {
+            "question": "La pagina mostra una ricetta. Che cosa passi in `arguments`?",
+            "options": [
+              "L'oggetto `Recipe`",
+              "Il suo `id`",
+              "Una funzione che carica la ricetta"
+            ],
+            "answer": 1,
+            "explanation": "Un numero si salva e si rilegge. L'oggetto e la funzione vivono nella memoria del processo, e spariscono con lui."
+          }
+        }
+      ],
+      "takeaways": [
+        "Poche pagine senza link: `Navigator`. Tutto il resto: go_router. `Router` a mano quasi mai.",
+        "`usePathUrlStrategy()` toglie il `#`, ma il server deve rispondere `index.html` a ogni percorso.",
+        "Il ripristino chiede `restorationScopeId` sull'app, e un'opzione in più in ogni sistema."
+      ]
+    },
+    {
+      "id": "13-10",
+      "title": "Overlay: sopra tutte le pagine",
+      "goal": "Far galleggiare un widget sopra le pagine, scegliendo tra OverlayPortal e OverlayEntry.",
+      "bookSections": [
+        "13.D1"
+      ],
+      "bookPages": "476-480",
+      "steps": [
+        {
+          "title": "Uno Stack sopra tutte le pagine",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Il timer del forno deve restare visibile anche se cambi pagina. Uno `Stack` dentro la pagina sparisce con lei.\n\n`Overlay` è uno `Stack` a cui aggiungi elementi da lontano. In ogni app ce n'è già uno, creato dal `Navigator`: **ogni route è una sua voce**, a tutto schermo. Le voci aggiunte da te restano sopra."
+            },
+            {
+              "type": "details",
+              "title": "Chi altro disegna lì?",
+              "text": "Dialoghi, menu e tooltip. Quando il `Navigator` riordina le sue voci, quelle che non sono route restano in cima."
+            }
+          ],
+          "question": {
+            "question": "Un avviso \"Sei offline\" deve vedersi su ogni pagina. Dove lo metti?",
+            "options": [
+              "In uno `Stack` nella home",
+              "In una nuova route sopra le altre",
+              "In una voce dell'`Overlay`"
+            ],
+            "answer": 2,
+            "explanation": "La home si copre appena apri un'altra pagina, e anche una route nuova finisce sotto la successiva. Una voce dell'overlay resta mentre sotto cambia il resto."
+          }
+        },
+        {
+          "title": "OverlayEntry: la inserisci tu",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Crei un `OverlayEntry` e lo inserisci con `Overlay.of(context).insert`. Da quel momento è **tuo**: nessuno lo toglierà al posto tuo."
+            },
+            {
+              "type": "code",
+              "title": "Un timer che resta tra le pagine",
+              "runtime": "flutter",
+              "code": "import 'dart:async';\n\nimport 'package:material_ui/material_ui.dart';\n\nvoid main() => runApp(const MaterialApp(home: KitchenPage()));\n\nclass KitchenPage extends StatefulWidget {\n  const KitchenPage({super.key});\n\n  @override\n  State<KitchenPage> createState() => _KitchenPageState();\n}\n\nclass _KitchenPageState extends State<KitchenPage> {\n  final _seconds = ValueNotifier(0);\n  OverlayEntry? _entry;\n  Timer? _timer;\n\n  void _start() {\n    if (_entry != null) return;\n    _seconds.value = 0;\n    final entry = _entry = OverlayEntry(\n      builder: (_) => OvenTimer(seconds: _seconds),\n    );\n    Overlay.of(context).insert(entry);\n    _timer = Timer.periodic(\n      const Duration(seconds: 1),\n      (_) => _seconds.value++,\n    );\n  }\n\n  void _stop() {\n    _timer?.cancel();\n    _entry\n      ?..remove()\n      ..dispose();\n    _entry = null;\n  }\n\n  @override\n  void dispose() {\n    _stop(); // senza, il timer resterebbe sullo schermo per sempre\n    _seconds.dispose();\n    super.dispose();\n  }\n\n  @override\n  Widget build(BuildContext context) => Scaffold(\n    appBar: AppBar(title: const Text('Cucina')),\n    body: Center(\n      child: Column(\n        mainAxisSize: MainAxisSize.min,\n        spacing: 12,\n        children: [\n          FilledButton(\n            onPressed: _start,\n            child: const Text('Inforna'),\n          ),\n          FilledButton(\n            onPressed: () => Navigator.of(context).push(\n              MaterialPageRoute<void>(\n                builder: (_) => Scaffold(\n                  appBar: AppBar(title: const Text('Dispensa')),\n                ),\n              ),\n            ),\n            child: const Text('Cambia pagina'),\n          ),\n          OutlinedButton(\n            onPressed: _stop,\n            child: const Text('Sforna'),\n          ),\n        ],\n      ),\n    ),\n  );\n}\n\nclass OvenTimer extends StatelessWidget {\n  const OvenTimer({required this.seconds, super.key});\n\n  final ValueNotifier<int> seconds;\n\n  @override\n  Widget build(BuildContext context) => Positioned(\n    right: 16,\n    bottom: 32,\n    child: Card(\n      color: Colors.amber,\n      child: Padding(\n        padding: const EdgeInsets.all(12),\n        child: ValueListenableBuilder(\n          valueListenable: seconds,\n          builder: (context, value, _) =>\n              Text('In forno da $value s'),\n        ),\n      ),\n    ),\n  );\n}\n",
+              "focus": "  void _start() {\n    if (_entry != null) return;\n    _seconds.value = 0;\n    final entry = _entry = OverlayEntry(\n      builder: (_) => OvenTimer(seconds: _seconds),\n    );\n    Overlay.of(context).insert(entry);\n    _timer = Timer.periodic(\n      const Duration(seconds: 1),\n      (_) => _seconds.value++,\n    );\n  }"
+            },
+            {
+              "type": "note",
+              "text": "Premi **Prova**: tocca Inforna, poi Cambia pagina."
+            }
+          ],
+          "question": {
+            "question": "Una pagina inserisce un `OverlayEntry`, poi fa `pushReplacement` senza rimuoverlo. Che cosa succede?",
+            "options": [
+              "Resta visibile sopra la nuova pagina",
+              "Sparisce con la pagina che lo ha creato",
+              "Finisce sotto la nuova pagina"
+            ],
+            "answer": 0,
+            "explanation": "La voce appartiene all'overlay, non alla pagina. E il riferimento per toglierla è morto con lo `State`."
+          }
+        },
+        {
+          "title": "Chi la inserisce la toglie",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Una voce dimenticata resta sopra l'app, e nessuna pagina può più chiuderla. Quindi:\n\n- `remove()`, una volta sola: la seconda è un errore\n- poi `dispose()` sulla voce\n- sempre anche nel `dispose` dello `State`"
+            },
+            {
+              "type": "code",
+              "title": "Sforna, e pulisci tutto",
+              "runtime": "flutter",
+              "code": "import 'dart:async';\n\nimport 'package:material_ui/material_ui.dart';\n\nvoid main() => runApp(const MaterialApp(home: KitchenPage()));\n\nclass KitchenPage extends StatefulWidget {\n  const KitchenPage({super.key});\n\n  @override\n  State<KitchenPage> createState() => _KitchenPageState();\n}\n\nclass _KitchenPageState extends State<KitchenPage> {\n  final _seconds = ValueNotifier(0);\n  OverlayEntry? _entry;\n  Timer? _timer;\n\n  void _start() {\n    if (_entry != null) return;\n    _seconds.value = 0;\n    final entry = _entry = OverlayEntry(\n      builder: (_) => OvenTimer(seconds: _seconds),\n    );\n    Overlay.of(context).insert(entry);\n    _timer = Timer.periodic(\n      const Duration(seconds: 1),\n      (_) => _seconds.value++,\n    );\n  }\n\n  void _stop() {\n    _timer?.cancel();\n    _entry\n      ?..remove()\n      ..dispose();\n    _entry = null;\n  }\n\n  @override\n  void dispose() {\n    _stop(); // senza, il timer resterebbe sullo schermo per sempre\n    _seconds.dispose();\n    super.dispose();\n  }\n\n  @override\n  Widget build(BuildContext context) => Scaffold(\n    appBar: AppBar(title: const Text('Cucina')),\n    body: Center(\n      child: Column(\n        mainAxisSize: MainAxisSize.min,\n        spacing: 12,\n        children: [\n          FilledButton(\n            onPressed: _start,\n            child: const Text('Inforna'),\n          ),\n          FilledButton(\n            onPressed: () => Navigator.of(context).push(\n              MaterialPageRoute<void>(\n                builder: (_) => Scaffold(\n                  appBar: AppBar(title: const Text('Dispensa')),\n                ),\n              ),\n            ),\n            child: const Text('Cambia pagina'),\n          ),\n          OutlinedButton(\n            onPressed: _stop,\n            child: const Text('Sforna'),\n          ),\n        ],\n      ),\n    ),\n  );\n}\n\nclass OvenTimer extends StatelessWidget {\n  const OvenTimer({required this.seconds, super.key});\n\n  final ValueNotifier<int> seconds;\n\n  @override\n  Widget build(BuildContext context) => Positioned(\n    right: 16,\n    bottom: 32,\n    child: Card(\n      color: Colors.amber,\n      child: Padding(\n        padding: const EdgeInsets.all(12),\n        child: ValueListenableBuilder(\n          valueListenable: seconds,\n          builder: (context, value, _) =>\n              Text('In forno da $value s'),\n        ),\n      ),\n    ),\n  );\n}\n",
+              "focus": "  void _stop() {\n    _timer?.cancel();\n    _entry\n      ?..remove()\n      ..dispose();\n    _entry = null;\n  }\n\n  @override\n  void dispose() {\n    _stop(); // senza, il timer resterebbe sullo schermo per sempre\n    _seconds.dispose();\n    super.dispose();\n  }"
+            }
+          ],
+          "question": {
+            "question": "Che cosa manca a questo `State`?",
+            "options": [
+              "Niente: la voce sparisce con lo `State`",
+              "Un `dispose` che rimuove la voce e la distrugge",
+              "Un `setState` dopo `insert`"
+            ],
+            "answer": 1,
+            "explanation": "Chi apre chiude. Senza `dispose`, uscendo dalla pagina la voce resta sullo schermo per sempre.",
+            "code": "class TipState extends State<StatefulWidget> {\n  final entry = OverlayEntry(\n    builder: (_) => const Text('Suggerimento'),\n  );\n\n  void show() => Overlay.of(context).insert(entry);\n\n  @override\n  Widget build(BuildContext context) =>\n      TextButton(onPressed: show, child: const Text('Aiuto'));\n}\n"
+          }
+        },
+        {
+          "title": "La voce non segue il tuo setState",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Un `OverlayEntry` è figlio dell'overlay, non del widget che lo crea. Due conseguenze:\n\n- non vede gli `InheritedWidget` della tua pagina\n- quando chiami `setState`, lui non si ridisegna\n\nPer aggiornarlo usa un `Listenable`, come `_seconds` nel timer, oppure chiama `markNeedsBuild()` sulla voce."
+            }
+          ],
+          "question": {
+            "question": "La voce mostra `count`. Che cosa scrivi perché il numero si aggiorni?",
+            "options": [
+              "`setState(() {})`",
+              "`entry.markNeedsBuild()`",
+              "`entry.remove()`"
+            ],
+            "answer": 1,
+            "explanation": "`setState` ridisegna il tuo widget, e la voce non è figlia sua. `markNeedsBuild` chiede alla voce di rieseguire il suo `builder`.",
+            "code": "class BadgeState extends State<StatefulWidget> {\n  int count = 0;\n  late final entry = OverlayEntry(builder: (_) => Text('$count'));\n\n  void add() {\n    count++;\n    ___;\n  }\n\n  @override\n  Widget build(BuildContext context) =>\n      TextButton(onPressed: add, child: const Text('Aggiungi'));\n}\n"
+          }
+        },
+        {
+          "title": "OverlayPortal resta figlio tuo",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Per ciò che è legato a un widget c'è di meglio: `OverlayPortal`. Si **disegna** nell'overlay, ma nell'albero resta figlio tuo. Eredita tema e stato, segue `setState`, sparisce con la pagina.\n\nUn `OverlayPortalController` lo mostra e lo nasconde. Qui `info` dice dov'è il pulsante, e la scheda va appena sotto."
+            },
+            {
+              "type": "code",
+              "title": "Un aiuto ancorato al suo pulsante",
+              "runtime": "flutter",
+              "code": "import 'package:material_ui/material_ui.dart';\n\nvoid main() => runApp(\n  const MaterialApp(\n    home: Scaffold(\n      body: Center(\n        child: Row(\n          mainAxisSize: MainAxisSize.min,\n          children: [\n            Text('Lievito madre'),\n            HelpButton('Si rinfresca ogni due giorni'),\n          ],\n        ),\n      ),\n    ),\n  ),\n);\n\nclass HelpButton extends StatefulWidget {\n  const HelpButton(this.message, {super.key});\n\n  final String message;\n\n  @override\n  State<HelpButton> createState() => _HelpButtonState();\n}\n\nclass _HelpButtonState extends State<HelpButton> {\n  final _portal = OverlayPortalController();\n\n  @override\n  Widget build(BuildContext context) =>\n      OverlayPortal.overlayChildLayoutBuilder(\n        controller: _portal,\n        overlayChildBuilder: (context, info) {\n          // Dove si trova il pulsante dentro l'overlay.\n          final corner = MatrixUtils.transformPoint(\n            info.childPaintTransform,\n            Offset.zero,\n          );\n          return Positioned(\n            left: corner.dx,\n            top: corner.dy + info.childSize.height,\n            child: Card(\n              child: Padding(\n                padding: const EdgeInsets.all(12),\n                child: Text(widget.message),\n              ),\n            ),\n          );\n        },\n        child: IconButton(\n          tooltip: 'Aiuto',\n          onPressed: _portal.toggle,\n          icon: const Icon(Icons.help_outline),\n        ),\n      );\n}\n",
+              "focus": "      OverlayPortal.overlayChildLayoutBuilder(\n        controller: _portal,\n        overlayChildBuilder: (context, info) {\n          // Dove si trova il pulsante dentro l'overlay.\n          final corner = MatrixUtils.transformPoint(\n            info.childPaintTransform,\n            Offset.zero,\n          );\n          return Positioned(\n            left: corner.dx,\n            top: corner.dy + info.childSize.height,"
+            }
+          ],
+          "question": {
+            "question": "Un pannello deve leggere un `InheritedWidget` che sta dentro la pagina. Con `OverlayEntry` non lo trova: perché?",
+            "options": [
+              "Il suo `builder` viene chiamato prima della pagina",
+              "Il suo `builder` gira fuori dall'albero",
+              "È figlio dell'overlay, che sta sopra la pagina"
+            ],
+            "answer": 2,
+            "explanation": "La ricerca risale gli antenati, e lì la tua pagina non c'è. `OverlayPortal` disegna nello stesso posto ma resta nel tuo ramo."
+          }
+        },
+        {
+          "title": "Quale dei due scegliere",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Chiediti a chi appartiene: a un widget, o a tutta l'app?"
+            },
+            {
+              "type": "table",
+              "headers": [
+                "",
+                "`OverlayEntry`",
+                "`OverlayPortal`"
+              ],
+              "rows": [
+                [
+                  "Figlio di",
+                  "L'overlay",
+                  "Il tuo widget"
+                ],
+                [
+                  "Vede tema e stato della pagina",
+                  "No",
+                  "Sì"
+                ],
+                [
+                  "Si toglie",
+                  "Solo a mano",
+                  "Da solo, con il widget"
+                ],
+                [
+                  "Resta cambiando pagina",
+                  "Sì",
+                  "No: appartiene alla sua pagina"
+                ],
+                [
+                  "Per",
+                  "Ciò che riguarda tutta l'app",
+                  "Menu, suggerimenti, pannelli"
+                ]
+              ]
+            }
+          ],
+          "question": {
+            "question": "Un pannello di filtri si apre sotto un pulsante e usa lo stato della pagina. Che cosa scegli?",
+            "options": [
+              "`OverlayPortal`",
+              "`OverlayEntry`",
+              "Una route nuova"
+            ],
+            "answer": 0,
+            "explanation": "I filtri appartengono alla pagina: devono vedere il suo stato e sparire con lei. `OverlayEntry` è per ciò che vive oltre la pagina, come il timer."
+          }
+        },
+        {
+          "title": "opaque è una promessa",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Con `opaque: true` dici che la voce copre **tutto** lo schermo. Flutter si fida, e non costruisce quelle sotto. Se non è vero, attorno vedi il vuoto."
+            },
+            {
+              "type": "details",
+              "title": "E maintainState?",
+              "text": "Chiede il contrario per una voce coperta: con `maintainState: true` resta costruita comunque. Costa, ed è ciò che le route usano per conservare lo stato della pagina sotto."
+            }
+          ],
+          "question": {
+            "question": "Metti `opaque: true` su una voce che copre solo metà schermo. Che cosa si vede nell'altra metà?",
+            "options": [
+              "La pagina sotto, come prima",
+              "Niente dell'app",
+              "La pagina sotto, ma non riceve tocchi"
+            ],
+            "answer": 1,
+            "explanation": "Le voci sotto non vengono costruite, perché hai promesso che erano coperte. Usalo solo se la voce riempie davvero lo schermo."
+          }
+        },
+        {
+          "title": "Prima guarda se esiste già",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Alcuni overlay sono già pronti. A tastiera, focus e lettori di schermo pensano loro, ciascuno per ciò che gli serve:\n\n- `showDialog` per una domanda\n- `SnackBar` per un avviso breve\n- `MenuAnchor` per un menu\n- `Tooltip` per spiegare un'icona"
+            }
+          ],
+          "question": {
+            "question": "Un pulsante deve aprire un elenco di azioni: Modifica, Condividi, Elimina. Che cosa usi?",
+            "options": [
+              "Un `OverlayEntry` con una `Column`",
+              "Un `OverlayPortal` con una `Card`",
+              "`MenuAnchor`"
+            ],
+            "answer": 2,
+            "explanation": "È un menu, e `MenuAnchor` gestisce già tastiera, focus e lettori di schermo. Con gli altri due li scriveresti tu."
+          }
+        }
+      ],
+      "takeaways": [
+        "Le route sono voci dell'`Overlay` del `Navigator`; le tue voci restano sopra.",
+        "`OverlayPortal` per ciò che appartiene a un widget, `OverlayEntry` per ciò che vive oltre la pagina.",
+        "Ogni `OverlayEntry` inserita va rimossa e distrutta da chi l'ha creata."
+      ],
+      "updates": [
+        {
+          "kind": "added",
+          "since": "Flutter 3.32",
+          "text": "Il libro presenta solo `OverlayEntry`. Per i contenuti legati a un widget oggi c'è `OverlayPortal`, che da questa versione può anche posizionarsi rispetto al figlio, con `overlayChildLayoutBuilder`.",
+          "url": "https://docs.flutter.dev/release/release-notes/release-notes-3.32.0"
+        },
+        {
+          "kind": "deprecated",
+          "since": "Flutter 3.38",
+          "text": "`OverlayPortal` ha guadagnato `overlayLocation`, che sceglie in quale overlay disegnare. Sostituisce il costruttore `OverlayPortal.targetsRootOverlay`, deprecato: si scrive `overlayLocation: OverlayChildLocation.rootOverlay`. Inoltre `Overlay.of` non cerca più oltre un `LookupBoundary`.",
+          "url": "https://docs.flutter.dev/release/breaking-changes/deprecate-overlay-portal-targets-root"
+        }
+      ],
+      "exercise": {
+        "prompt": "Il pannello dei filtri sta nella colonna: quando si apre, spinge in basso l'elenco. Spostalo in un `OverlayPortal`.\n\n- deve apparire **sopra** l'elenco, sotto il pulsante, senza muovere niente\n- i filtri scelti restano visibili nel titolo",
+        "runtime": "flutter",
+        "starter": "import 'package:material_ui/material_ui.dart';\n\nvoid main() => runApp(const MaterialApp(home: RecipesPage()));\n\nclass RecipesPage extends StatefulWidget {\n  const RecipesPage({super.key});\n\n  @override\n  State<RecipesPage> createState() => _RecipesPageState();\n}\n\nclass _RecipesPageState extends State<RecipesPage> {\n  final _active = <String>{};\n  var _open = false;\n\n  Widget _filters() => Card(\n    child: SizedBox(\n      width: 220,\n      child: Column(\n        mainAxisSize: MainAxisSize.min,\n        children: [\n          for (final name in ['Veloci', 'Senza glutine', 'Dolci'])\n            CheckboxListTile(\n              title: Text(name),\n              value: _active.contains(name),\n              onChanged: (selected) => setState(\n                () => selected!\n                    ? _active.add(name)\n                    : _active.remove(name),\n              ),\n            ),\n        ],\n      ),\n    ),\n  );\n\n  @override\n  Widget build(BuildContext context) => Scaffold(\n    appBar: AppBar(title: Text('Ricette ${_active.join(', ')}')),\n    body: Column(\n      crossAxisAlignment: CrossAxisAlignment.start,\n      children: [\n        // TODO: mostra i filtri con un OverlayPortal.\n        TextButton.icon(\n          onPressed: () => setState(() => _open = !_open),\n          icon: const Icon(Icons.tune),\n          label: const Text('Filtri'),\n        ),\n        if (_open) _filters(),\n        for (final recipe in ['Frittata', 'Farinata', 'Budino'])\n          ListTile(title: Text(recipe)),\n      ],\n    ),\n  );\n}\n",
+        "solution": "import 'package:material_ui/material_ui.dart';\n\nvoid main() => runApp(const MaterialApp(home: RecipesPage()));\n\nclass RecipesPage extends StatefulWidget {\n  const RecipesPage({super.key});\n\n  @override\n  State<RecipesPage> createState() => _RecipesPageState();\n}\n\nclass _RecipesPageState extends State<RecipesPage> {\n  final _active = <String>{};\n  final _portal = OverlayPortalController();\n\n  Widget _filters() => Card(\n    child: SizedBox(\n      width: 220,\n      child: Column(\n        mainAxisSize: MainAxisSize.min,\n        children: [\n          for (final name in ['Veloci', 'Senza glutine', 'Dolci'])\n            CheckboxListTile(\n              title: Text(name),\n              value: _active.contains(name),\n              onChanged: (selected) => setState(\n                () => selected!\n                    ? _active.add(name)\n                    : _active.remove(name),\n              ),\n            ),\n        ],\n      ),\n    ),\n  );\n\n  @override\n  Widget build(BuildContext context) => Scaffold(\n    appBar: AppBar(title: Text('Ricette ${_active.join(', ')}')),\n    body: Column(\n      crossAxisAlignment: CrossAxisAlignment.start,\n      children: [\n        OverlayPortal.overlayChildLayoutBuilder(\n          controller: _portal,\n          overlayChildBuilder: (context, info) {\n            final corner = MatrixUtils.transformPoint(\n              info.childPaintTransform,\n              Offset.zero,\n            );\n            return Positioned(\n              left: corner.dx,\n              top: corner.dy + info.childSize.height,\n              child: _filters(),\n            );\n          },\n          child: TextButton.icon(\n            onPressed: _portal.toggle,\n            icon: const Icon(Icons.tune),\n            label: const Text('Filtri'),\n          ),\n        ),\n        for (final recipe in ['Frittata', 'Farinata', 'Budino'])\n          ListTile(title: Text(recipe)),\n      ],\n    ),\n  );\n}\n"
+      }
+    }
+  ]
+}

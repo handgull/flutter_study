@@ -1,0 +1,2097 @@
+{
+  "number": 4,
+  "title": "Classi",
+  "part": "dart",
+  "summary": "Costruire i propri tipi: librerie e privacy, i costruttori in tutte le loro forme, proprietà, operatori e copie. Anche i widget sono classi: qui capisci come sono fatti.",
+  "lessons": [
+    {
+      "id": "04-01",
+      "title": "Classi, oggetti e cascade",
+      "goal": "Leggere una classe Dart, e lavorare su un oggetto con `..`.",
+      "bookSections": [
+        "4.1",
+        "4.D3"
+      ],
+      "bookPages": "93-95, 132",
+      "steps": [
+        {
+          "title": "Una classe: dati e azioni",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Un titolo, dei brani, un modo per aggiungerne: una classe tiene insieme i dati (i **campi**) e ciò che ci puoi fare (i **metodi**).\n\n`print(trip)` chiama `toString()`. Ogni oggetto ne ha uno di serie, ma di solito conviene riscriverlo."
+            },
+            {
+              "type": "code",
+              "title": "Una classe",
+              "code": "class Playlist {\n  final String title;\n  final List<String> songs = [];\n\n  // Il costruttore: riceve il titolo e lo mette nel campo.\n  new(this.title);\n\n  void add(String song) => songs.add(song);\n\n  // @override: riscrivo il metodo di serie.\n  @override\n  String toString() => '$title: ${songs.length} brani';\n}\n\nvoid main() {\n  final trip = Playlist('Viaggio');\n  trip.add('Azzurro');\n  trip.add('Volare');\n  print(trip);\n}\n",
+              "runtime": "dart",
+              "focus": "class Playlist {\n  final String title;\n  final List<String> songs = [];\n\n  // Il costruttore: riceve il titolo e lo mette nel campo.\n  new(this.title);\n\n  void add(String song) => songs.add(song);\n\n  // @override: riscrivo il metodo di serie.\n  @override\n  String toString() => '$title: ${songs.length} brani';\n}"
+            },
+            {
+              "type": "details",
+              "title": "Da dove arriva toString?",
+              "text": "Da `Object`. In Dart ogni valore è un oggetto, numeri e funzioni compresi, e tutte le classi, tranne `Null`, discendono da `Object`."
+            }
+          ],
+          "question": {
+            "question": "Che cosa stampa?",
+            "options": [
+              "`Cane: Fido`",
+              "`Fido`",
+              "`Cane: Rex`"
+            ],
+            "answer": 0,
+            "explanation": "Dentro una stringa, `$dog` chiama `toString()`. In quel momento `name` vale già `Fido`.",
+            "code": "class Dog {\n  String name = 'Rex';\n\n  @override\n  String toString() => 'Cane: $name';\n}\n\nvoid main() {\n  final dog = Dog();\n  dog.name = 'Fido';\n  print('$dog');\n}\n"
+          }
+        },
+        {
+          "title": "Quattro regole che altrove cambiano",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Se arrivi da un altro linguaggio, tienile a mente:\n\n- una classe ne estende **una sola**\n- non esistono `public`, `protected` e `private`: vedi la lezione 04-03\n- non c'è l'**overload**: due metodi con lo stesso nome non compilano, anche se i parametri sono diversi\n- una classe si dichiara solo a livello di file, mai dentro un'altra classe o una funzione"
+            }
+          ],
+          "question": {
+            "question": "Compila?",
+            "options": [
+              "Sì: Dart sceglie in base agli argomenti",
+              "Non compila: il nome `move` è già usato",
+              "Sì, ma vale solo l'ultimo"
+            ],
+            "answer": 1,
+            "explanation": "Usa due nomi diversi, oppure un parametro facoltativo: `void move(int x, [int y = 0])` copre entrambi i casi.",
+            "code": "class Robot {\n  void move(int x) {}\n  void move(int x, int y) {}\n}\n"
+          }
+        },
+        {
+          "title": "Due punti: fai, poi ridammi l'oggetto",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Più operazioni di fila sullo stesso oggetto? Con `..` non ripeti il suo nome.\n\nSi chiama **cascade**: esegue l'operazione e restituisce **l'oggetto**, non il risultato. Così crei, configuri e assegni in una sola espressione."
+            },
+            {
+              "type": "code",
+              "title": "Crea e configura",
+              "code": "class Playlist {\n  String title = 'Senza titolo';\n  final List<String> songs = [];\n\n  int add(String song) {\n    songs.add(song);\n    return songs.length;\n  }\n}\n\nvoid main() {\n  final trip = Playlist()\n    ..title = 'Viaggio'\n    ..add('Volare') // il numero restituito va perso\n    ..add('Azzurro')\n    ..songs.sort();\n  print('${trip.title}: ${trip.songs}');\n}\n",
+              "runtime": "dart",
+              "focus": "  int add(String song) {\n    songs.add(song);\n    return songs.length;\n  }\n}\n\nvoid main() {\n  final trip = Playlist()\n    ..title = 'Viaggio'\n    ..add('Volare') // il numero restituito va perso\n    ..add('Azzurro')\n    ..songs.sort();\n  print('${trip.title}: ${trip.songs}');"
+            }
+          ],
+          "question": {
+            "question": "Che cosa stampa?",
+            "options": [
+              "`ciao`",
+              "`CIAO`",
+              "Non compila: una stringa non si modifica"
+            ],
+            "answer": 0,
+            "explanation": "`..` restituisce la stringa di partenza, e quella maiuscola si perde. Con un punto solo avresti avuto `CIAO`.",
+            "code": "void main() {\n  final word = 'ciao'..toUpperCase();\n  print(word);\n}\n"
+          }
+        },
+        {
+          "title": "Un punto in più cambia tutto",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Usa la cascade per assegnare, e per chiamare metodi di cui **non** ti serve il risultato.\n\n`sort()` è il caso perfetto: ordina la lista sul posto e restituisce `void`, cioè niente."
+            }
+          ],
+          "question": {
+            "question": "Vuoi la lista ordinata nella variabile. Che cosa va nel buco?",
+            "options": [
+              "`.sort()`",
+              "`.sorted()`",
+              "`..sort()`"
+            ],
+            "answer": 2,
+            "explanation": "Con un punto solo ottieni `void`: la lista ordinata esiste, ma non hai più un nome per lei. Con due ottieni la lista. `sorted()` viene da altri linguaggi: le liste di Dart non ce l'hanno.",
+            "code": "final List<int> podium = [3, 1, 2]___;\n"
+          }
+        },
+        {
+          "title": "Può essere null? Inizia con ?..",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Se l'oggetto può essere null, la **prima** cascade si scrive `?..`. Con null salta tutta la catena, senza errori."
+            },
+            {
+              "type": "details",
+              "title": "Una cascade dentro un'altra?",
+              "text": "Si può, ma quella interna va messa tra parentesi."
+            }
+          ],
+          "question": {
+            "question": "Che cosa stampa?",
+            "options": [
+              "`[1, 2]`",
+              "`null`",
+              "`[2]`"
+            ],
+            "answer": 1,
+            "explanation": "Il carrello non c'è, quindi si salta tutto: anche il secondo `add`, che ha solo due punti.",
+            "code": "void fill(List<int>? cart) {\n  cart\n    ?..add(1)\n    ..add(2);\n  print(cart);\n}\n\nvoid main() => fill(null);\n"
+          }
+        }
+      ],
+      "takeaways": [
+        "Ogni valore è un oggetto, e ogni classe discende da `Object`. Se ne estende una sola.",
+        "Niente overload: a comportamenti diversi, nomi diversi.",
+        "`..` restituisce l'oggetto su cui lavori, e scarta il risultato della chiamata."
+      ],
+      "updates": [
+        {
+          "kind": "added",
+          "since": "Dart 3.13",
+          "text": "Una classe con il corpo vuoto oggi può finire con un punto e virgola: `class NotFound implements Exception;` al posto di `{}`.",
+          "url": "https://dart.dev/language/primary-constructors#empty-bodies"
+        }
+      ],
+      "exercise": {
+        "prompt": "Completa `Cart`:\n\n- `add` registra un prezzo in centesimi\n- `toString` dà `2 articoli, 850 cent`\n\nPoi guarda come `main` riempie il carrello con una cascade.",
+        "runtime": "dart",
+        "starter": "class Cart {\n  final List<int> prices = [];\n\n  void add(int cents) => throw UnimplementedError('add');\n\n  @override\n  String toString() => throw UnimplementedError('toString');\n}\n\nvoid check(Cart cart, String expected) {\n  if ('$cart' != expected) {\n    throw StateError('atteso \"$expected\", ottenuto \"$cart\"');\n  }\n}\n\nvoid main() {\n  check(Cart(), '0 articoli, 0 cent');\n  check(\n    Cart()\n      ..add(350)\n      ..add(500),\n    '2 articoli, 850 cent',\n  );\n  print('✅');\n}\n",
+        "solution": "class Cart {\n  final List<int> prices = [];\n\n  void add(int cents) => prices.add(cents);\n\n  @override\n  String toString() {\n    var total = 0;\n    for (final price in prices) {\n      total += price;\n    }\n    return '${prices.length} articoli, $total cent';\n  }\n}\n\nvoid check(Cart cart, String expected) {\n  if ('$cart' != expected) {\n    throw StateError('atteso \"$expected\", ottenuto \"$cart\"');\n  }\n}\n\nvoid main() {\n  check(Cart(), '0 articoli, 0 cent');\n  check(\n    Cart()\n      ..add(350)\n      ..add(500),\n    '2 articoli, 850 cent',\n  );\n  print('✅');\n}\n"
+      }
+    },
+    {
+      "id": "04-02",
+      "title": "Librerie e import",
+      "goal": "Importare solo ciò che serve, e risolvere i conflitti di nome.",
+      "bookSections": [
+        "4.1.1",
+        "4.D3"
+      ],
+      "bookPages": "96-98, 132-133",
+      "steps": [
+        {
+          "title": "Ogni file è una libreria",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "In Dart ogni file `.dart` è una **libreria**: un altro file la usa con `import`. Un **package** è un gruppo di librerie distribuite insieme.\n\nL'indirizzo dice da dove arriva il codice."
+            },
+            {
+              "type": "table",
+              "headers": [
+                "Indirizzo",
+                "Da dove arriva"
+              ],
+              "rows": [
+                [
+                  "`dart:math`",
+                  "l'SDK"
+                ],
+                [
+                  "`package:http/http.dart`",
+                  "una dipendenza di `pubspec.yaml`, o il tuo stesso package"
+                ],
+                [
+                  "`models/user.dart`",
+                  "un tuo file, a partire da quello in cui scrivi"
+                ]
+              ]
+            },
+            {
+              "type": "details",
+              "title": "Per i miei file: percorso relativo o package:?",
+              "text": "Tra i file di `lib` scegli una forma sola e tieni quella: Effective Dart preferisce la relativa. Da fuori, per esempio da `test`, serve invece `package:`."
+            }
+          ],
+          "question": {
+            "question": "Sei in `lib/main.dart` e ti serve `lib/models/user.dart`. Che cosa scrivi?",
+            "options": [
+              "`import 'dart:models/user.dart';`",
+              "`import 'models/user.dart';`",
+              "`import 'package:models/user.dart';`"
+            ],
+            "answer": 1,
+            "explanation": "È un tuo file, quindi basta il percorso da quello in cui scrivi. `dart:` è solo per l'SDK, e dopo `package:` va il nome del package."
+          }
+        },
+        {
+          "title": "Due librerie, lo stesso nome",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "`import` porta con sé tutti i nomi pubblici. E se due librerie hanno lo stesso?\n\nImportarle insieme va bene. Il compilatore si ferma solo dove **usi** il nome ambiguo: lì non sa quale intendi."
+            }
+          ],
+          "question": {
+            "question": "`dart:math` e `dart:developer` hanno entrambe una funzione `log`: una fa i logaritmi, l'altra scrive un messaggio. Compila?",
+            "options": [
+              "Non compila: `log` è ambiguo",
+              "Sì: un testo non è un numero, Dart sceglie quella giusta",
+              "Sì: vince il primo import"
+            ],
+            "answer": 0,
+            "explanation": "L'errore non è sugli import, è sulla riga che chiama `log`. Dart non tira a indovinare: devi dire tu quale vuoi. Come? Nei prossimi due passi.",
+            "code": "import 'dart:developer';\nimport 'dart:math';\n\nvoid main() {\n  log('Avvio');\n}\n"
+          }
+        },
+        {
+          "title": "show e hide scelgono i nomi",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "- `show a, b` importa solo quelli elencati\n- `hide a` importa tutto tranne quello\n\nCon `import 'dart:math' hide log;` il conflitto di prima sparisce."
+            },
+            {
+              "type": "details",
+              "title": "E print, che non ho mai importato?",
+              "text": "Arriva da `dart:core`, con `int`, `String`, `List` e gli altri. È importata da sola in ogni file, a meno che non la importi tu: per esempio per nascondere un nome."
+            }
+          ],
+          "question": {
+            "question": "Il programma usa `max` e `pi`. Che cosa va nel buco?",
+            "options": [
+              "`max, pi`",
+              "`pi`",
+              "`max hide pi`"
+            ],
+            "answer": 0,
+            "explanation": "`show` lascia fuori tutto ciò che non nomini. Con il solo `pi`, la riga con `max` non compilerebbe.",
+            "code": "import 'dart:math' show ___;\n\nvoid main() {\n  print(max(3, pi));\n}\n"
+          }
+        },
+        {
+          "title": "as mette un prefisso",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Ti servono tutti e due i nomi? Metti una libreria dietro un prefisso. Con `as math` scrivi `math.log`, e il tuo `log` resta tuo."
+            },
+            {
+              "type": "code",
+              "title": "Un prefisso evita la confusione",
+              "runtime": "dart",
+              "code": "import 'dart:convert' show jsonEncode;\nimport 'dart:math' as math;\n\n// Anche dart:math ha un 'log': il prefisso li distingue.\nvoid log(String message) => print('[app] $message');\n\nvoid main() {\n  log('logaritmo di 10: ${math.log(10).toStringAsFixed(3)}');\n  log(jsonEncode({'massimo': math.max(3, 8)}));\n  // jsonDecode('{}');\n  // Errore: non è nello 'show'.\n}\n",
+              "focus": "import 'dart:convert' show jsonEncode;\nimport 'dart:math' as math;\n\n// Anche dart:math ha un 'log': il prefisso li distingue.\nvoid log(String message) => print('[app] $message');\n\nvoid main() {\n  log('logaritmo di 10: ${math.log(10).toStringAsFixed(3)}');\n  log(jsonEncode({'massimo': math.max(3, 8)}));"
+            }
+          ],
+          "question": {
+            "question": "Che cosa manca nell'import?",
+            "options": [
+              "`show math`",
+              "`as math`",
+              "`= math`"
+            ],
+            "answer": 1,
+            "explanation": "`as` dà un prefisso a tutta la libreria. `show` invece vuole nomi che la libreria contiene davvero, e `math` non c'è.",
+            "code": "import 'dart:math' ___;\n\nfinal diagonal = math.sqrt(2);\n"
+          }
+        },
+        {
+          "title": "Un file con main è uno script",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Una libreria con una funzione `main` è anche un punto di partenza. `main` può non avere parametri, oppure ricevere una lista di stringhe: le parole scritte sulla riga di comando."
+            },
+            {
+              "type": "details",
+              "title": "Può avere un secondo parametro?",
+              "text": "Sì, ma è raro. Riceve il messaggio iniziale quando il file viene avviato come isolate, cioè in parallelo al resto del programma."
+            }
+          ],
+          "question": {
+            "question": "Avvii `dart run saluta.dart Ada`. Come ricevi `Ada`?",
+            "options": [
+              "`List<String> arguments`",
+              "`int count, List<String> arguments`",
+              "`String arguments`"
+            ],
+            "answer": 0,
+            "explanation": "Le parole arrivano in una lista di stringhe. Quante sono te lo dice la lista, senza un parametro in più.",
+            "code": "void main(___) {\n  print('Ciao ${arguments.first}');\n}\n"
+          }
+        },
+        {
+          "title": "Sul web, scarica solo quando serve",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Una libreria pesante usata da pochi? Sul web può essere **differita**: `deferred as`, poi `await loadLibrary()` prima di usarla. L'app parte prima.\n\nDue limiti, anche dopo il caricamento. Nel file che la importa non puoi:\n\n- scrivere i suoi tipi\n- usare le sue costanti in un'espressione `const`"
+            },
+            {
+              "type": "code",
+              "title": "Caricare al bisogno",
+              "runtime": "none",
+              "code": "// Di solito qui c'è una tua libreria pesante, usata da pochi.\nimport 'dart:math' deferred as math;\n\nFuture<double> diagonal(double width, double height) async {\n  await math.loadLibrary();\n  return math.sqrt(width * width + height * height);\n}\n"
+            },
+            {
+              "type": "details",
+              "title": "Perché i suoi tipi no?",
+              "text": "Il file deve poter partire prima che quella libreria sia scaricata, e un'annotazione di tipo non aspetta `loadLibrary()`. Se il tipo ti serve, spostalo in una libreria importata normalmente da entrambe.\n\nChiamare `loadLibrary()` più volte va bene: il download è uno solo."
+            }
+          ],
+          "question": {
+            "question": "Compila?",
+            "options": [
+              "Sì: `dice` riceve il valore dopo il caricamento",
+              "Non compila: `math.Random` è un tipo differito",
+              "Sì, ma `roll` scarica la libreria ogni volta"
+            ],
+            "answer": 1,
+            "explanation": "È la terza riga a fermarsi: usa come annotazione un tipo che potrebbe non essere ancora arrivato.",
+            "code": "import 'dart:math' deferred as math;\n\nmath.Random? dice;\n\nFuture<void> roll() async {\n  await math.loadLibrary();\n  dice = math.Random();\n}\n"
+          }
+        }
+      ],
+      "takeaways": [
+        "Un file è una libreria. `import` ne rende visibili i nomi pubblici.",
+        "`show` e `hide` scelgono i nomi, `as` aggiunge un prefisso: sono i rimedi ai conflitti.",
+        "Sul web, `deferred as` più `loadLibrary()` rimanda il download di una libreria."
+      ],
+      "updates": [
+        {
+          "kind": "deprecated",
+          "since": "Dart 3.7",
+          "text": "Tra le librerie dell'SDK il libro cita `dart:html`. È deprecata e verrà tolta: per il web oggi si usano `package:web` e `dart:js_interop`.",
+          "url": "https://github.com/dart-lang/sdk/blob/main/CHANGELOG.md#370"
+        },
+        {
+          "kind": "added",
+          "since": "Dart 3.13",
+          "text": "Il libro lega il caricamento differito a `dart compile js`. Oggi c'è anche per WebAssembly, in anteprima: `dart compile wasm --enable-deferred-loading`.",
+          "url": "https://dart.dev/blog/announcing-dart-3-13"
+        }
+      ]
+    },
+    {
+      "id": "04-03",
+      "title": "Privato vuol dire privato al file",
+      "goal": "Nascondere i dettagli con l'underscore, e sapere a che cosa serve `part`.",
+      "bookSections": [
+        "4.1.2",
+        "4.1.2.1"
+      ],
+      "bookPages": "98-101",
+      "steps": [
+        {
+          "title": "Un underscore, e il nome è privato",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Dart non ha una parola chiave per la visibilità. Guarda il nome:\n\n- `total` è pubblico\n- `_total` è privato\n\nPrivato **alla libreria**, cioè al file. Vale per tutto: classi, campi, metodi, costruttori, funzioni."
+            }
+          ],
+          "question": {
+            "question": "`_Cache` è dichiarata in `api.dart`. Chi la può usare?",
+            "options": [
+              "Le sue sottoclassi, ovunque siano",
+              "Tutto il package",
+              "Solo il codice di `api.dart`"
+            ],
+            "answer": 2,
+            "explanation": "Il confine è il file. In Dart non esiste una visibilità \"di package\", né una per le sottoclassi."
+          }
+        },
+        {
+          "title": "Il confine è il file, non la classe",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Prendilo alla lettera. Due classi nello stesso file vedono i membri privati l'una dell'altra, come coinquilini. Una sottoclasse in un altro file no."
+            },
+            {
+              "type": "code",
+              "title": "Due classi, un file",
+              "code": "class Account {\n  int _cents = 0;\n  void deposit(int cents) => _cents += cents;\n}\n\n// Stessa libreria: vede il campo privato di Account.\nclass Auditor {\n  String inspect(Account account) => '${account._cents} centesimi';\n}\n\nvoid main() {\n  final account = Account()..deposit(1500);\n  print(Auditor().inspect(account));\n  // In un altro file 'account._cents' non compila:\n  // The getter '_cents' isn't defined.\n}\n",
+              "runtime": "dart"
+            }
+          ],
+          "question": {
+            "question": "Che cosa stampa?",
+            "options": [
+              "Non compila: `_total` è di `Order`",
+              "`Totale: 90`",
+              "Non compila: serve un metodo pubblico"
+            ],
+            "answer": 1,
+            "explanation": "`main` non è una classe, ma sta nello stesso file, e tanto basta. In un altro file `_total` non si vedrebbe.",
+            "code": "class Order {\n  final int _total = 90;\n}\n\nvoid main() {\n  print('Totale: ${Order()._total}');\n}\n"
+          }
+        },
+        {
+          "title": "Parti privato, apri dopo",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Ciò che è privato lo cambi senza chiedere a nessuno: fuori dal file nessuno lo usa. Ciò che è pubblico, invece, prima o poi qualcuno lo usa.\n\nQuindi parti privato, e rendi pubblico solo quello che serve fuori."
+            }
+          ],
+          "question": {
+            "question": "`Order` e `Invoice` stanno in un file solo. Vuoi che `Invoice` passi per forza dai metodi pubblici. Che cosa fai?",
+            "options": [
+              "Le metti in due file diversi",
+              "Scrivi `private` davanti a `_total`",
+              "Aggiungi un secondo underscore"
+            ],
+            "answer": 0,
+            "explanation": "La privacy riguarda il file, quindi per alzare un muro servono due file. `private` in Dart non esiste, e un underscore o due è lo stesso."
+          }
+        },
+        {
+          "title": "part: un file in due pezzi",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Una libreria può occupare più file. Il principale li elenca con `part`, e ognuno risponde con `part of`.\n\n**Non sono librerie diverse**: condividono i nomi privati e gli import, che stanno tutti nel principale.\n\nLascia `part` ai generatori di codice. Per dividere il tuo, crea file piccoli e importali."
+            },
+            {
+              "type": "code",
+              "title": "Un file generato è una part",
+              "code": "// user.dart, scritto da te\npart 'user.g.dart';\n\nclass User {\n  final String name;\n  new(this.name);\n  // La funzione è privata, ma è nella stessa libreria.\n  Map<String, Object?> toJson() => _$UserToJson(this);\n}\n\n// user.g.dart, scritto da un generatore\npart of 'user.dart';\n\nMap<String, Object?> _$UserToJson(User user) => {\n  'name': user.name,\n};\n",
+              "language": "dart-fragment"
+            },
+            {
+              "type": "details",
+              "title": "Perché non usarla per il mio codice?",
+              "text": "Lo consiglia il team di Dart: con file piccoli e `import` è più facile capire chi dipende da chi."
+            }
+          ],
+          "question": {
+            "question": "Il codice generato in `user.g.dart` ha bisogno di `dart:convert`. Dove va l'`import`?",
+            "options": [
+              "In `user.dart`",
+              "In `user.g.dart`",
+              "In tutti e due i file"
+            ],
+            "answer": 0,
+            "explanation": "Una `part` non è una libreria, e non può avere import: usa quelli del file principale. Scriverne uno lì è un errore di compilazione."
+          }
+        }
+      ],
+      "takeaways": [
+        "Con `_` un nome è privato al file, non alla classe.",
+        "Due classi nello stesso file vedono i membri privati l'una dell'altra.",
+        "`part` divide una libreria in più file che condividono tutto: lasciala ai generatori di codice."
+      ]
+    },
+    {
+      "id": "04-04",
+      "title": "Costruttori: un valore a ogni campo",
+      "goal": "Dare un valore a ogni campo al momento giusto, senza `late` né tipi nullable di comodo.",
+      "bookSections": [
+        "4.2",
+        "4.2.1",
+        "4.2.5",
+        "4.D3"
+      ],
+      "bookPages": "101-105, 112-114, 134-135",
+      "steps": [
+        {
+          "title": "new dichiara, il nome della classe chiama",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Il **costruttore** crea l'oggetto. Nella classe lo dichiari con `new`, da fuori chiami `Trip(…)`, senza `new`.\n\n`this.from` tra i parametri mette il valore nel campo, da solo. Se non scrivi nessun costruttore, Dart ne aggiunge uno senza parametri."
+            },
+            {
+              "type": "code",
+              "title": "Il primo costruttore",
+              "code": "class Trip {\n  final String from;\n  final String to;\n  int stops = 0;\n\n  new(this.from, this.to);\n}\n\nvoid main() {\n  final trip = Trip('Boston', 'New York');\n  trip.stops++;\n  print('${trip.from}-${trip.to}, soste: ${trip.stops}');\n}\n",
+              "runtime": "dart"
+            },
+            {
+              "type": "details",
+              "title": "Che cosa vuol dire \"generativo\"?",
+              "text": "È il nome di questi costruttori: creano sempre un oggetto nuovo. Quelli **factory**, nella lezione 04-07, possono anche non farlo.\n\nI parametri seguono le regole delle funzioni: posizionali, con nome, facoltativi."
+            }
+          ],
+          "question": {
+            "question": "Che cosa manca nella classe?",
+            "options": [
+              "`new(name);`",
+              "`init(this.name);`",
+              "`new(this.name);`"
+            ],
+            "answer": 2,
+            "explanation": "Senza `this.` il parametro arriva, ma nel campo non ci finisce. E `init` sarebbe un metodo qualsiasi.",
+            "code": "class Dog {\n  final String name;\n\n  ___\n}\n\nfinal rex = Dog('Rex');\n"
+          }
+        },
+        {
+          "title": "Prima i campi, poi il corpo",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Un oggetto nasce in due tempi:\n\n- **prima** ogni campo riceve il suo valore\n- **poi** parte il corpo del costruttore\n\nDare nel corpo il **primo** valore a un campo è troppo tardi: un `int` senza valore non può esistere nemmeno per un istante."
+            },
+            {
+              "type": "code",
+              "title": "Troppo tardi",
+              "runtime": "dart",
+              "code": "class Table {\n  final int seats;\n  final int chairs;\n\n  // new(int seats) {\n  //   this.seats = seats;\n  //   chairs = seats + 1;\n  // }\n  // Errore: All final variables must be initialized.\n\n  new(this.seats) : chairs = seats + 1;\n}\n\nvoid main() {\n  final table = Table(4);\n  print('${table.seats} posti, ${table.chairs} sedie');\n}\n",
+              "focus": "class Table {\n  final int seats;\n  final int chairs;\n\n  // new(int seats) {\n  //   this.seats = seats;\n  //   chairs = seats + 1;\n  // }\n  // Errore: All final variables must be initialized.\n\n  new(this.seats) : chairs = seats + 1;\n}"
+            }
+          ],
+          "question": {
+            "question": "Come dai un valore a `beds`?",
+            "options": [
+              "`{ beds = n; }`",
+              "`: beds = n;`",
+              "`{ this.beds = n; }`"
+            ],
+            "answer": 1,
+            "explanation": "I due punti arrivano prima del corpo, quindi in tempo. Aggiungere `this.` dentro le graffe non cambia l'ordine.",
+            "code": "class Room {\n  int beds;\n\n  new(int n) ___\n}\n"
+          }
+        },
+        {
+          "title": "Un valore da calcolare? Dopo i due punti",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "I due punti aprono la **initializer list**. Lì calcoli i valori dei campi, e controlli gli argomenti con `assert`.\n\n`this` non c'è ancora: l'oggetto sta nascendo. Nel corpo invece esiste, e tutti i campi sono pronti."
+            },
+            {
+              "type": "code",
+              "title": "Tre posti, poi il corpo",
+              "runtime": "dart",
+              "code": "class Trip {\n  final String from;\n  final String to;\n  final double kilometers;\n  int stops = 0;\n\n  new(this.from, this.to, {required double miles})\n    : assert(miles > 0, 'miles deve essere positivo'),\n      kilometers = miles * 1.609 {\n    // Qui tutti i campi sono pronti, e 'this' esiste.\n    print('Pronto: $this');\n  }\n\n  @override\n  String toString() =>\n      '$from-$to, ${kilometers.toStringAsFixed(1)} km';\n}\n\nvoid main() {\n  final trip = Trip('Boston', 'New York', miles: 215);\n  trip.stops++;\n  print('Soste: ${trip.stops}');\n}\n",
+              "focus": "class Trip {\n  final String from;\n  final String to;\n  final double kilometers;\n  int stops = 0;\n\n  new(this.from, this.to, {required double miles})\n    : assert(miles > 0, 'miles deve essere positivo'),\n      kilometers = miles * 1.609 {\n    // Qui tutti i campi sono pronti, e 'this' esiste.\n    print('Pronto: $this');\n  }"
+            }
+          ],
+          "question": {
+            "question": "Che cosa stampa?",
+            "options": [
+              "`9`",
+              "`0`",
+              "Non compila: `side` non è ancora pronto"
+            ],
+            "answer": 0,
+            "explanation": "Nella initializer list `side` è il **parametro**, che ha già il suo valore. Il corpo parte dopo, e trova `area` a posto.",
+            "code": "class Box {\n  final int side;\n  final int area;\n\n  new(this.side) : area = side * side {\n    print(area);\n  }\n}\n\nvoid main() {\n  Box(3);\n}\n"
+          }
+        },
+        {
+          "title": "Tre posti per un valore",
+          "blocks": [
+            {
+              "type": "table",
+              "headers": [
+                "Il valore…",
+                "Dove lo scrivi"
+              ],
+              "rows": [
+                [
+                  "è sempre lo stesso",
+                  "nella dichiarazione: `int stops = 0;`"
+                ],
+                [
+                  "arriva così com'è",
+                  "tra i parametri: `this.from`"
+                ],
+                [
+                  "va calcolato, o il parametro ha un altro nome",
+                  "dopo i due punti: `: kilometers = miles * 1.609`"
+                ]
+              ]
+            }
+          ],
+          "question": {
+            "question": "Ogni partita comincia con 3 vite, sempre. Dove lo scrivi?",
+            "options": [
+              "Nella dichiarazione: `int lives = 3;`",
+              "Tra i parametri: `this.lives`",
+              "Nel corpo: `lives = 3;`"
+            ],
+            "answer": 0,
+            "explanation": "Il valore non dipende da chi chiama, quindi sta accanto al campo. Nel corpo sarebbe troppo tardi."
+          }
+        },
+        {
+          "title": "int? e late spostano il problema",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Quando il compilatore protesta, viene voglia di scrivere `int?` o `late int`. Compila, ma il problema è solo rimandato:\n\n- con `int?` avrai `!` ovunque\n- con `late` avrai un errore a runtime, se ti dimentichi\n\nQuasi sempre bastano `this.` o la initializer list."
+            },
+            {
+              "type": "details",
+              "title": "E se il calcolo è lungo dieci righe?",
+              "text": "Non entra in una initializer list. Si fa **prima** di costruire, in una factory: la vedi nella lezione 04-07."
+            }
+          ],
+          "question": {
+            "question": "Che cosa succede?",
+            "options": [
+              "Stampa `null`",
+              "Stampa `0`",
+              "Compila, e si ferma a runtime"
+            ],
+            "answer": 2,
+            "explanation": "`late` è una promessa: \"lo riempirò prima di leggerlo\". Qui nessuno la mantiene, e il compilatore non può più avvisarti.",
+            "code": "class Room {\n  late int beds;\n}\n\nvoid main() {\n  print(Room().beds);\n}\n"
+          }
+        },
+        {
+          "title": "Campo privato, nome pubblico",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Un parametro con nome può riempire un campo privato. Tu scrivi `this._token`, chi chiama scrive `token:`, senza underscore. Il campo resta privato."
+            },
+            {
+              "type": "code",
+              "title": "Un campo privato, un nome pubblico",
+              "runtime": "dart",
+              "code": "class ApiClient {\n  final String _token;\n  final int retries;\n\n  new({required this._token, this.retries = 3});\n\n  String get header => 'Bearer $_token';\n}\n\nvoid main() {\n  final client = ApiClient(token: 'abc123');\n  print(client.header);\n  print('Tentativi: ${client.retries}');\n}\n"
+            }
+          ],
+          "question": {
+            "question": "Come si costruisce un `Login`?",
+            "options": [
+              "`user: 'ada'`",
+              "`_user: 'ada'`",
+              "`'ada'`"
+            ],
+            "answer": 0,
+            "explanation": "Dart toglie l'underscore dal nome del parametro. Vale solo per i parametri che riempiono un campo.",
+            "code": "class Login {\n  final String _user;\n\n  new({required this._user});\n}\n\nfinal login = Login(___);\n"
+          }
+        },
+        {
+          "title": "Lo stesso costruttore, scritto alla vecchia maniera",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Fino a Dart 3.12 si ripeteva il nome della classe: lo trovi in quasi tutto il codice in giro. Vuol dire la stessa cosa. Oggi Effective Dart consiglia la parola chiave."
+            },
+            {
+              "type": "table",
+              "headers": [
+                "Con il nome della classe",
+                "Con la parola chiave"
+              ],
+              "rows": [
+                [
+                  "`Trip(this.from);`",
+                  "`new(this.from);`"
+                ],
+                [
+                  "`Trip.local();`",
+                  "`new local();`"
+                ],
+                [
+                  "`const Trip(this.from);`",
+                  "`const new(this.from);`"
+                ],
+                [
+                  "`factory Trip.parse(String s) {…}`",
+                  "`factory parse(String s) {…}`"
+                ]
+              ]
+            },
+            {
+              "type": "note",
+              "text": "Un corpo vuoto si scrive `;`, non `{}`."
+            }
+          ],
+          "question": {
+            "question": "In un vecchio file leggi `Trip.local() : from = 'Roma';`. Come lo scrivi oggi?",
+            "options": [
+              "`new local()`",
+              "`new Trip.local()`",
+              "`local()`"
+            ],
+            "answer": 0,
+            "explanation": "`new` prende il posto del nome della classe, e il resto non cambia. Chi chiama scrive sempre `Trip.local()`.",
+            "code": "class Trip {\n  final String from;\n\n  ___ : from = 'Roma';\n}\n\nfinal home = Trip.local();\n"
+          }
+        }
+      ],
+      "takeaways": [
+        "Prima i campi, poi il corpo: usa `this.x` tra i parametri, o la initializer list.",
+        "Nella initializer list calcoli valori e metti gli `assert`, ma `this` non c'è ancora.",
+        "`this._token` tra i parametri con nome riempie un campo privato, e chi chiama scrive `token:`.",
+        "Una classe senza costruttori ne ha comunque uno, senza parametri."
+      ],
+      "updates": [
+        {
+          "kind": "added",
+          "since": "Dart 3.13",
+          "text": "Nel libro un costruttore si dichiara ripetendo il nome della classe, e `new` è una parola da non usare più. Oggi `new` e `factory` dichiarano i costruttori senza ripeterlo; nelle **chiamate** `new` resta sconsigliato.",
+          "url": "https://dart.dev/language/constructors#concise-constructor-syntax"
+        },
+        {
+          "kind": "changed",
+          "since": "Dart 3.12",
+          "text": "Il libro dice che `required this._numerator` è un errore, perché un parametro con nome non può essere privato. Oggi compila, e chi chiama scrive `numerator:`.",
+          "url": "https://dart.dev/language/constructors#private-named-parameters"
+        }
+      ],
+      "exercise": {
+        "prompt": "`Booking` compila, ma `nights` è sempre 0. Correggi il costruttore, senza toccare i campi:\n\n- `nights` è la differenza tra `checkOut` e `checkIn`\n- un `assert` pretende che le notti siano almeno 1",
+        "runtime": "dart",
+        "starter": "class Booking {\n  final int checkIn;\n  final int checkOut;\n  final int nights;\n\n  new(this.checkIn, this.checkOut) : nights = 0;\n}\n\nvoid main() {\n  final booking = Booking(3, 7);\n  if (booking.nights != 4) {\n    throw StateError(\n      'dal 3 al 7 sono 4 notti, non ${booking.nights}',\n    );\n  }\n\n  var assertsEnabled = false;\n  assert(assertsEnabled = true);\n  var rejected = false;\n  try {\n    Booking(5, 5);\n  } on AssertionError {\n    rejected = true;\n  }\n  if (assertsEnabled && !rejected) {\n    throw StateError('Booking(5, 5) doveva essere rifiutata');\n  }\n  print('✅');\n}\n",
+        "solution": "class Booking {\n  final int checkIn;\n  final int checkOut;\n  final int nights;\n\n  new(this.checkIn, this.checkOut)\n    : assert(checkOut > checkIn, 'serve almeno una notte'),\n      nights = checkOut - checkIn;\n}\n\nvoid main() {\n  final booking = Booking(3, 7);\n  if (booking.nights != 4) {\n    throw StateError(\n      'dal 3 al 7 sono 4 notti, non ${booking.nights}',\n    );\n  }\n\n  var assertsEnabled = false;\n  assert(assertsEnabled = true);\n  var rejected = false;\n  try {\n    Booking(5, 5);\n  } on AssertionError {\n    rejected = true;\n  }\n  if (assertsEnabled && !rejected) {\n    throw StateError('Booking(5, 5) doveva essere rifiutata');\n  }\n  print('✅');\n}\n"
+      }
+    },
+    {
+      "id": "04-05",
+      "title": "Primary constructor: la classe in una riga",
+      "goal": "Dichiarare campi e costruttore insieme, accanto al nome della classe.",
+      "bookSections": [
+        "4.2.1",
+        "4.2.5"
+      ],
+      "bookPages": "101-105, 112-114",
+      "steps": [
+        {
+          "title": "Scrivi ogni nome una volta sola",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "In una classe di dati ogni nome si scrive due volte: nel campo, e di nuovo nel costruttore.\n\nIl **primary constructor** li mette insieme, accanto al nome della classe. Nel corpo va tutto il resto: metodi, getter, altri campi. Se non serve, basta `;`."
+            },
+            {
+              "type": "code",
+              "title": "Campi e costruttore insieme",
+              "runtime": "dart",
+              "code": "class City(final String name, final int people);\n\nclass Player(final String name, {var int score = 0}) {\n  void win() => score += 10;\n}\n\nvoid main() {\n  final rome = City('Roma', 2750000);\n  print('${rome.name}: ${rome.people}');\n\n  final ada = Player('Ada')..win();\n  final ugo = Player('Ugo', score: 50)..win();\n  print('${ada.name} ${ada.score}, ${ugo.name} ${ugo.score}');\n}\n"
+            }
+          ],
+          "question": {
+            "question": "Che cosa stampa?",
+            "options": [
+              "`Ada 10`",
+              "Non compila: `score` non è dichiarato",
+              "`Ada 15`"
+            ],
+            "answer": 2,
+            "explanation": "`var int score` nell'intestazione dichiara anche il campo. Parte da 5, il valore passato, e `win` aggiunge 10.",
+            "code": "class Player(final String name, {var int score = 0}) {\n  void win() => score += 10;\n}\n\nvoid main() {\n  final ada = Player('Ada', score: 5)..win();\n  print('${ada.name} ${ada.score}');\n}\n"
+          }
+        },
+        {
+          "title": "Conta la parola davanti",
+          "blocks": [
+            {
+              "type": "table",
+              "headers": [
+                "Scrivi",
+                "Ottieni"
+              ],
+              "rows": [
+                [
+                  "`final int x`",
+                  "un parametro, e un campo `final`"
+                ],
+                [
+                  "`var int x`",
+                  "un parametro, e un campo riassegnabile"
+                ],
+                [
+                  "`int x`",
+                  "solo un parametro: dopo la costruzione non esiste più"
+                ]
+              ]
+            },
+            {
+              "type": "note",
+              "text": "Dimenticare `final` è l'errore tipico: la classe compila, e te ne accorgi solo quando usi il campo."
+            }
+          ],
+          "question": {
+            "question": "Compila?",
+            "options": [
+              "Sì, e stampa `Roma`",
+              "Non compila: `City` non ha un campo `name`",
+              "Sì, e stampa `null`"
+            ],
+            "answer": 1,
+            "explanation": "Senza `final` o `var` il parametro non dichiara nessun campo. Scrivi `class City(final String name);`.",
+            "code": "class City(String name);\n\nvoid main() {\n  print(City('Roma').name);\n}\n"
+          }
+        },
+        {
+          "title": "I parametri riempiono altri campi",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Un parametro senza `final` serve lo stesso: i campi del corpo lo vedono **mentre ricevono il loro valore**. Il calcolo si scrive accanto al campo, senza initializer list.\n\nUn metodo invece non lo vede: quando lo chiami, il parametro non c'è più."
+            },
+            {
+              "type": "details",
+              "title": "Vale anche per un campo late?",
+              "text": "No, per lo stesso motivo: un campo `late` si calcola più tardi, quando il parametro è già sparito."
+            }
+          ],
+          "question": {
+            "question": "Che cosa stampa?",
+            "options": [
+              "`dart`",
+              "`Dart`",
+              "Non compila: `text` non è un campo"
+            ],
+            "answer": 0,
+            "explanation": "`text` non è un campo, ma è visibile mentre si riempie `value`. Usarlo dentro un metodo, quello sì, non compilerebbe.",
+            "code": "class Slug(String text) {\n  final String value = text.toLowerCase();\n}\n\nvoid main() {\n  print(Slug('Dart').value);\n}\n"
+          }
+        },
+        {
+          "title": "Controlli e corpo: this, poi i due punti",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Ti serve un `assert`, o del codice da eseguire alla creazione? Nel corpo della classe scrivi `this`, seguito da ciò che avresti scritto dopo la firma di un costruttore."
+            },
+            {
+              "type": "code",
+              "title": "Calcoli, assert e corpo",
+              "runtime": "dart",
+              "code": "class Article(final String title, String rawTags) {\n  // 'rawTags' non è un campo: serve solo qui.\n  final List<String> tags = rawTags.split(',');\n\n  this : assert(title != '', 'serve un titolo') {\n    print('Creato \"$title\" con ${tags.length} tag');\n  }\n}\n\nvoid main() {\n  final article = Article('Dart in breve', 'dart,guida');\n  print(article.tags);\n  // print(article.rawTags);\n  // Errore: The getter 'rawTags' isn't defined.\n}\n",
+              "focus": "class Article(final String title, String rawTags) {\n  // 'rawTags' non è un campo: serve solo qui.\n  final List<String> tags = rawTags.split(',');\n\n  this : assert(title != '', 'serve un titolo') {\n    print('Creato \"$title\" con ${tags.length} tag');\n  }\n}"
+            }
+          ],
+          "question": {
+            "question": "Un biglietto deve avere un prezzo. Che cosa va nel buco?",
+            "options": [
+              "`this :`",
+              "`new :`",
+              "`assert :`"
+            ],
+            "answer": 0,
+            "explanation": "Il costruttore c'è già, nell'intestazione. Con `this` gli aggiungi il pezzo che manca, invece di dichiararne un altro.",
+            "code": "class Ticket(final int price) {\n  ___ assert(price > 0, 'serve un prezzo');\n}\n"
+          }
+        },
+        {
+          "title": "Tutti passano dal primary",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Puoi avere altri costruttori, ma nessun oggetto salta il primary: quelli generativi possono solo rimandare a lui, con `: this(…)`.\n\nÈ la forma adatta alle classi semplici, cioè alla maggioranza. Se i costruttori sono tanti e fanno cose diverse, quelli nel corpo restano più chiari."
+            },
+            {
+              "type": "details",
+              "title": "Il primary può avere un nome?",
+              "text": "Sì, e può anche essere privato: `class Point._(final int x)`. Accanto a lui sono ammesse pure le **factory** (lezione 04-07)."
+            }
+          ],
+          "question": {
+            "question": "Che cosa manca al costruttore `zero`?",
+            "options": [
+              "`: x = 0`",
+              "`=> Dot(0)`",
+              "`: this(0)`"
+            ],
+            "answer": 2,
+            "explanation": "`zero` non può riempire `x` da solo: chiede al primary di farlo, con 0.",
+            "code": "class Dot(final int x) {\n  new zero() ___;\n}\n\nfinal origin = Dot.zero();\n"
+          }
+        }
+      ],
+      "takeaways": [
+        "`final` o `var` davanti al parametro crea il campo. Senza, il parametro sparisce dopo la costruzione.",
+        "I parametri si usano per dare un valore ai campi del corpo, non nei metodi.",
+        "`this : assert(…) { … }` aggiunge controlli e corpo. Gli altri costruttori rimandano con `: this(…)`."
+      ],
+      "updates": [
+        {
+          "kind": "added",
+          "since": "Dart 3.13",
+          "text": "Il libro dichiara sempre campi e costruttore separati. I primary constructor sono arrivati dopo: scrivono meno, e a runtime il risultato è identico.",
+          "url": "https://dart.dev/language/primary-constructors"
+        }
+      ],
+      "exercise": {
+        "prompt": "`Discount` compila ma non funziona: `percent` è solo un parametro.\n\n- Fanne un campo `final`\n- Scrivi `apply`: toglie la percentuale da un prezzo in centesimi, con la divisione intera `~/`\n- Dai a `code` il suo valore: `SCONTO` seguito dalla percentuale",
+        "runtime": "dart",
+        "starter": "class Discount(int percent) {\n  final String code = '';\n\n  int apply(int cents) => throw UnimplementedError('apply');\n}\n\nvoid check(Object actual, Object expected) {\n  if (actual != expected) {\n    throw StateError('atteso $expected, ottenuto $actual');\n  }\n}\n\nvoid main() {\n  check(Discount(20).code, 'SCONTO20');\n  check(Discount(20).apply(5000), 4000);\n  check(Discount(0).apply(999), 999);\n  check(Discount(50).apply(700), 350);\n  print('✅');\n}\n",
+        "solution": "class Discount(final int percent) {\n  final String code = 'SCONTO$percent';\n\n  int apply(int cents) => cents - cents * percent ~/ 100;\n}\n\nvoid check(Object actual, Object expected) {\n  if (actual != expected) {\n    throw StateError('atteso $expected, ottenuto $actual');\n  }\n}\n\nvoid main() {\n  check(Discount(20).code, 'SCONTO20');\n  check(Discount(20).apply(5000), 4000);\n  check(Discount(0).apply(999), 999);\n  check(Discount(50).apply(700), 350);\n  print('✅');\n}\n"
+      }
+    },
+    {
+      "id": "04-06",
+      "title": "const: oggetti decisi in compilazione",
+      "goal": "Scrivere un costruttore `const`, e sapere quando nasce davvero una costante.",
+      "bookSections": [
+        "4.2.3",
+        "4.2.5"
+      ],
+      "bookPages": "107-110, 112",
+      "steps": [
+        {
+          "title": "Un oggetto pronto prima di partire",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Un'etichetta \"nuovo\" è sempre uguale. Perché crearne una ogni volta? Con `const` la prepara il compilatore.\n\nLa classe deve permetterlo: tutti i campi `final`, e un costruttore `const` **senza corpo**.\n\n- `class const Badge(…)` con un primary constructor\n- `const new(…)` nel corpo della classe"
+            },
+            {
+              "type": "details",
+              "title": "Lo aggiunge Dart da solo?",
+              "text": "No, va sempre scritto. Il costruttore che Dart aggiunge a una classe che non ne ha non è `const`."
+            }
+          ],
+          "question": {
+            "question": "Con quale campo la classe può avere un costruttore `const`?",
+            "options": [
+              "`int count = 0;`",
+              "`final int count = 0;`",
+              "`late final int count = 0;`"
+            ],
+            "answer": 1,
+            "explanation": "Un oggetto costante non può cambiare, quindi ogni campo è `final`. E non `late`: il valore deve esserci subito.",
+            "code": "class Shelf {\n  ___\n\n  const new();\n}\n"
+          }
+        },
+        {
+          "title": "La costante nasce se la chiedi",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Il costruttore `const` dà solo la **possibilità**. La costante nasce in due modi:\n\n- `const Badge('A')`\n- in un posto che è già costante: `const badge = Badge('A');`\n\nAltrimenti ottieni un oggetto normale, creato mentre l'app gira."
+            }
+          ],
+          "question": {
+            "question": "`Badge` ha un costruttore `const`. Quale riga crea comunque un oggetto normale?",
+            "options": [
+              "`const a = Badge('A');`",
+              "`final b = Badge('A');`",
+              "`var c = const Badge('A');`"
+            ],
+            "answer": 1,
+            "explanation": "`final` blocca la variabile, non chiede una costante. In `c` invece costante è l'oggetto: la variabile, che è `var`, la puoi riassegnare."
+          }
+        },
+        {
+          "title": "Stessi argomenti, stesso oggetto",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Due costanti con gli stessi argomenti sono **un oggetto solo**, creato una volta: `identical` dà `true`. Si dice che sono canonicalizzate. Meno memoria, e confronti immediati.\n\nIn Flutter il guadagno è doppio: un widget costante è sempre la stessa istanza, e il framework può saltare la sua ricostruzione (capitolo 10)."
+            },
+            {
+              "type": "code",
+              "title": "Stesso valore, stesso oggetto",
+              "runtime": "dart",
+              "code": "class const Badge(final String label, {final int level = 1});\n\nvoid main() {\n  const a = Badge('nuovo');\n  const b = Badge('nuovo');\n  const c = Badge('nuovo', level: 2);\n  final d = Badge('nuovo');\n\n  print(identical(a, b)); // un solo oggetto\n  print(identical(a, c)); // argomenti diversi\n  print(identical(a, d)); // creato a runtime\n  print(a == d); // senza un == suo, è come identical\n}\n"
+            }
+          ],
+          "question": {
+            "question": "Un `Set` tiene solo oggetti diversi. Che cosa stampa?",
+            "options": [
+              "`0`",
+              "`1000`",
+              "`1`"
+            ],
+            "answer": 2,
+            "explanation": "Mille giri, ma `const Badge('A')` è sempre lo stesso oggetto. Senza `const` sarebbero mille.",
+            "code": "class const Badge(final String label);\n\nvoid main() {\n  final shelf = <Badge>{};\n  for (var i = 0; i < 1000; i++) {\n    shelf.add(const Badge('A'));\n  }\n  print(shelf.length);\n}\n"
+          }
+        },
+        {
+          "title": "Dentro una costante è tutto costante",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Ciò che entra in una costante deve essere noto in compilazione. Niente `DateTime.now()`, niente variabili `final`.\n\nIn cambio la parola si scrive una volta sola: qui la lista e i due `Dish` sono costanti perché lo è `lunch`."
+            },
+            {
+              "type": "code",
+              "title": "Un const basta per tutti",
+              "runtime": "dart",
+              "code": "class const Dish(final String name, final int cents);\n\nclass const Menu(final String title, final List<Dish> dishes);\n\nconst lunch = Menu('Pranzo', [\n  Dish('Gnocchi', 900),\n  Dish('Insalata', 600),\n]);\n\nvoid main() {\n  print('${lunch.title}: ${lunch.dishes.length} piatti');\n  try {\n    lunch.dishes.add(Dish('Caffè', 120));\n  } on UnsupportedError {\n    print('Il menu costante non si modifica');\n  }\n\n  // Stessa classe, senza const: la lista è una qualsiasi.\n  final dinner = Menu('Cena', [])\n    ..dishes.add(Dish('Zuppa', 700));\n  print('${dinner.title}: ${dinner.dishes.length} piatto');\n}\n",
+              "focus": "class const Dish(final String name, final int cents);\n\nclass const Menu(final String title, final List<Dish> dishes);\n\nconst lunch = Menu('Pranzo', [\n  Dish('Gnocchi', 900),\n  Dish('Insalata', 600),\n]);"
+            }
+          ],
+          "question": {
+            "question": "Quale argomento va bene?",
+            "options": [
+              "`readLabel()`",
+              "`'nuovo'`",
+              "`DateTime.now().toString()`"
+            ],
+            "answer": 1,
+            "explanation": "Il risultato di una funzione si conosce solo a runtime. Lì scrivi `final badge = Badge(readLabel());`: il costruttore `const` funziona anche così.",
+            "code": "class const Badge(final String label);\n\nString readLabel() => 'usato';\n\nconst badge = Badge(___);\n"
+          }
+        },
+        {
+          "title": "final blocca il campo, non il contenuto",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Il menu `lunch` di prima è tutto costante, lista compresa: `lunch.dishes.add(…)` lancia un `UnsupportedError`.\n\nSenza `const`, la stessa classe contiene una lista qualsiasi. Non puoi sostituirla, ma **riempirla sì**. L'oggetto è immutabile solo se lo sono anche i suoi campi."
+            }
+          ],
+          "question": {
+            "question": "Che cosa stampa?",
+            "options": [
+              "`[Zuppa]`",
+              "Non compila: `dishes` è `final`",
+              "`[]`"
+            ],
+            "answer": 0,
+            "explanation": "`final` impedisce di scrivere `dinner.dishes = …`. La lista però è modificabile, e `add` funziona.",
+            "code": "class const Menu(final List<String> dishes);\n\nvoid main() {\n  final dinner = Menu([]);\n  dinner.dishes.add('Zuppa');\n  print(dinner.dishes);\n}\n"
+          }
+        },
+        {
+          "title": "Un const pubblico è una promessa",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Se la classe lo permette, aggiungi `const`: a chi la usa senza non toglie niente.\n\nPoi però devi mantenerlo. E se un oggetto deve cambiare nel tempo, va benissimo che non ce l'abbia."
+            }
+          ],
+          "question": {
+            "question": "Hai pubblicato un package con `class const Money(…)`. Nella versione nuova togli `const`. Che cosa succede?",
+            "options": [
+              "Le costanti diventano oggetti normali da sole",
+              "Niente: `const` era solo un'ottimizzazione",
+              "Chi scriveva `const Money(5)` non compila più"
+            ],
+            "answer": 2,
+            "explanation": "Qualcuno ci contava. Dentro un'espressione `const` serve un costruttore `const`, e il suo codice si rompe."
+          }
+        }
+      ],
+      "takeaways": [
+        "Costruttore `const`: tutti i campi `final`, nessun corpo.",
+        "La costante nasce solo se la chiedi con `const`, e con argomenti costanti. Altrimenti è un oggetto normale.",
+        "Due costanti con gli stessi argomenti sono lo stesso oggetto."
+      ]
+    },
+    {
+      "id": "04-07",
+      "title": "static, costruttori con nome e factory",
+      "goal": "Offrire più modi di creare un oggetto, e decidere quando crearne uno nuovo.",
+      "bookSections": [
+        "4.2.2",
+        "4.2.4",
+        "4.2.5",
+        "4.D3"
+      ],
+      "bookPages": "105-107, 110-114, 134",
+      "steps": [
+        {
+          "title": "static: uno solo per la classe",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Quante sveglie hai creato? Nessuna sveglia lo sa: è un'informazione della **classe**.\n\nDi un membro `static` ce n'è uno solo. Si raggiunge con `Alarm.created`, mai da un oggetto, e non vede `this`. I metodi della classe lo leggono direttamente."
+            },
+            {
+              "type": "details",
+              "title": "Una classe con soli membri static?",
+              "text": "Di solito non serve: in Dart funzioni e costanti stanno bene anche da sole, a livello di libreria.\n\nUn campo `static` riceve il suo valore al primo uso, non all'avvio."
+            }
+          ],
+          "question": {
+            "question": "Compila?",
+            "options": [
+              "Sì, e stampa `1`",
+              "Non compila: `created` è della classe, non dell'oggetto",
+              "Sì, e stampa `0`"
+            ],
+            "answer": 1,
+            "explanation": "Scrivi `Alarm.created`. Da un'istanza un membro `static` non si raggiunge.",
+            "code": "class Alarm {\n  static int created = 0;\n\n  new() {\n    created++;\n  }\n}\n\nvoid main() {\n  final alarm = Alarm();\n  print(alarm.created);\n}\n"
+          }
+        },
+        {
+          "title": "Più costruttori? Dai loro un nome",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Senza overload, ogni modo di creare un oggetto ha un nome: `Alarm.noon()`.\n\nSe uno chiama soltanto un altro con certi valori, è **redirecting**: `: this(…)`, e niente corpo."
+            },
+            {
+              "type": "code",
+              "title": "Tre modi di creare una sveglia",
+              "code": "class Alarm {\n  final int hour;\n  final int minute;\n\n  new(this.hour, this.minute);\n\n  // Finiscono tutti nel primo costruttore.\n  new at(int hour) : this(hour, 0);\n  new noon() : this.at(12);\n}\n\nvoid main() {\n  print(Alarm.noon().hour);\n  // Anche un costruttore si passa come tear-off.\n  print([6, 7].map(Alarm.at).last.hour);\n}\n",
+              "runtime": "dart"
+            }
+          ],
+          "question": {
+            "question": "Compila?",
+            "options": [
+              "Sì, e stampa `mezza` a ogni `Pizza.half()`",
+              "Sì, ma il corpo viene ignorato",
+              "Non compila: chi rimanda con `this` non ha un corpo"
+            ],
+            "answer": 2,
+            "explanation": "Chi rimanda a un altro costruttore gli lascia tutto il lavoro. Se devi fare qualcosa in più, usa una factory: è il prossimo passo.",
+            "code": "class Pizza {\n  final int slices;\n\n  new(this.slices);\n  new half() : this(4) {\n    print('mezza');\n  }\n}\n"
+          }
+        },
+        {
+          "title": "factory: prima lavora, poi costruisce",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Un costruttore **factory** si chiama come gli altri, ma dentro è quasi un metodo static: niente `this`, un corpo qualsiasi, e un `return`. Serve per:\n\n- fare un lavoro **prima** di avere i valori dei campi, che così restano `final`\n- restituire un oggetto che **esiste già**\n- restituire un **sottotipo**, scelto in base ai parametri"
+            },
+            {
+              "type": "code",
+              "title": "Da un testo a una sveglia",
+              "runtime": "dart",
+              "code": "class Alarm {\n  static int created = 0;\n\n  final int hour;\n  final int minute;\n\n  new(this.hour, this.minute) {\n    created++;\n  }\n\n  // Redirecting: finiscono tutti nel primo costruttore.\n  new at(int hour) : this(hour, 0);\n  new noon() : this.at(12);\n\n  // Factory: prima lavora, poi costruisce.\n  factory parse(String text) {\n    final parts = text.split(':');\n    if (parts.length != 2) {\n      throw FormatException('Orario non valido', text);\n    }\n    return Alarm(int.parse(parts[0]), int.parse(parts[1]));\n  }\n\n  @override\n  String toString() =>\n      '$hour:${minute.toString().padLeft(2, '0')}';\n}\n\nvoid main() {\n  print([Alarm(7, 5), Alarm.noon(), Alarm.parse('18:45')]);\n  print('Creati: ${Alarm.created}');\n\n  // Anche un costruttore si passa come tear-off.\n  print([6, 7].map(Alarm.at).toList());\n}\n",
+              "focus": "  // Factory: prima lavora, poi costruisce.\n  factory parse(String text) {\n    final parts = text.split(':');\n    if (parts.length != 2) {\n      throw FormatException('Orario non valido', text);\n    }\n    return Alarm(int.parse(parts[0]), int.parse(parts[1]));\n  }"
+            },
+            {
+              "type": "details",
+              "title": "Ma un late final non bastava?",
+              "text": "Un campo `late final` pubblico, senza valore iniziale, espone anche un setter: chiunque potrebbe assegnarlo prima di te. Con una factory l'oggetto nasce completo."
+            }
+          ],
+          "question": {
+            "question": "I campi di `Report` sono `final`, e uno richiede un calcolo di dieci righe. Dove lo metti?",
+            "options": [
+              "Nel corpo del costruttore",
+              "In una factory, che poi chiama un costruttore",
+              "Nella initializer list"
+            ],
+            "answer": 1,
+            "explanation": "Nel corpo è troppo tardi, e dieci righe nella initializer list non ci stanno. La factory calcola prima, e l'oggetto nasce completo."
+          }
+        },
+        {
+          "title": "Una factory può avere memoria",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Il costruttore vero è privato, `new _(…)`: da fuori non lo chiama nessuno, e la factory resta l'unica porta.\n\nQui guarda in una mappa: se la valuta c'è già restituisce quella, altrimenti la crea."
+            },
+            {
+              "type": "code",
+              "title": "Una factory con memoria",
+              "runtime": "dart",
+              "code": "class Currency {\n  static final Map<String, Currency> _known = {};\n\n  final String code;\n\n  new _(this.code) {\n    print('  creo $code');\n  }\n\n  factory(String code) {\n    final key = code.toUpperCase();\n    return _known.putIfAbsent(key, () => Currency._(key));\n  }\n}\n\nclass Settings {\n  static final Settings _instance = Settings._();\n\n  bool darkMode = false;\n\n  new _();\n  factory() => _instance; // sempre lo stesso: singleton\n}\n\nvoid main() {\n  print(identical(Currency('eur'), Currency('EUR')));\n\n  Settings().darkMode = true;\n  print(Settings().darkMode);\n}\n",
+              "focus": "class Currency {\n  static final Map<String, Currency> _known = {};\n\n  final String code;\n\n  new _(this.code) {\n    print('  creo $code');\n  }\n\n  factory(String code) {\n    final key = code.toUpperCase();\n    return _known.putIfAbsent(key, () => Currency._(key));\n  }\n}"
+            }
+          ],
+          "question": {
+            "question": "Chiami `Currency('usd')`, poi `Currency('USD')`, poi `Currency('gbp')`. Quante volte compare \"creo\"?",
+            "options": [
+              "Tre",
+              "Una",
+              "Due"
+            ],
+            "answer": 2,
+            "explanation": "Una volta per `USD` e una per `GBP`. La seconda chiamata trova `USD` nella mappa e restituisce quello."
+          }
+        },
+        {
+          "title": "Un oggetto solo per tutti",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Se la factory restituisce **sempre** lo stesso oggetto, hai un **singleton**.\n\nComodo, ma è uno stato globale travestito: ogni test eredita quello che ha lasciato il precedente."
+            }
+          ],
+          "question": {
+            "question": "Che cosa stampa?",
+            "options": [
+              "`true`",
+              "Non compila: il costruttore è privato",
+              "`false`"
+            ],
+            "answer": 0,
+            "explanation": "Le due chiamate a `Settings()` danno lo stesso oggetto. Il costruttore privato lo chiama la classe, una volta sola: `main` passa dalla factory.",
+            "code": "class Settings {\n  static final Settings _instance = Settings._();\n  bool dark = false;\n\n  new _();\n  factory() => _instance;\n}\n\nvoid main() {\n  Settings().dark = true;\n  print(Settings().dark);\n}\n"
+          }
+        },
+        {
+          "title": "Costruttore, factory o metodo static?",
+          "blocks": [
+            {
+              "type": "table",
+              "headers": [
+                "",
+                "Generativo",
+                "Factory",
+                "Metodo static"
+              ],
+              "rows": [
+                [
+                  "Crea sempre un oggetto nuovo",
+                  "sì, salvo `const`",
+                  "no",
+                  "no"
+                ],
+                [
+                  "Può usare `this`",
+                  "nel corpo",
+                  "no",
+                  "no"
+                ],
+                [
+                  "Può restituire null o un `Future`",
+                  "no",
+                  "no",
+                  "sì"
+                ],
+                [
+                  "Si passa come tear-off",
+                  "`Alarm.new`",
+                  "`Alarm.parse`",
+                  "`int.parse`"
+                ]
+              ]
+            },
+            {
+              "type": "details",
+              "title": "Una factory può rimandare a un'altra classe?",
+              "text": "Sì: `factory Shape.round() = Circle;`. È la sola forma di factory che può essere `const`, e la ritrovi nel capitolo 5."
+            }
+          ],
+          "question": {
+            "question": "Per creare `Profile` devi prima aspettare la risposta di un server. Che cosa scrivi?",
+            "options": [
+              "Un metodo static che restituisce un `Future<Profile>`",
+              "Una factory con `await` nel corpo",
+              "Un costruttore generativo con un corpo `async`"
+            ],
+            "answer": 0,
+            "explanation": "Un costruttore, anche factory, restituisce l'oggetto e basta: non può restituire un `Future`. Un metodo static sì."
+          }
+        }
+      ],
+      "takeaways": [
+        "`static` è della classe: una copia sola, senza `this`, irraggiungibile da un oggetto.",
+        "I costruttori con nome sostituiscono l'overload. `: this(…)` riusa un costruttore che c'è già.",
+        "Una factory può fare calcoli prima, e restituire un oggetto già pronto o un sottotipo.",
+        "Se i costruttori sono tutti privati, come `new _()`, da fuori non si creano oggetti."
+      ],
+      "updates": [
+        {
+          "kind": "added",
+          "since": "Dart 3.10",
+          "text": "Dove il tipo è già noto, il nome della classe si può omettere anche per costruttori e membri static: `Alarm wakeUp = .parse('7:30');`. Per il costruttore senza nome si scrive `.new(7, 30)`.",
+          "url": "https://dart.dev/language/dot-shorthands"
+        }
+      ],
+      "exercise": {
+        "prompt": "Completa `Version`:\n\n- `first` è redirecting: `Version.first(3)` equivale a `Version(3, 0, 0)`\n- `parse` legge un testo come `2.5.1`, e se le parti non sono tre lancia una `FormatException`",
+        "runtime": "dart",
+        "starter": "class Version {\n  final int major;\n  final int minor;\n  final int patch;\n\n  new(this.major, this.minor, this.patch);\n\n  new first(int major) : this(0, 0, 0);\n\n  factory parse(String text) =>\n      throw UnimplementedError('Scrivi parse');\n\n  @override\n  String toString() => '$major.$minor.$patch';\n}\n\nvoid check(Version actual, String expected) {\n  if ('$actual' != expected) {\n    throw StateError('atteso $expected, ottenuto $actual');\n  }\n}\n\nvoid main() {\n  check(Version.first(3), '3.0.0');\n  check(Version.parse('2.5.1'), '2.5.1');\n  try {\n    Version.parse('2.5');\n  } on FormatException {\n    print('✅');\n    return;\n  }\n  throw StateError('\"2.5\" doveva essere rifiutata');\n}\n",
+        "solution": "class Version {\n  final int major;\n  final int minor;\n  final int patch;\n\n  new(this.major, this.minor, this.patch);\n\n  new first(int major) : this(major, 0, 0);\n\n  factory parse(String text) {\n    final parts = text.split('.');\n    if (parts.length != 3) {\n      throw FormatException('Servono tre numeri', text);\n    }\n    return Version(\n      int.parse(parts[0]),\n      int.parse(parts[1]),\n      int.parse(parts[2]),\n    );\n  }\n\n  @override\n  String toString() => '$major.$minor.$patch';\n}\n\nvoid check(Version actual, String expected) {\n  if ('$actual' != expected) {\n    throw StateError('atteso $expected, ottenuto $actual');\n  }\n}\n\nvoid main() {\n  check(Version.first(3), '3.0.0');\n  check(Version.parse('2.5.1'), '2.5.1');\n  try {\n    Version.parse('2.5');\n  } on FormatException {\n    print('✅');\n    return;\n  }\n  throw StateError('\"2.5\" doveva essere rifiutata');\n}\n"
+      }
+    },
+    {
+      "id": "04-08",
+      "title": "Getter e setter",
+      "goal": "Controllare come si legge e si scrive una proprietà, solo quando serve.",
+      "bookSections": [
+        "4.3"
+      ],
+      "bookPages": "114-117",
+      "steps": [
+        {
+          "title": "Un campo è già un getter",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Leggere `speaker.volume` è sempre una chiamata a un **getter**: ogni campo ne ha uno. Se è riassegnabile ha anche un **setter**.\n\nQuindi parti da un campo semplice. Domani puoi sostituirlo con un getter e un setter scritti da te: da fuori non cambia una riga."
+            }
+          ],
+          "question": {
+            "question": "`String title;` è usato in venti file. Ora vuoi rifiutare i titoli vuoti. Quanti file tocchi?",
+            "options": [
+              "Venti: tutti quelli che lo usano",
+              "Uno: quello della classe",
+              "Solo quelli che scrivono il titolo"
+            ],
+            "answer": 1,
+            "explanation": "Chi legge `book.title` e scrive `book.title = …` continua a farlo. Per questo non serve mettere getter e setter \"per sicurezza\"."
+          }
+        },
+        {
+          "title": "Un setter controlla che cosa entra",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Il volume va da 0 a 10. Se il campo è pubblico, chiunque può scriverci 300.\n\nRendilo privato, e metti davanti un setter che corregge o rifiuta. `clamp` riporta il numero tra i due estremi."
+            },
+            {
+              "type": "code",
+              "title": "Un valore controllato, uno calcolato",
+              "runtime": "dart",
+              "code": "class Speaker {\n  int _volume = 5;\n\n  int get volume => _volume;\n  set volume(int value) => _volume = value.clamp(0, 10);\n\n  bool get isMuted => _volume == 0;\n}\n\nvoid main() {\n  final speaker = Speaker();\n  speaker.volume = 7;\n  print(speaker.volume);\n\n  speaker.volume += 20; // legge con get, scrive con set\n  print(speaker.volume);\n\n  speaker.volume = -3;\n  print('${speaker.volume}, muto: ${speaker.isMuted}');\n}\n",
+              "focus": "class Speaker {\n  int _volume = 5;\n\n  int get volume => _volume;\n  set volume(int value) => _volume = value.clamp(0, 10);\n\n  bool get isMuted => _volume == 0;\n}"
+            }
+          ],
+          "question": {
+            "question": "Che cosa stampa?",
+            "options": [
+              "`25`",
+              "`10`",
+              "`20`"
+            ],
+            "answer": 1,
+            "explanation": "`+=` legge con il getter (5), somma (25) e scrive con il setter, che ferma tutto a 10.",
+            "code": "class Speaker {\n  int _volume = 5;\n\n  int get volume => _volume;\n  set volume(int value) => _volume = value.clamp(0, 10);\n}\n\nvoid main() {\n  final speaker = Speaker();\n  speaker.volume += 20;\n  print(speaker.volume);\n}\n"
+          }
+        },
+        {
+          "title": "Nel setter, scrivi il campo privato",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Getter e setter hanno lo stesso nome, il campo un altro: `volume` e `_volume`. Il setter prende un solo parametro, obbligatorio, e non dichiara il tipo di ritorno.\n\nDentro il setter assegna sempre quello con l'underscore."
+            },
+            {
+              "type": "details",
+              "title": "Posso scrivere solo il setter?",
+              "text": "Si può, ma evitalo: senza getter `volume += 1` non funzionerebbe, perché prima deve leggere.\n\nGetter e setter possono anche essere `static`."
+            }
+          ],
+          "question": {
+            "question": "Qui manca un underscore. Che cosa succede?",
+            "options": [
+              "`_name` diventa `a` lo stesso",
+              "Non compila: `name` non è un campo",
+              "Il setter chiama sé stesso, finché si ferma con un errore"
+            ],
+            "answer": 2,
+            "explanation": "`name = value` è un'altra chiamata al setter, e così via fino a uno `StackOverflowError`. Serve `_name = value`.",
+            "code": "class Tag {\n  String _name = '';\n\n  String get name => _name;\n  set name(String value) => name = value;\n}\n\nvoid main() {\n  Tag().name = 'a';\n}\n"
+          }
+        },
+        {
+          "title": "Un valore calcolato non resta indietro",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Prezzo, quantità, totale. Se `total` è un campo, prima o poi qualcuno cambia la quantità e si scorda del totale.\n\nFanne un getter: si ricava dagli altri campi a ogni lettura, quindi è sempre giusto."
+            }
+          ],
+          "question": {
+            "question": "Che cosa stampa?",
+            "options": [
+              "`30`",
+              "`10`",
+              "Non compila: `total` non ha un setter"
+            ],
+            "answer": 0,
+            "explanation": "Il calcolo parte quando leggi `total`, e a quel punto `count` vale 3. Il setter servirebbe solo per scriverlo.",
+            "code": "class Cart {\n  int price = 10;\n  int count = 1;\n  int get total => price * count;\n}\n\nvoid main() {\n  final cart = Cart();\n  cart.count = 3;\n  print(cart.total);\n}\n"
+          }
+        },
+        {
+          "title": "Lento o con effetti? È un metodo",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Chi legge un getter pensa di leggere un campo. Quindi due letture di fila devono dare lo stesso risultato, senza modificare niente.\n\nIl lavoro è lungo, o contatta un server? Scrivi un metodo con un verbo: le parentesi avvisano chi legge."
+            }
+          ],
+          "question": {
+            "question": "Quale di questi non dovrebbe essere un getter?",
+            "options": [
+              "`cart.isEmpty`",
+              "`rectangle.area`",
+              "`api.latestOrders`, che chiama il server"
+            ],
+            "answer": 2,
+            "explanation": "Nessuno si aspetta una chiamata di rete a ogni lettura: `api.fetchLatestOrders()` lo dice. Gli altri due si ricavano dall'oggetto."
+          }
+        },
+        {
+          "title": "Che cosa scrivo, allora?",
+          "blocks": [
+            {
+              "type": "table",
+              "headers": [
+                "Vuoi",
+                "Scrivi"
+              ],
+              "rows": [
+                [
+                  "un valore che non cambia",
+                  "un campo `final`"
+                ],
+                [
+                  "un valore libero",
+                  "un campo normale"
+                ],
+                [
+                  "un valore leggibile fuori, modificabile dentro",
+                  "un campo privato e un getter"
+                ],
+                [
+                  "un controllo su ciò che entra",
+                  "un campo privato, getter e setter"
+                ],
+                [
+                  "un valore ricavato da altri",
+                  "solo un getter"
+                ],
+                [
+                  "un'operazione lenta o con effetti",
+                  "un metodo"
+                ]
+              ]
+            },
+            {
+              "type": "note",
+              "text": "Getter e setter che leggono e scrivono il campo e basta sono solo righe in più: lascia il campo pubblico."
+            }
+          ],
+          "question": {
+            "question": "Da fuori si legge, da dentro si cambia. Che cosa va nel buco?",
+            "options": [
+              "`int count = _count;`",
+              "`int get count => _count;`",
+              "`set count(int value) => _count = value;`"
+            ],
+            "answer": 1,
+            "explanation": "Un getter senza setter: da fuori si legge soltanto. `int count = _count` sarebbe un secondo campo, e un setter farebbe l'opposto.",
+            "code": "class Counter {\n  int _count = 0;\n\n  ___\n\n  void tap() => _count++;\n}\n\nfinal taps = Counter().count;\n"
+          }
+        }
+      ],
+      "takeaways": [
+        "Un campo è già un getter, e se è riassegnabile un setter. Inizia da lì.",
+        "Un setter controlla ciò che entra. Un getter calcolato non resta indietro.",
+        "Se è lento o ha effetti non è un getter: è un metodo."
+      ],
+      "exercise": {
+        "prompt": "Un termostato accetta da 5 a 30 gradi, estremi compresi.\n\n- Fuori da lì il setter `target` lancia un `ArgumentError`, e resta il valore vecchio\n- Il getter `isHeating` è vero se `target` supera `current`",
+        "runtime": "dart",
+        "starter": "class Thermostat(final int current) {\n  int _target = 20;\n\n  int get target => _target;\n  set target(int value) => throw UnimplementedError('target');\n\n  bool get isHeating => throw UnimplementedError('isHeating');\n}\n\nvoid check(String what, Object actual, Object expected) {\n  if (actual != expected) {\n    throw StateError('$what: atteso $expected, ora $actual');\n  }\n}\n\nvoid main() {\n  final home = Thermostat(18);\n  check('isHeating', home.isHeating, true);\n\n  home.target = 16;\n  check('target', home.target, 16);\n  check('isHeating', home.isHeating, false);\n\n  try {\n    home.target = 45;\n  } on ArgumentError {\n    check('target dopo il rifiuto', home.target, 16);\n    print('✅');\n    return;\n  }\n  throw StateError('45 gradi dovevano essere rifiutati');\n}\n",
+        "solution": "class Thermostat(final int current) {\n  int _target = 20;\n\n  int get target => _target;\n  set target(int value) {\n    if (value < 5 || value > 30) {\n      throw ArgumentError.value(value, 'target', 'da 5 a 30');\n    }\n    _target = value;\n  }\n\n  bool get isHeating => _target > current;\n}\n\nvoid check(String what, Object actual, Object expected) {\n  if (actual != expected) {\n    throw StateError('$what: atteso $expected, ora $actual');\n  }\n}\n\nvoid main() {\n  final home = Thermostat(18);\n  check('isHeating', home.isHeating, true);\n\n  home.target = 16;\n  check('target', home.target, 16);\n  check('isHeating', home.isHeating, false);\n\n  try {\n    home.target = 45;\n  } on ArgumentError {\n    check('target dopo il rifiuto', home.target, 16);\n    print('✅');\n    return;\n  }\n  throw StateError('45 gradi dovevano essere rifiutati');\n}\n"
+      }
+    },
+    {
+      "id": "04-09",
+      "title": "Operatori e oggetti chiamabili",
+      "goal": "Dare un significato a `+`, `-` e `[]` nelle tue classi, e chiamare un oggetto come una funzione.",
+      "bookSections": [
+        "4.4",
+        "4.4.1",
+        "4.D3"
+      ],
+      "bookPages": "117-121, 133",
+      "steps": [
+        {
+          "title": "Un operatore è un metodo",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "`position.plus(step.times(3))` si legge a fatica. `position + step * 3` no.\n\nUn operatore è un metodo con un nome speciale: `a + b` chiama `a.operator +(b)`. Dichiaralo, e la tua classe si usa come un numero. Con `+` funziona anche `+=`."
+            },
+            {
+              "type": "code",
+              "title": "Un vettore",
+              "runtime": "dart",
+              "code": "class const Vec(final int x, final int y) {\n  Vec operator +(Vec other) => Vec(x + other.x, y + other.y);\n  Vec operator -(Vec other) => Vec(x - other.x, y - other.y);\n  Vec operator -() => Vec(-x, -y); // il meno davanti\n  Vec operator *(int times) => Vec(x * times, y * times);\n\n  @override\n  String toString() => '($x, $y)';\n}\n\nvoid main() {\n  const step = Vec(2, 1);\n  var position = Vec(10, 10);\n\n  print(position + step * 3);\n  print(position - step);\n  print(-step);\n\n  position += step;\n  print(position);\n}\n",
+              "focus": "class const Vec(final int x, final int y) {\n  Vec operator +(Vec other) => Vec(x + other.x, y + other.y);\n  Vec operator -(Vec other) => Vec(x - other.x, y - other.y);\n  Vec operator -() => Vec(-x, -y); // il meno davanti\n  Vec operator *(int times) => Vec(x * times, y * times);\n\n  @override\n  String toString() => '($x, $y)';\n}"
+            }
+          ],
+          "question": {
+            "question": "Vuoi sommare due prezzi con `+`. Che cosa va nel buco?",
+            "options": [
+              "`operator +`",
+              "`+`",
+              "`plus`"
+            ],
+            "answer": 0,
+            "explanation": "La parola `operator` dice che ciò che segue è un simbolo, non un nome.",
+            "code": "class const Money(final int cents) {\n  Money ___(Money other) => Money(cents + other.cents);\n}\n\nfinal total = Money(500) + Money(250);\n"
+          }
+        },
+        {
+          "title": "La precedenza resta la stessa",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Decidi tu che cosa fa un operatore, non quando. L'ordine lo stabilisce il linguaggio: `a + b * 2` calcola prima `b * 2`, anche con le tue classi."
+            }
+          ],
+          "question": {
+            "question": "Che cosa stampa?",
+            "options": [
+              "`6, 2`",
+              "`5, 1`",
+              "`4, 2`"
+            ],
+            "answer": 1,
+            "explanation": "Prima la moltiplicazione, che dà `4, 0`, poi la somma con `1, 1`. Per sommare prima servono le parentesi.",
+            "code": "class const Vec(final int x, final int y) {\n  Vec operator +(Vec other) => Vec(x + other.x, y + other.y);\n  Vec operator *(int times) => Vec(x * times, y * times);\n}\n\nvoid main() {\n  final v = Vec(1, 1) + Vec(2, 0) * 2;\n  print('${v.x}, ${v.y}');\n}\n"
+          }
+        },
+        {
+          "title": "Ogni operatore ha i suoi parametri",
+          "blocks": [
+            {
+              "type": "table",
+              "headers": [
+                "Parametri",
+                "Operatori"
+              ],
+              "rows": [
+                [
+                  "nessuno",
+                  "`-` (negazione), `~`"
+                ],
+                [
+                  "uno",
+                  "`+` `-` `*` `/` `~/` `%` `<` `>` `<=` `>=` `==` `&` `|` `^` `<<` `>>` `>>>` `[]`"
+                ],
+                [
+                  "due",
+                  "`[]=` (indice, valore)"
+                ]
+              ]
+            },
+            {
+              "type": "details",
+              "title": "Quali regole hanno? E chi manca?",
+              "text": "I parametri sono sempre obbligatori, e un operatore non può essere `static`. Il tipo di ritorno lo decidi tu, tranne che per `[]=`, sempre `void`, e per `==`, sempre `bool`.\n\nMancano `!=`, `&&`, `||` e `??`: hanno un comportamento fisso. `!=` è il contrario di `==`, che va ridefinito insieme a `hashCode`: lo vedi nel capitolo 5."
+            }
+          ],
+          "question": {
+            "question": "Qui `operator -` compare due volte, e Dart non ha l'overload. Compila?",
+            "options": [
+              "No: `-` vuole sempre un parametro",
+              "No: il nome è già usato",
+              "Sì: `a - b` e `-a` sono due operatori diversi"
+            ],
+            "answer": 2,
+            "explanation": "Sottrazione e negazione condividono il simbolo: le distingue il numero di parametri. Due `operator +` con tipi diversi non compilerebbero.",
+            "code": "class const Vec(final int x) {\n  Vec operator -(Vec other) => Vec(x - other.x);\n  Vec operator -() => Vec(-x);\n}\n"
+          }
+        },
+        {
+          "title": "Anche le quadre sono operatori",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "`board[4]` chiama `operator []`. `board[4] = 'X'` chiama `operator []=`, che riceve l'indice e il valore. In mezzo puoi metterci un controllo: qui una casella occupata non si sovrascrive."
+            },
+            {
+              "type": "code",
+              "title": "Leggere e scrivere con le quadre",
+              "runtime": "dart",
+              "code": "class Board {\n  final List<String> _cells = List.filled(9, '.');\n\n  String operator [](int index) => _cells[index];\n\n  operator []=(int index, String mark) {\n    if (_cells[index] != '.') {\n      throw StateError('Casella $index occupata');\n    }\n    _cells[index] = mark;\n  }\n}\n\nvoid main() {\n  final board = Board();\n  board[4] = 'X';\n  print('${board[3]} ${board[4]} ${board[5]}');\n  try {\n    board[4] = 'O';\n  } on StateError catch (error) {\n    print(error.message);\n  }\n}\n",
+              "focus": "class Board {\n  final List<String> _cells = List.filled(9, '.');\n\n  String operator [](int index) => _cells[index];\n\n  operator []=(int index, String mark) {\n    if (_cells[index] != '.') {\n      throw StateError('Casella $index occupata');\n    }\n    _cells[index] = mark;\n  }\n}"
+            }
+          ],
+          "question": {
+            "question": "Vuoi scrivere `prices['pane'] = 2`. Quale operatore dichiari?",
+            "options": [
+              "`[]`",
+              "`=`",
+              "`[]=`"
+            ],
+            "answer": 2,
+            "explanation": "`[]` serve solo a leggere. Il simbolo `=` da solo non si può ridefinire.",
+            "code": "class Prices {\n  final Map<String, int> _all = {};\n\n  operator ___(String item, int euros) => _all[item] = euros;\n}\n\nfinal prices = Prices()..['pane'] = 2;\n"
+          }
+        },
+        {
+          "title": "call: un oggetto che si chiama",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "L'IVA al 22% è una funzione che ha già il 22 in tasca. Scrivi una classe con un metodo `call`, e il suo oggetto si usa con le parentesi: `vat(1000)` è `vat.call(1000)`."
+            },
+            {
+              "type": "code",
+              "title": "Un oggetto che si chiama",
+              "code": "class const Vat(final int percent) {\n  int call(int cents) => cents + cents * percent ~/ 100;\n}\n\nvoid main() {\n  const vat = Vat(22);\n  print(vat(1000)); // come vat.call(1000)\n\n  // Serve una funzione? Passa il suo metodo call.\n  print([100, 200].map(vat.call).toList());\n}\n",
+              "runtime": "dart"
+            }
+          ],
+          "question": {
+            "question": "Vuoi scrivere `summer(1000)`. Che cosa va nel buco?",
+            "options": [
+              "`operator ()`",
+              "`call`",
+              "`Discount`"
+            ],
+            "answer": 1,
+            "explanation": "Le parentesi dopo un oggetto cercano un metodo che si chiama `call`. `operator ()` è di C++: in Dart non esiste.",
+            "code": "class const Discount(final int percent) {\n  int ___(int cents) => cents - cents * percent ~/ 100;\n}\n\nfinal summer = Discount(30);\nfinal price = summer(1000);\n"
+          }
+        },
+        {
+          "title": "Una callback può mancare: ?.call()",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Anche le funzioni hanno un metodo `call`, ed è qui che lo userai di più. Se `onPaid` può essere null, `onPaid?.call(cents)` la chiama solo se c'è."
+            },
+            {
+              "type": "code",
+              "title": "Chiamare, se c'è",
+              "code": "void checkout(int cents, {void Function(int)? onPaid}) {\n  onPaid?.call(cents);\n}\n\nvoid main() {\n  checkout(500, onPaid: (cents) => print('Pagati $cents'));\n  checkout(500); // nessuna callback, nessun errore\n}\n",
+              "runtime": "dart"
+            }
+          ],
+          "question": {
+            "question": "`onTap` può essere null. Come la chiami senza rischi?",
+            "options": [
+              "`?()`",
+              "`()`",
+              "`?.call()`"
+            ],
+            "answer": 2,
+            "explanation": "`onTap()` non compila, perché potrebbe essere null. E `onTap?()` non è sintassi Dart.",
+            "code": "void press(void Function()? onTap) {\n  onTap___;\n}\n"
+          }
+        },
+        {
+          "title": "Solo se chi legge lo indovina",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "`date + duration` si capisce al volo. `user + role` costringe ad aprire la classe: un metodo `addRole` avrebbe detto tutto.\n\nUn operatore va bene se per quella classe il suo significato è ovvio."
+            }
+          ],
+          "question": {
+            "question": "Quale di questi merita un operatore?",
+            "options": [
+              "Sommare due durate: `film + pause`",
+              "Confermare un ordine: `~order`",
+              "Iscrivere una persona a un corso: `course + person`"
+            ],
+            "answer": 0,
+            "explanation": "Le durate si sommano come numeri, e nessuno ha dubbi. Per gli altri due serve un verbo: `enroll`, `confirm`."
+          }
+        }
+      ],
+      "takeaways": [
+        "Un operatore è un metodo: `operator +(Vec other)`. La precedenza non cambia.",
+        "`-` ha due forme: con un parametro sottrae, senza parametri nega.",
+        "Con `call` un oggetto si usa come una funzione. `callback?.call()` chiama solo se non è null."
+      ],
+      "exercise": {
+        "prompt": "Completa `Minutes`:\n\n- `+` somma due durate\n- `*` ripete una durata\n- `>` le confronta\n- `toString` dà `1h 05m`, con i minuti sempre a due cifre",
+        "runtime": "dart",
+        "starter": "class const Minutes(final int total) {\n  Minutes operator +(Minutes other) =>\n      throw UnimplementedError('+');\n  Minutes operator *(int times) =>\n      throw UnimplementedError('*');\n  bool operator >(Minutes other) =>\n      throw UnimplementedError('>');\n\n  @override\n  String toString() => '$total';\n}\n\nvoid check(Object actual, Object expected) {\n  if ('$actual' != '$expected') {\n    throw StateError('atteso $expected, ottenuto $actual');\n  }\n}\n\nvoid main() {\n  const film = Minutes(130);\n  const pause = Minutes(15);\n  check(film + pause, '2h 25m');\n  check(film + pause * 2, '2h 40m');\n  check(film > pause, true);\n  check(Minutes(65), '1h 05m');\n  print('✅');\n}\n",
+        "solution": "class const Minutes(final int total) {\n  Minutes operator +(Minutes other) =>\n      Minutes(total + other.total);\n  Minutes operator *(int times) => Minutes(total * times);\n  bool operator >(Minutes other) => total > other.total;\n\n  @override\n  String toString() {\n    final minutes = '${total % 60}'.padLeft(2, '0');\n    return '${total ~/ 60}h ${minutes}m';\n  }\n}\n\nvoid check(Object actual, Object expected) {\n  if ('$actual' != '$expected') {\n    throw StateError('atteso $expected, ottenuto $actual');\n  }\n}\n\nvoid main() {\n  const film = Minutes(130);\n  const pause = Minutes(15);\n  check(film + pause, '2h 25m');\n  check(film + pause * 2, '2h 40m');\n  check(film > pause, true);\n  check(Minutes(65), '1h 05m');\n  print('✅');\n}\n"
+      }
+    },
+    {
+      "id": "04-10",
+      "title": "Copiare un oggetto",
+      "goal": "Sapere che cosa condividono due copie, e scrivere un `copyWith` affidabile.",
+      "bookSections": [
+        "4.D1"
+      ],
+      "bookPages": "121-125",
+      "steps": [
+        {
+          "title": "Assegnare non copia",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Salvi una lista prima di modificarla: `final backup = list;`. Sembra una copia, ma sono due nomi per **la stessa** lista.\n\nPer averne due devi costruirne una nuova."
+            }
+          ],
+          "question": {
+            "question": "Che cosa stampa?",
+            "options": [
+              "`[1, 2]`",
+              "`[1, 2, 3]`",
+              "`[3]`"
+            ],
+            "answer": 1,
+            "explanation": "La lista è una sola, e la modifica si vede da entrambi i nomi.",
+            "code": "void main() {\n  final list = [1, 2];\n  final backup = list;\n  list.add(3);\n  print(backup);\n}\n"
+          }
+        },
+        {
+          "title": "Copia shallow: dentro è tutto in comune",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Una copia **shallow** è nuova fuori, ma contiene gli stessi oggetti. Come due cartelle di collegamenti agli stessi file: se ne modifichi uno, cambia in entrambe.\n\n`toList()` e `List.of` fanno questo."
+            },
+            {
+              "type": "code",
+              "title": "Che cosa resta in comune",
+              "code": "class Step(var String text);\n\nvoid main() {\n  final original = [Step('Bolli')];\n  final copy = original.toList();\n\n  original.add(Step('Scola'));\n  original.first.text = 'Bolli e sala';\n\n  print(copy.length); // 1: la lista è un'altra\n  print(copy.first.text); // cambiato: lo Step è lo stesso\n}\n",
+              "runtime": "dart"
+            }
+          ],
+          "question": {
+            "question": "Che cosa stampa?",
+            "options": [
+              "`[1]`",
+              "`[1, 9]`",
+              "`[9]`"
+            ],
+            "answer": 1,
+            "explanation": "`List.of` crea una nuova lista esterna, ma quelle interne sono le stesse. Per separarle: `[for (final row in a) [...row]]`.",
+            "code": "void main() {\n  final a = [[1], [2]];\n  final b = List.of(a);\n  b[0].add(9);\n  print(a[0]);\n}\n"
+          }
+        },
+        {
+          "title": "Copia deep: ricrei anche l'interno",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "In una copia **deep** anche gli oggetti interni sono nuovi, a tutti i livelli. Le due copie non si toccano più.\n\nDart non lo fa per te: va scritto, classe per classe."
+            },
+            {
+              "type": "code",
+              "title": "Le due copie a confronto",
+              "runtime": "dart",
+              "code": "class Step(var String text);\n\nclass Recipe(final String name, final List<Step> steps) {\n  Recipe shallowCopy() => Recipe(name, steps.toList());\n\n  Recipe deepCopy() => Recipe(name, [\n    for (final step in steps) Step(step.text),\n  ]);\n}\n\nvoid main() {\n  final original = Recipe('Pasta', [Step('Bolli')]);\n  final shallow = original.shallowCopy();\n  final deep = original.deepCopy();\n\n  original.steps.first.text = 'Bolli e sala';\n  original.steps.add(Step('Scola'));\n\n  print(shallow.steps.length); // la lista è un'altra\n  print(shallow.steps.first.text); // lo Step è lo stesso\n  print(deep.steps.first.text); // qui no\n}\n",
+              "focus": "void main() {\n  final original = Recipe('Pasta', [Step('Bolli')]);\n  final shallow = original.shallowCopy();\n  final deep = original.deepCopy();\n\n  original.steps.first.text = 'Bolli e sala';\n  original.steps.add(Step('Scola'));\n\n  print(shallow.steps.length); // la lista è un'altra\n  print(shallow.steps.first.text); // lo Step è lo stesso\n  print(deep.steps.first.text); // qui no\n}"
+            }
+          ],
+          "question": {
+            "question": "Le due liste non devono avere niente in comune. Che cosa va nel buco?",
+            "options": [
+              "`step.copy()`",
+              "`step`",
+              "`Step(step.text)`"
+            ],
+            "answer": 2,
+            "explanation": "Con `step` la lista è nuova, ma gli elementi sono gli stessi. E `copy` non esiste: la copia di uno `Step` la costruisci tu.",
+            "code": "class Step(var String text);\n\nList<Step> deepCopy(List<Step> steps) => [\n  for (final step in steps) ___,\n];\n"
+          }
+        },
+        {
+          "title": "Se non può cambiare, condividilo",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Il problema nasce solo da ciò che **può cambiare**. Se gli oggetti interni sono immutabili, condividerli è senza rischi: una copia deep costerebbe memoria senza dare niente.\n\nÈ la strada più usata in Flutter: campi `final`, e quando serve un valore diverso si crea un oggetto nuovo."
+            }
+          ],
+          "question": {
+            "question": "Quali oggetti possono stare in due copie senza rischi?",
+            "options": [
+              "Tutti e due: sono classi piccole",
+              "Solo `Hotel`",
+              "Nessuno: le copie devono essere deep"
+            ],
+            "answer": 1,
+            "explanation": "`Hotel` è tutto `final`, nessuno può modificarlo. Una nota invece si può riscrivere, e cambierebbe in entrambe. La dimensione non conta.",
+            "code": "class const Hotel(final String name, final int stars);\n\nclass Note(var String text);\n"
+          }
+        },
+        {
+          "title": "copyWith: uguale, tranne una cosa",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Vuoi lo stesso soggiorno, ma con cinque notti. `copyWith` ha i parametri del costruttore, tutti con nome e nullable: per quelli che non passi riusa il valore attuale.\n\nÈ una convenzione, non una funzione del linguaggio: la scrivi tu."
+            },
+            {
+              "type": "code",
+              "title": "copyWith su un oggetto immutabile",
+              "runtime": "dart",
+              "code": "class const Hotel(final String name, final int stars);\n\nclass const Stay(\n  final Hotel hotel, {\n  final int nights = 1,\n  final bool breakfast = false,\n}) {\n  Stay copyWith({Hotel? hotel, int? nights, bool? breakfast}) =>\n      Stay(\n        hotel ?? this.hotel,\n        nights: nights ?? this.nights,\n        breakfast: breakfast ?? this.breakfast,\n      );\n}\n\nvoid main() {\n  const booked = Stay(Hotel('Miramare', 3), nights: 2);\n  final longer = booked.copyWith(nights: 5);\n\n  print('${booked.nights} -> ${longer.nights}');\n  print('Colazione: ${longer.breakfast}');\n  // Condiviso, e va bene: Hotel non può cambiare.\n  print(identical(booked.hotel, longer.hotel));\n}\n",
+              "focus": "class const Stay(\n  final Hotel hotel, {\n  final int nights = 1,\n  final bool breakfast = false,\n}) {\n  Stay copyWith({Hotel? hotel, int? nights, bool? breakfast}) =>\n      Stay(\n        hotel ?? this.hotel,\n        nights: nights ?? this.nights,\n        breakfast: breakfast ?? this.breakfast,\n      );\n}"
+            },
+            {
+              "type": "details",
+              "title": "E se la classe contiene oggetti modificabili?",
+              "text": "Puoi far creare le copie a `copyWith`. Dillo nella documentazione, perché chi lo legge di solito si aspetta una copia shallow.\n\nSe la classe non è tua, puoi aggiungerle `copyWith` con un'extension (capitolo 5)."
+            }
+          ],
+          "question": {
+            "question": "Che cosa stampa?",
+            "options": [
+              "`5 false`",
+              "`5 true`",
+              "`5 null`"
+            ],
+            "answer": 1,
+            "explanation": "`meal` non è stato passato, quindi resta quello di `booked`. Il default del costruttore qui non c'entra.",
+            "code": "class const Stay({final int nights = 1, final bool meal = false}) {\n  Stay copyWith({int? nights, bool? meal}) => Stay(\n    nights: nights ?? this.nights,\n    meal: meal ?? this.meal,\n  );\n}\n\nvoid main() {\n  const booked = Stay(nights: 2, meal: true);\n  final longer = booked.copyWith(nights: 5);\n  print('${longer.nights} ${longer.meal}');\n}\n"
+          }
+        },
+        {
+          "title": "Per svuotare un campo, un altro metodo",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Vuoi togliere la nota da un'attività. `copyWith(note: null)` sembra perfetto, ma guarda `note ?? this.note`: per `??` null vuol dire \"non passato\".\n\nSe un campo si deve poter svuotare, scrivi un metodo apposta, come `withoutNote()`."
+            }
+          ],
+          "question": {
+            "question": "Che cosa stampa?",
+            "options": [
+              "`ciao`",
+              "`null`",
+              "Non compila: `note` non accetta null"
+            ],
+            "answer": 0,
+            "explanation": "Dentro `copyWith` un null passato apposta e un parametro omesso sono identici. `??` sceglie il valore vecchio.",
+            "code": "class const Task({final String? note}) {\n  Task copyWith({String? note}) => Task(note: note ?? this.note);\n}\n\nvoid main() {\n  const task = Task(note: 'ciao');\n  print(task.copyWith(note: null).note);\n}\n"
+          }
+        }
+      ],
+      "takeaways": [
+        "Assegnare non copia: due variabili, un solo oggetto.",
+        "Una copia shallow condivide gli oggetti interni, una deep li ricrea tutti.",
+        "Con oggetti immutabili condividere è innocuo: basta `copyWith`.",
+        "`copyWith` con `??` non può riportare un campo a null."
+      ],
+      "exercise": {
+        "prompt": "Un gioco salva la griglia prima di ogni mossa, per poterla annullare. Oggi `save` restituisce la griglia stessa, e la mossa rovina anche il salvataggio.\n\nCorreggi `save`: deve restituire una copia deep.",
+        "runtime": "dart",
+        "starter": "List<List<String>> save(List<List<String>> grid) {\n  return grid;\n}\n\nvoid main() {\n  final grid = [\n    ['.', '.'],\n    ['.', '.'],\n  ];\n  final saved = save(grid);\n\n  grid[0][1] = 'X';\n  grid.add(['.', '.']);\n\n  if (saved.length != 2) {\n    throw StateError('il salvataggio ha una riga in più');\n  }\n  if (saved[0][1] != '.') {\n    throw StateError('la mossa si vede anche nel salvataggio');\n  }\n  print('✅');\n}\n",
+        "solution": "List<List<String>> save(List<List<String>> grid) {\n  return [for (final row in grid) row.toList()];\n}\n\nvoid main() {\n  final grid = [\n    ['.', '.'],\n    ['.', '.'],\n  ];\n  final saved = save(grid);\n\n  grid[0][1] = 'X';\n  grid.add(['.', '.']);\n\n  if (saved.length != 2) {\n    throw StateError('il salvataggio ha una riga in più');\n  }\n  if (saved[0][1] != '.') {\n    throw StateError('la mossa si vede anche nel salvataggio');\n  }\n  print('✅');\n}\n"
+      }
+    },
+    {
+      "id": "04-11",
+      "title": "Annotazioni, Symbol e chiamate dinamiche",
+      "goal": "Capire chi legge un'annotazione, e che cosa succede quando un membro non esiste.",
+      "bookSections": [
+        "4.D2",
+        "4.D3"
+      ],
+      "bookPages": "125-134",
+      "steps": [
+        {
+          "title": "Un'annotazione da sola non fa niente",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "`@override` è un'etichetta attaccata a una dichiarazione. Come un post-it: se nessuno lo legge, non succede **niente**.\n\nÈ informazione per uno strumento che legge il codice."
+            }
+          ],
+          "question": {
+            "question": "Inventi `@ReviewBy('2.0')` e la metti su una funzione. Che cosa cambia quando l'app gira?",
+            "options": [
+              "Niente",
+              "La funzione stampa un avviso",
+              "Dalla versione 2.0 la funzione non parte più"
+            ],
+            "answer": 0,
+            "explanation": "È solo un dato nel sorgente. Perché succeda qualcosa serve un programma che la cerchi, e per le tue devi scriverlo tu."
+          }
+        },
+        {
+          "title": "Chi la legge, e che cosa fa",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Quelle che userai di più le legge l'**analyzer**: è lui che nell'editor sottolinea errori e avvisi mentre scrivi."
+            },
+            {
+              "type": "table",
+              "headers": [
+                "Annotazione",
+                "Chi la legge",
+                "Effetto"
+              ],
+              "rows": [
+                [
+                  "`@override`",
+                  "analyzer",
+                  "avvisa se non ridefinisci niente"
+                ],
+                [
+                  "`@Deprecated('Usa play')`",
+                  "analyzer",
+                  "segnala ogni uso, con il tuo messaggio"
+                ],
+                [
+                  "`@mustCallSuper`",
+                  "analyzer",
+                  "avvisa se dimentichi `super`, come in `initState`"
+                ],
+                [
+                  "`@visibleForTesting`",
+                  "analyzer",
+                  "avvisa se lo usi fuori dal suo file e dai test"
+                ],
+                [
+                  "quelle di `json_serializable`",
+                  "un generatore",
+                  "scrive un file `.g.dart`"
+                ]
+              ]
+            }
+          ],
+          "question": {
+            "question": "Scrivi `@override` su un metodo `tostring`, con la s minuscola. Chi se ne accorge?",
+            "options": [
+              "Nessuno: `toString` continua a funzionare",
+              "L'app, alla prima `print`",
+              "L'analyzer: non stai ridefinendo niente"
+            ],
+            "answer": 2,
+            "explanation": "Nessun antenato ha un metodo `tostring`, e l'analyzer ti avvisa. Senza `@override` il refuso sarebbe rimasto lì."
+          }
+        },
+        {
+          "title": "La tua: una classe const, e basta",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Un'annotazione è un valore costante: una costante come `override`, o la chiamata a un costruttore `const` come `Deprecated('…')`.\n\nPer crearne una basta quindi una classe con un costruttore `const`. Non serve estendere niente."
+            },
+            {
+              "type": "code",
+              "title": "Un'annotazione tua",
+              "runtime": "none",
+              "code": "import 'package:meta/meta_meta.dart';\n\n/// Segna il codice da rivedere entro una versione.\n@Target({TargetKind.function, TargetKind.method})\nclass const ReviewBy(final String version, {final String? why});\n\n@ReviewBy('2.0', why: 'legge tutto il file in memoria')\nString loadReport(String path) => 'report di $path';\n\nclass Player {\n  void play() => print('play');\n\n  @Deprecated('Usa play: start verrà tolto nella 3.0')\n  void start() => play();\n}\n",
+              "focus": "/// Segna il codice da rivedere entro una versione.\n@Target({TargetKind.function, TargetKind.method})\nclass const ReviewBy(final String version, {final String? why});\n\n@ReviewBy('2.0', why: 'legge tutto il file in memoria')\nString loadReport(String path) => 'report di $path';"
+            },
+            {
+              "type": "details",
+              "title": "Che cosa fa @Target?",
+              "text": "Dice dove si può mettere l'annotazione. Qui solo su funzioni e metodi: altrove l'analyzer avvisa."
+            }
+          ],
+          "question": {
+            "question": "Che cosa va nel buco?",
+            "options": [
+              "`Note`",
+              "`const Note`",
+              "`annotation Note`"
+            ],
+            "answer": 1,
+            "explanation": "Senza `const` il costruttore non può creare una costante, e `@Note(…)` non compila.",
+            "code": "class ___(final String text);\n\n@Note('da rivedere')\nvoid load() {}\n"
+          }
+        },
+        {
+          "title": "Il codice si genera prima, non a runtime",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "In altri linguaggi il programma ispeziona sé stesso mentre gira: è la **reflection**. In Dart questa strada si sta chiudendo: il compilatore non capirebbe più quale codice non serve, e non potrebbe toglierlo.\n\nIl lavoro si fa **prima**. `build_runner` legge i sorgenti, trova le annotazioni e scrive altro codice Dart, che si compila come il tuo."
+            },
+            {
+              "type": "code",
+              "title": "Generare il codice",
+              "language": "shell",
+              "runtime": "none",
+              "code": "dart run build_runner build\ndart run build_runner watch # rigenera a ogni salvataggio\n"
+            },
+            {
+              "type": "details",
+              "title": "Chi scrive davvero il codice?",
+              "text": "`build_runner` è lo strumento che avvia i generatori. Il codice lo scrivono loro: sono package come `json_serializable`."
+            }
+          ],
+          "question": {
+            "question": "Aggiungi il campo `email` a una classe con `json_serializable`. Nel JSON non compare. Che cosa manca?",
+            "options": [
+              "Rilanciare `build_runner`",
+              "Riavviare l'app",
+              "Aggiungere `@override` al campo"
+            ],
+            "answer": 0,
+            "explanation": "Il file `.g.dart` è quello di prima: il generatore non è ripartito. Con `watch` riparte da solo a ogni salvataggio."
+          }
+        },
+        {
+          "title": "Con dynamic, l'errore arriva tardi",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Chiami un membro che non esiste. Su un tipo noto il compilatore ti ferma subito. Su un `dynamic` no: lo scopri a runtime, con un `NoSuchMethodError`.\n\nQuando ne vedi uno, cerca il `dynamic` di troppo: quasi sempre è lui."
+            }
+          ],
+          "question": {
+            "question": "Che cosa succede?",
+            "options": [
+              "Compila, e si ferma a runtime",
+              "Stampa `null`",
+              "Non compila: `String` non ha `age`"
+            ],
+            "answer": 0,
+            "explanation": "Con `dynamic` il compilatore non controlla i membri. Con `String user` te ne saresti accorto subito.",
+            "code": "void main() {\n  final dynamic user = 'Ada';\n  print(user.age);\n}\n"
+          }
+        },
+        {
+          "title": "noSuchMethod: rispondere al posto di altri",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Quell'errore lo lancia un metodo di `Object`: `noSuchMethod`. Parte quando si chiama un membro che non esiste, e riceve un `Invocation`, che descrive la chiamata.\n\nUna classe può ridefinirlo, e rispondere quello che vuole."
+            },
+            {
+              "type": "code",
+              "title": "Un telecomando che accetta tutto",
+              "code": "class Remote {\n  @override\n  dynamic noSuchMethod(Invocation call) {\n    final what = call.isMethod ? 'metodo' : 'proprietà';\n    return '$what ${call.memberName}, '\n        'argomenti ${call.positionalArguments}';\n  }\n}\n\nvoid main() {\n  final dynamic remote = Remote();\n  print(remote.volume);\n  print(remote.setChannel(5));\n}\n",
+              "runtime": "dart"
+            },
+            {
+              "type": "details",
+              "title": "A chi serve davvero?",
+              "text": "Alle librerie di mock: lo sfruttano per fingere un'intera interfaccia senza scriverne i metodi. Nel codice di un'app quasi mai: rinunci ai controlli del compilatore."
+            }
+          ],
+          "question": {
+            "question": "Che cosa stampa?",
+            "options": [
+              "`null`",
+              "`boh`",
+              "Non compila: `sing` non esiste"
+            ],
+            "answer": 1,
+            "explanation": "`ghost` è `dynamic`, quindi compila. `sing` non c'è, e a rispondere è `noSuchMethod`.",
+            "code": "class Ghost {\n  @override\n  dynamic noSuchMethod(Invocation call) => 'boh';\n}\n\nvoid main() {\n  final dynamic ghost = Ghost();\n  print(ghost.sing(3));\n}\n"
+          }
+        },
+        {
+          "title": "Un nome usato come dato: Symbol",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "`at` è il nome di un parametro. Per usarlo come un dato scrivi `#at`: è un `Symbol`, e resta valido anche quando il compilatore accorcia i nomi.\n\n`Function.apply` ne ha bisogno: chiama una funzione con argomenti raccolti a runtime. Prima una lista, poi una mappa per quelli con nome."
+            },
+            {
+              "type": "note",
+              "text": "Anche qui il compilatore non controlla più. In un'app non serve quasi mai: basta saperlo leggere."
+            }
+          ],
+          "question": {
+            "question": "Che cosa stampa?",
+            "options": [
+              "`cascade`",
+              "`casc`",
+              "Non compila: manca `at`"
+            ],
+            "answer": 1,
+            "explanation": "La chiamata equivale a `cut('cascade', at: 4)`. `#at` è il nome del parametro, come dato.",
+            "code": "String cut(String text, {required int at}) =>\n    text.substring(0, at);\n\nvoid main() {\n  print(Function.apply(cut, ['cascade'], {#at: 4}));\n}\n"
+          }
+        }
+      ],
+      "takeaways": [
+        "Un'annotazione non fa niente da sola: conta chi la legge, l'analyzer o un generatore.",
+        "Qualsiasi classe con un costruttore `const` può essere un'annotazione.",
+        "In Dart il codice si genera prima, con `build_runner`, non mentre il programma gira.",
+        "Un membro inesistente su un `dynamic` finisce in `noSuchMethod`, cioè di solito in un errore."
+      ],
+      "updates": [
+        {
+          "kind": "deprecated",
+          "since": "Dart 3.14",
+          "text": "Il libro legge le annotazioni con `dart:mirrors`, e ci costruisce un generatore. Oggi l'intera libreria è deprecata e verrà rimossa: si genera codice con `build_runner`.",
+          "url": "https://dart.dev/resources/breaking-changes#3-14-0-dart-mirrors"
+        },
+        {
+          "kind": "removed",
+          "since": "gennaio 2025",
+          "text": "Dopo l'uscita del libro erano state annunciate le macro, per generare codice durante la compilazione. Il team di Dart ha interrotto il lavoro prima di pubblicarle: rallentavano troppo l'editor e l'hot reload. Se ne leggi in un vecchio articolo, ignorale.",
+          "url": "https://dart.dev/blog/an-update-on-dart-macros-data-serialization"
+        },
+        {
+          "kind": "added",
+          "since": "Dart 3.10",
+          "text": "`@Deprecated` ora può riguardare un solo uso: `@Deprecated.extend()`, `.implement()`, `.subclass()`, `.mixin()` e `.instantiate()` per una classe, `.optional()` per un parametro che diventerà obbligatorio.",
+          "url": "https://dart.dev/language/metadata"
+        }
+      ]
+    }
+  ]
+}

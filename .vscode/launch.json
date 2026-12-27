@@ -1,0 +1,15 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "flutter_study on chrome",
+      "request": "launch",
+      "type": "dart",
+      "args": [
+        "--web-port",
+        "4200"
+      ],
+      "deviceId": "chrome"
+    }
+  ]
+}

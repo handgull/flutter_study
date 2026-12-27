@@ -1,0 +1,1934 @@
+{
+  "number": 6,
+  "title": "Generics e collezioni",
+  "part": "dart",
+  "summary": "Scrivere codice che funziona con ogni tipo senza perdere i controlli, e usare bene liste, set e mappe: come si creano, quando due elementi sono uguali, quanto costano, come si trasformano.",
+  "lessons": [
+    {
+      "id": "06-01",
+      "title": "Generics: il tipo come parametro",
+      "goal": "Scrivere una classe che va bene per ogni tipo, senza perdere i controlli.",
+      "bookSections": [
+        "6.1"
+      ],
+      "bookPages": "178-179",
+      "steps": [
+        {
+          "title": "Una classe sola per tutti i tipi",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Hai una cronologia per i testi, e ora te ne serve una per i numeri. Copiare la classe? No. Usare `Object`? Entra di tutto, e per leggere un valore serve un cast che può fallire.\n\nUn **generic** lascia un buco nel tipo, `T`. Lo riempie chi usa la classe."
+            },
+            {
+              "type": "code",
+              "title": "Il tipo lo sceglie chi la usa",
+              "runtime": "dart",
+              "code": "class Cronologia<T> {\n  final _valori = <T>[];\n\n  void aggiungi(T valore) => _valori.add(valore);\n\n  T? get ultimo => _valori.isEmpty ? null : _valori.last;\n\n  T? annulla() => _valori.isEmpty ? null : _valori.removeLast();\n}\n\ntypedef CronologiaTesto = Cronologia<String>;\n\nvoid main() {\n  final voti = Cronologia<int>()\n    ..aggiungi(7)\n    ..aggiungi(9);\n  // voti.aggiungi('dieci'); // errore: String non è int\n\n  voti.annulla();\n  print(voti.ultimo?.isEven); // false, e nessun cast\n\n  final note = CronologiaTesto()..aggiungi('ciao');\n  print(note.ultimo?.toUpperCase()); // CIAO\n}\n",
+              "focus": "class Cronologia<T> {\n  final _valori = <T>[];\n\n  void aggiungi(T valore) => _valori.add(valore);\n\n  T? get ultimo => _valori.isEmpty ? null : _valori.last;\n\n  T? annulla() => _valori.isEmpty ? null : _valori.removeLast();\n}"
+            },
+            {
+              "type": "details",
+              "title": "Perché proprio la lettera T?",
+              "text": "È una convenzione:\n\n- `E` per gli elementi di una collezione;\n- `K` e `V` per chiave e valore;\n- `R` per il risultato di una funzione;\n- `T` negli altri casi.\n\nSe te ne servono due o tre dal significato poco chiaro, un nome intero si legge meglio."
+            }
+          ],
+          "question": {
+            "question": "Con quale tipo compila?",
+            "options": [
+              "`Scatola<Object>`",
+              "`Scatola<int>`",
+              "`Scatola<String>`"
+            ],
+            "answer": 1,
+            "explanation": "Con `<int>` esce un `int`, e `isEven` c'è. Con `<Object>` il 3 entra, ma all'uscita servirebbe un cast.",
+            "code": "class Scatola<T>(final T contenuto);\n\nvoid main() {\n  final ___ scatola = Scatola(3);\n  print(scatola.contenuto.isEven);\n}\n"
+          }
+        },
+        {
+          "title": "L'errore arriva mentre scrivi",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "`Cronologia<int>` e `Cronologia<String>` per il compilatore sono tipi diversi, controllati fino in fondo. Nella prima entrano solo `int`, ed escono `int`.\n\nCon `Object` l'errore arriverebbe a runtime, lontano da dove è nato. Qui lo vedi subito."
+            },
+            {
+              "type": "details",
+              "title": "E i null?",
+              "text": "Dipende dal tipo che scegli: `Cronologia<int>` non li accetta, `Cronologia<int?>` sì."
+            }
+          ],
+          "question": {
+            "question": "Che cosa succede?",
+            "options": [
+              "Stampa `[7, 9, dieci]`",
+              "Compila, ma `add` lancia un errore",
+              "Non compila: una `String` non è un `int`"
+            ],
+            "answer": 2,
+            "explanation": "Anche `List` è un generic: `<int>[]` accetta solo interi, e il compilatore ti ferma prima di partire.",
+            "code": "void main() {\n  final voti = <int>[7, 9];\n  voti.add('dieci');\n  print(voti);\n}\n"
+          }
+        },
+        {
+          "title": "Senza indizi, Dart ripiega su dynamic",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Spesso il tipo si scrive da solo: in `Coppia('mele', 3)` Dart lo deduce dagli argomenti.\n\nMa `final x = Cronologia();` non dà indizi, e diventa una `Cronologia<dynamic>`. Da lì in poi i controlli spariscono, in silenzio.\n\nCostruttore senza argomenti, o letterale vuoto? **Scrivi tu il tipo.**"
+            },
+            {
+              "type": "code",
+              "title": "Dedotto, dimenticato, scritto",
+              "runtime": "dart",
+              "code": "class Coppia<A, B>(final A primo, final B secondo);\n\nvoid main() {\n  final voce = Coppia('mele', 3); // Coppia<String, int>\n  print(voce.primo.length + voce.secondo); // 7\n\n  final senzaTipo = []; // List<dynamic>: accetta tutto\n  senzaTipo.add('uno');\n  senzaTipo.add(2);\n\n  final numeri = <int>[]; // ora il compilatore controlla\n  numeri.add(2);\n\n  final Object ignoto = Coppia('pere', true);\n  print(ignoto is Coppia<String, bool>); // true\n  print(ignoto is Coppia<String, int>); // false\n}\n",
+              "focus": "  final voce = Coppia('mele', 3); // Coppia<String, int>\n  print(voce.primo.length + voce.secondo); // 7\n\n  final senzaTipo = []; // List<dynamic>: accetta tutto\n  senzaTipo.add('uno');\n  senzaTipo.add(2);\n\n  final numeri = <int>[]; // ora il compilatore controlla\n  numeri.add(2);"
+            }
+          ],
+          "question": {
+            "question": "Che cosa stampa?",
+            "options": [
+              "`2`",
+              "`1`",
+              "Non compila: i tipi sono diversi"
+            ],
+            "answer": 0,
+            "explanation": "`[]` da solo è una `List<dynamic>`, quindi accetta tutto. Compila, ed è questo il guaio: con `<String>[]` il 2 non passerebbe.",
+            "code": "void main() {\n  final lista = [];\n  lista.add('uno');\n  lista.add(2);\n  print(lista.length);\n}\n"
+          }
+        },
+        {
+          "title": "Il tipo resta anche a runtime",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "In Java, a programma avviato, una lista non sa più di che tipo è. In Dart sì: i tipi generici si conservano a runtime. In inglese si dice **reified**.\n\nQuindi puoi chiedere `x is Cronologia<int>`, e avere una risposta vera."
+            }
+          ],
+          "question": {
+            "question": "Che cosa stampa?",
+            "options": [
+              "`true / true`",
+              "`true / false`",
+              "`false / false`"
+            ],
+            "answer": 1,
+            "explanation": "L'oggetto ricorda di essere una `Coppia<String, bool>`. Non basta che sia una `Coppia` qualsiasi: contano anche i tipi dentro.",
+            "code": "class Coppia<A, B>(final A primo, final B secondo);\n\nvoid main() {\n  final Object ignoto = Coppia('pere', true);\n  print(ignoto is Coppia<String, bool>);\n  print(ignoto is Coppia<String, int>);\n}\n"
+          }
+        },
+        {
+          "title": "Un typedef è solo un soprannome",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "`typedef CronologiaTesto = Cronologia<String>;` dà un nome corto a un tipo lungo.\n\nNon crea un tipo nuovo: `CronologiaTesto` **è** `Cronologia<String>`, e puoi usare l'uno al posto dell'altro."
+            }
+          ],
+          "question": {
+            "question": "Che cosa stampa?",
+            "options": [
+              "Non compila: serve `Id(7)`",
+              "Non compila: un `int` non è un `Id`",
+              "`apro 7`"
+            ],
+            "answer": 2,
+            "explanation": "`Id` è un altro nome per `int`. Se vuoi che il compilatore distingua gli id dagli altri numeri, ti serve un `extension type` (lezione 05-05).",
+            "code": "typedef Id = int;\n\nvoid apri(Id id) => print('apro $id');\n\nvoid main() => apri(7);\n"
+          }
+        }
+      ],
+      "takeaways": [
+        "Un parametro di tipo elimina cast e copie, e fa arrivare l'errore mentre scrivi.",
+        "Senza indizi Dart deduce `dynamic`: con costruttori e letterali vuoti scrivi il tipo.",
+        "I tipi generici esistono anche a runtime, quindi `is Cronologia<int>` funziona."
+      ],
+      "exercise": {
+        "prompt": "Completa `Coppia<A, B>`: `inverti` restituisce una coppia con i due valori scambiati, e i loro tipi con essi.\n\nAl posto di `Object` scrivi il tipo di ritorno giusto.",
+        "runtime": "dart",
+        "starter": "class Coppia<A, B>(final A primo, final B secondo) {\n  Object inverti() => throw UnimplementedError();\n}\n\nvoid main() {\n  final Object invertita = Coppia('eta', 36).inverti();\n  if (invertita is! Coppia<int, String>) {\n    throw StateError('Mi aspetto una Coppia<int, String>.');\n  }\n  if (invertita.primo != 36 || invertita.secondo != 'eta') {\n    throw StateError('I valori non sono scambiati.');\n  }\n  print('✅ (${invertita.primo}, ${invertita.secondo})');\n}\n",
+        "solution": "class Coppia<A, B>(final A primo, final B secondo) {\n  Coppia<B, A> inverti() => Coppia(secondo, primo);\n}\n\nvoid main() {\n  final Object invertita = Coppia('eta', 36).inverti();\n  if (invertita is! Coppia<int, String>) {\n    throw StateError('Mi aspetto una Coppia<int, String>.');\n  }\n  if (invertita.primo != 36 || invertita.secondo != 'eta') {\n    throw StateError('I valori non sono scambiati.');\n  }\n  print('✅ (${invertita.primo}, ${invertita.secondo})');\n}\n"
+      }
+    },
+    {
+      "id": "06-02",
+      "title": "Vincoli e funzioni generiche",
+      "goal": "Limitare un parametro di tipo, e scrivere funzioni che lo deducono da sole.",
+      "bookSections": [
+        "6.1.1"
+      ],
+      "bookPages": "180-182",
+      "steps": [
+        {
+          "title": "Di un T qualsiasi non sai niente",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Dentro una classe generica `T` può essere tutto: un numero, una stringa, perfino `null`. Quindi non puoi farci quasi nulla.\n\nCon `T extends num` prometti che sarà un `num` o un suo sottotipo. Ora puoi usarne i membri, come `>`. In cambio, chi scrive `String` al posto di `T` riceve un errore."
+            },
+            {
+              "type": "code",
+              "title": "Una misura è sempre un numero",
+              "runtime": "dart",
+              "code": "abstract class Misura<T extends num>(final T valore) {\n  String get unita;\n\n  // Il vincolo permette di usare i membri di num.\n  bool supera(num soglia) => valore > soglia;\n\n  @override\n  String toString() => '$valore $unita';\n}\n\n// Fissa il tipo: chi la usa non vede più i generics.\nclass Passi(super.valore) extends Misura<int> {\n  @override\n  String get unita => 'passi';\n}\n\n// Ripassa il tipo: serve un vincolo uguale o più stretto.\nclass Peso<N extends num>(super.valore) extends Misura<N> {\n  @override\n  String get unita => 'kg';\n}\n// class Peso<N>(super.valore) extends Misura<N> {}\n// errore: N potrebbe non essere un num\n\nvoid main() {\n  final passi = Passi(8200);\n  print('$passi, obiettivo: ${passi.supera(8000)}');\n  print(Peso(71.5)); // 71.5 kg: è un Peso<double>\n  // Peso('tanto'); // errore: String non è un num\n}\n",
+              "focus": "abstract class Misura<T extends num>(final T valore) {\n  String get unita;\n\n  // Il vincolo permette di usare i membri di num.\n  bool supera(num soglia) => valore > soglia;\n\n  @override\n  String toString() => '$valore $unita';\n}"
+            }
+          ],
+          "question": {
+            "question": "Compila?",
+            "options": [
+              "Non compila: `T` può essere un tipo senza `length`",
+              "Sì, se poi passi una stringa",
+              "Sì, ma con un numero lancia un errore"
+            ],
+            "answer": 0,
+            "explanation": "Il compilatore controlla la classe da sola, senza sapere come la userai. Con `T extends String` andrebbe bene.",
+            "code": "class Riga<T>(final T testo) {\n  int get lunghezza => testo.length;\n}\n"
+          }
+        },
+        {
+          "title": "Il vincolo nascosto è Object?",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Se non scrivi un vincolo, Dart ne mette uno: `Object?`, cioè tutto, `null` compreso.\n\nIl più leggero che puoi scrivere tu è `T extends Object`: qualsiasi cosa, ma non nullable. Così dentro la classe `T` non è mai null."
+            }
+          ],
+          "question": {
+            "question": "Che cosa succede?",
+            "options": [
+              "Stampa `null`",
+              "Compila, ma lancia un errore",
+              "Non compila: `int?` non rispetta `Object`"
+            ],
+            "answer": 2,
+            "explanation": "`int?` comprende il null, e `Object` no. Con `class Scatola<T>`, senza vincolo, stamperebbe `null`.",
+            "code": "class Scatola<T extends Object>(final T contenuto);\n\nvoid main() => print(Scatola<int?>(null).contenuto);\n"
+          }
+        },
+        {
+          "title": "Una sottoclasse fissa il tipo, o lo ripassa",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "- `Passi extends Misura<int>` **fissa** il tipo: chi la usa non vede più i generics.\n- `Peso<N extends num> extends Misura<N>` lo **ripassa**: decide chi la usa. Può anche aggiungere altri parametri.\n\nSe la superclasse ha un vincolo, il parametro che ripassi ne vuole uno uguale o più stretto."
+            },
+            {
+              "type": "code",
+              "title": "I passi sono interi, il peso no",
+              "runtime": "dart",
+              "code": "abstract class Misura<T extends num>(final T valore) {\n  String get unita;\n\n  // Il vincolo permette di usare i membri di num.\n  bool supera(num soglia) => valore > soglia;\n\n  @override\n  String toString() => '$valore $unita';\n}\n\n// Fissa il tipo: chi la usa non vede più i generics.\nclass Passi(super.valore) extends Misura<int> {\n  @override\n  String get unita => 'passi';\n}\n\n// Ripassa il tipo: serve un vincolo uguale o più stretto.\nclass Peso<N extends num>(super.valore) extends Misura<N> {\n  @override\n  String get unita => 'kg';\n}\n// class Peso<N>(super.valore) extends Misura<N> {}\n// errore: N potrebbe non essere un num\n\nvoid main() {\n  final passi = Passi(8200);\n  print('$passi, obiettivo: ${passi.supera(8000)}');\n  print(Peso(71.5)); // 71.5 kg: è un Peso<double>\n  // Peso('tanto'); // errore: String non è un num\n}\n",
+              "focus": "// Fissa il tipo: chi la usa non vede più i generics.\nclass Passi(super.valore) extends Misura<int> {\n  @override\n  String get unita => 'passi';\n}\n\n// Ripassa il tipo: serve un vincolo uguale o più stretto.\nclass Peso<N extends num>(super.valore) extends Misura<N> {\n  @override\n  String get unita => 'kg';\n}\n// class Peso<N>(super.valore) extends Misura<N> {}\n// errore: N potrebbe non essere un num"
+            }
+          ],
+          "question": {
+            "question": "Che cosa va nel buco?",
+            "options": [
+              "`N`",
+              "`N extends double`",
+              "`N extends Object`"
+            ],
+            "answer": 1,
+            "explanation": "`double` è più stretto di `num`, quindi `Grafico` è contento. Un `N` senza vincoli, o con `Object`, potrebbe essere una `String`.",
+            "code": "abstract class Grafico<T extends num> {}\n\nclass Linee<___> extends Grafico<N> {}\n"
+          }
+        },
+        {
+          "title": "Anche le funzioni hanno il loro T",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Il parametro di tipo si scrive dopo il nome della funzione: `applica<T, R>(...)`. Vale anche per i metodi.\n\nQuando la chiami di solito non lo scrivi: Dart lo deduce dagli argomenti. Se non ci arriva, usi la forma esplicita: `applica<int, String>(...)`."
+            },
+            {
+              "type": "code",
+              "title": "Entra un tipo, ne esce un altro",
+              "code": "R applica<T, R>(T valore, R Function(T) f) => f(valore);\n\nvoid main() {\n  print(applica('ciao', (s) => s.length)); // 4\n  print(applica(3, (n) => n * 1.5)); // 4.5\n\n  // La forma esplicita, se la deduzione non basta.\n  print(applica<int, String>(7, (n) => 'n. $n')); // n. 7\n}\n",
+              "runtime": "dart"
+            }
+          ],
+          "question": {
+            "question": "Con quale tipo di ritorno compila?",
+            "options": [
+              "`Object`",
+              "`List<T>`",
+              "`T`"
+            ],
+            "answer": 2,
+            "explanation": "Entra una `List<String>`, quindi `T` è `String`, ed esce una `String`. Con `Object` perderesti `toUpperCase`.",
+            "code": "___ primo<T>(List<T> valori) => valori.first;\n\nvoid main() => print(primo(['a', 'b']).toUpperCase());\n"
+          }
+        },
+        {
+          "title": "Il maggiore di due, di qualsiasi tipo",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Un vincolo può nominare il parametro stesso. `T extends Comparable<T>` vuol dire: un tipo che sa confrontarsi con i suoi simili.\n\nCosì una funzione sola trova il maggiore tra due numeri, due stringhe o due oggetti tuoi. Anche mixin ed extension possono essere generici: guarda `contaPer`."
+            },
+            {
+              "type": "code",
+              "title": "Una funzione e un'extension generiche",
+              "runtime": "dart",
+              "code": "T maggiore<T extends Comparable<T>>(T a, T b) =>\n    a.compareTo(b) >= 0 ? a : b;\n\nextension Conteggi<T> on Iterable<T> {\n  Map<K, int> contaPer<K>(K Function(T) chiave) {\n    final conteggi = <K, int>{};\n    for (final elemento in this) {\n      final k = chiave(elemento);\n      conteggi[k] = (conteggi[k] ?? 0) + 1;\n    }\n    return conteggi;\n  }\n}\n\nvoid main() {\n  print(maggiore('pera', 'mela')); // pera\n  print(maggiore(3, 8)); // 8\n\n  const parole = ['sole', 'mare', 'sabbia', 'onda'];\n  // T e K sono dedotti: String e int.\n  print(parole.contaPer((p) => p.length)); // {4: 3, 6: 1}\n}\n",
+              "focus": "T maggiore<T extends Comparable<T>>(T a, T b) =>\n    a.compareTo(b) >= 0 ? a : b;\n\nextension Conteggi<T> on Iterable<T> {\n  Map<K, int> contaPer<K>(K Function(T) chiave) {\n    final conteggi = <K, int>{};\n    for (final elemento in this) {\n      final k = chiave(elemento);\n      conteggi[k] = (conteggi[k] ?? 0) + 1;\n    }\n    return conteggi;\n  }\n}"
+            }
+          ],
+          "question": {
+            "question": "Che cosa stampa?",
+            "options": [
+              "`pera / 8`",
+              "`mela / 8`",
+              "Non compila: i due tipi sono diversi"
+            ],
+            "answer": 0,
+            "explanation": "In ogni chiamata `T` è un tipo solo: prima `String`, poi un numero. `pera` viene dopo `mela`, quindi è la maggiore.",
+            "code": "T maggiore<T extends Comparable<T>>(T a, T b) =>\n    a.compareTo(b) >= 0 ? a : b;\n\nvoid main() {\n  print(maggiore('pera', 'mela'));\n  print(maggiore(3, 8));\n}\n"
+          }
+        },
+        {
+          "title": "Un generic collega due punti",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "`void stampa<T>(T x)` non dice niente più di `void stampa(Object? x)`. Il `T` compare una volta sola: non collega nulla.\n\nUn generic serve a **collegare**, per esempio il tipo di un argomento con quello del risultato."
+            }
+          ],
+          "question": {
+            "question": "In quale firma `<T>` serve davvero?",
+            "options": [
+              "`void log<T>(T dato)`",
+              "`T ultimo<T>(List<T> valori)`",
+              "`bool vuoto<T>(T dato)`"
+            ],
+            "answer": 1,
+            "explanation": "Dice che esce lo stesso tipo che c'è nella lista. Nelle altre due puoi scrivere `Object?` e non perdi niente."
+          }
+        }
+      ],
+      "takeaways": [
+        "`T extends Tipo` limita ciò che si può passare, e in cambio ti fa usare i membri di `Tipo`.",
+        "Il vincolo implicito è `Object?`: scrivi `T extends Object` per escludere i nullable.",
+        "Nelle funzioni generiche i tipi si deducono dagli argomenti; scrivili solo se serve."
+      ],
+      "updates": [
+        {
+          "kind": "changed",
+          "since": "Dart 3.7",
+          "text": "Il libro consiglia di scrivere sempre i tipi perché la deduzione può fallire. Oggi l'inferenza tiene conto anche dei vincoli: `maggiore(3, 8)` con `T extends Comparable<T>` diventa da solo `maggiore<num>`, mentre prima andava scritto a mano.",
+          "url": "https://dart.dev/language/type-system#inference-using-bounds"
+        }
+      ],
+      "exercise": {
+        "prompt": "Due funzioni da completare:\n\n- `trasforma` applica `f` a ogni elemento e restituisce una lista nuova;\n- `somma` oggi accetta qualsiasi lista. Correggi la firma: sì a `int` e `double`, no a `String`. Poi scrivi il corpo.",
+        "runtime": "dart",
+        "starter": "List<R> trasforma<T, R>(List<T> valori, R Function(T) f) =>\n    throw UnimplementedError();\n\nnum somma<T>(List<T> valori) => throw UnimplementedError();\n\nvoid main() {\n  final List<int> lunghezze = trasforma([\n    'a',\n    'bbb',\n  ], (s) => s.length);\n  if (lunghezze.join(',') != '1,3') {\n    throw StateError('Mi aspetto [1, 3], non $lunghezze.');\n  }\n  if (somma([1, 2, 3]) != 6 || somma([0.5, 0.25]) != 0.75) {\n    throw StateError('La somma non torna.');\n  }\n  // somma(['a']); // togli il commento: deve essere un errore\n  print('✅ $lunghezze, somma ${somma(lunghezze)}');\n}\n",
+        "solution": "List<R> trasforma<T, R>(List<T> valori, R Function(T) f) => [\n  for (final valore in valori) f(valore),\n];\n\nnum somma<T extends num>(List<T> valori) {\n  num totale = 0;\n  for (final valore in valori) {\n    totale += valore;\n  }\n  return totale;\n}\n\nvoid main() {\n  final List<int> lunghezze = trasforma([\n    'a',\n    'bbb',\n  ], (s) => s.length);\n  if (lunghezze.join(',') != '1,3') {\n    throw StateError('Mi aspetto [1, 3], non $lunghezze.');\n  }\n  if (somma([1, 2, 3]) != 6 || somma([0.5, 0.25]) != 0.75) {\n    throw StateError('La somma non torna.');\n  }\n  // somma(['a']); // togli il commento: deve essere un errore\n  print('✅ $lunghezze, somma ${somma(lunghezze)}');\n}\n"
+      }
+    },
+    {
+      "id": "06-03",
+      "title": "List: estendibile, fissa, bloccata",
+      "goal": "Creare la lista giusta, e sapere quando una modifica è vietata.",
+      "bookSections": [
+        "6.2",
+        "6.2.1"
+      ],
+      "bookPages": "182-184, 186",
+      "steps": [
+        {
+          "title": "Una lista, tre specie",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "In Dart non esistono gli array: c'è `List<E>`. Ma non tutte le liste accettano le stesse modifiche.\n\nIl tipo statico è uguale, quindi **il compilatore non ti avvisa**. Una modifica vietata lancia un `UnsupportedError` a runtime."
+            },
+            {
+              "type": "table",
+              "headers": [
+                "Come la crei",
+                "Lunghezza",
+                "Elementi"
+              ],
+              "rows": [
+                [
+                  "`[]`, `List.of`, `List.generate`",
+                  "variabile",
+                  "modificabili"
+                ],
+                [
+                  "`List.filled`, `List.empty`, o `growable: false`",
+                  "fissa",
+                  "modificabili"
+                ],
+                [
+                  "`const []`, `List.unmodifiableOf`",
+                  "fissa",
+                  "bloccati"
+                ],
+                [
+                  "`UnmodifiableListView(lista)`",
+                  "segue `lista`",
+                  "bloccati da qui, non da `lista`"
+                ]
+              ]
+            },
+            {
+              "type": "details",
+              "title": "Quali altre collezioni ci sono?",
+              "text": "Nel core sono tre: `List` (in ordine, con indice), `Set` (senza doppioni) e `Map` (chiave e valore).\n\n`List` e `Set` sono `Iterable`, e ne condividono i metodi: `contains`, `first`, `join`, `where`. La mappa no, è un'altra struttura."
+            }
+          ],
+          "question": {
+            "question": "Che cosa succede?",
+            "options": [
+              "Non compila",
+              "`posti` diventa lunga 4",
+              "La prima modifica va bene, `add` lancia un `UnsupportedError`"
+            ],
+            "answer": 2,
+            "explanation": "`List.filled` ha lunghezza fissa ma elementi modificabili. Il compilatore vede solo una `List<String>`, quindi non dice niente.",
+            "code": "void main() {\n  final posti = List.filled(3, 'libero');\n  posti[0] = 'Ada';\n  posti.add('Leo');\n}\n"
+          }
+        },
+        {
+          "title": "generate cresce, filled no",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Occhio ai default: `List.generate` crea una lista che può crescere, `List.filled` e `List.empty` no.\n\nSe sai che la lunghezza non cambierà, aggiungi `growable: false`. Lo dichiari a chi legge, e risparmi lo spazio di riserva che una lista tiene per crescere."
+            }
+          ],
+          "question": {
+            "question": "Che cosa stampa?",
+            "options": [
+              "`[0, 1, 9]`",
+              "`[1, 2, 9]`",
+              "Lancia un `UnsupportedError`"
+            ],
+            "answer": 0,
+            "explanation": "`generate` parte dall'indice 0, e la sua lista è estendibile. Con `List.filled(2, 0)` la stessa `add` lancerebbe l'errore.",
+            "code": "void main() {\n  final lista = List.generate(2, (i) => i);\n  lista.add(9);\n  print(lista);\n}\n"
+          }
+        },
+        {
+          "title": "Copia o vista?",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Vuoi mostrare una lista interna senza farla toccare. Due strade:\n\n- `List.unmodifiableOf(lista)` è una **copia**: una fotografia, non cambia più;\n- `UnmodifiableListView(lista)` è una **vista**: un vetro davanti all'originale. Se l'originale cambia, lo vedi."
+            },
+            {
+              "type": "code",
+              "title": "Fotografia e vetro",
+              "runtime": "dart",
+              "code": "import 'dart:collection';\n\nvoid main() {\n  final spesa = ['pane', 'latte'];\n  final copia = List.unmodifiableOf(spesa); // fotografia\n  final vista = UnmodifiableListView(spesa); // vetro\n\n  spesa.add('burro');\n  print('copia: ${copia.length}, vista: ${vista.length}'); // 2 e 3\n\n  try {\n    copia[0] = 'riso';\n  } on UnsupportedError {\n    print('la copia non si tocca');\n  }\n}\n"
+            },
+            {
+              "type": "details",
+              "title": "Anche gli elementi sono protetti?",
+              "text": "No. In tutti e due i casi gli elementi sono gli stessi oggetti: la protezione è superficiale. Se un elemento si può modificare, si può ancora."
+            }
+          ],
+          "question": {
+            "question": "Prima la vista, poi la copia. Che cosa stampa?",
+            "options": [
+              "`1 1`",
+              "`2 1`",
+              "`2 2`"
+            ],
+            "answer": 1,
+            "explanation": "La vista legge sempre la lista vera, quindi vede anche `b`. La copia è ferma al momento in cui l'hai creata.",
+            "code": "import 'dart:collection';\n\nvoid main() {\n  final voci = ['a'];\n  final vista = UnmodifiableListView(voci);\n  final copia = List.unmodifiableOf(voci);\n  voci.add('b');\n  print('${vista.length} ${copia.length}');\n}\n"
+          }
+        },
+        {
+          "title": "filled ripete lo stesso oggetto",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "`List.filled(2, <int>[])` calcola il valore una volta sola, e mette **lo stesso oggetto** in ogni posizione. Due posti, una lista sola.\n\n`List.generate` invece chiama la funzione a ogni posizione: righe indipendenti."
+            },
+            {
+              "type": "code",
+              "title": "Una lista ripetuta, due liste vere",
+              "runtime": "dart",
+              "code": "void main() {\n  // filled mette lo STESSO oggetto in ogni posizione.\n  final sbagliata = List.filled(2, <int>[]);\n  sbagliata[0].add(1);\n  print(sbagliata); // [[1], [1]]\n\n  // generate chiama la funzione ogni volta.\n  final giusta = List.generate(2, (_) => <int>[]);\n  giusta[0].add(1);\n  print(giusta); // [[1], []]\n\n  final voti = [8, 4, 9, 5];\n  // for (final v in voti) { if (v < 6) voti.remove(v); }\n  // ConcurrentModificationError: non modificare mentre scorri\n  voti.removeWhere((voto) => voto < 6);\n  voti.sort((a, b) => b.compareTo(a)); // ordina sul posto\n  print(voti); // [9, 8]\n\n  final nessuno = <int>[];\n  // nessuno.first; // StateError: lista vuota\n  print(nessuno.firstOrNull ?? 'ancora niente');\n}\n",
+              "focus": "  // filled mette lo STESSO oggetto in ogni posizione.\n  final sbagliata = List.filled(2, <int>[]);\n  sbagliata[0].add(1);\n  print(sbagliata); // [[1], [1]]\n\n  // generate chiama la funzione ogni volta.\n  final giusta = List.generate(2, (_) => <int>[]);\n  giusta[0].add(1);\n  print(giusta); // [[1], []]"
+            }
+          ],
+          "question": {
+            "question": "Scrivi nella prima riga e guardi la terza. Che cosa stampa?",
+            "options": [
+              "`0`",
+              "`3`",
+              "`1`"
+            ],
+            "answer": 2,
+            "explanation": "Le tre righe sono la stessa lista, quindi la `X` si vede ovunque. Per righe indipendenti usa `List.generate`.",
+            "code": "void main() {\n  final griglia = List.filled(3, <String>[]);\n  griglia[0].add('X');\n  print(griglia[2].length);\n}\n"
+          }
+        },
+        {
+          "title": "Non modificare mentre scorri",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Se togli elementi con `remove` dentro un `for-in` sulla stessa lista, ottieni un `ConcurrentModificationError`. Usa `removeWhere`: gli dici quali togliere, e fa lui.\n\nAttento a `sort` e `removeWhere`: lavorano **sul posto**. Cambiano la lista che hai, non ne creano una nuova."
+            },
+            {
+              "type": "details",
+              "title": "E se la lista resta vuota?",
+              "text": "`first` su una lista vuota lancia uno `StateError`. `firstOrNull` restituisce `null`, e puoi scrivere `lista.firstOrNull ?? 'ancora niente'`."
+            }
+          ],
+          "question": {
+            "question": "Che cosa stampa?",
+            "options": [
+              "`[4, 5]`",
+              "`[8, 9]`",
+              "`[8, 4, 9, 5]`"
+            ],
+            "answer": 1,
+            "explanation": "`removeWhere` toglie i voti sotto il 6, `sort` ordina quelli rimasti. La lista è sempre la stessa, modificata due volte.",
+            "code": "void main() {\n  final voti = [8, 4, 9, 5];\n  voti.removeWhere((voto) => voto < 6);\n  voti.sort();\n  print(voti);\n}\n"
+          }
+        }
+      ],
+      "takeaways": [
+        "`[]` e `List.generate` crescono, `List.filled` e `List.empty` no, `const []` è bloccata.",
+        "Una modifica vietata è un `UnsupportedError` a runtime: il tipo statico non lo dice.",
+        "`List.unmodifiableOf` copia, `UnmodifiableListView` osserva l'originale."
+      ],
+      "updates": [
+        {
+          "kind": "added",
+          "since": "Dart 3.13",
+          "text": "Il libro usa `List.unmodifiable`, che accetta elementi di qualsiasi tipo e li controlla solo a runtime. `List.unmodifiableOf` fa la stessa copia ma con il tipo verificato dal compilatore.",
+          "url": "https://api.dart.dev/dart-core/List/List.unmodifiableOf.html"
+        }
+      ],
+      "exercise": {
+        "prompt": "Completa `scacchiera`: `righe` liste indipendenti, ognuna con `colonne` punti (`.`).\n\nLa lunghezza di una riga non deve poter cambiare, il contenuto sì.",
+        "runtime": "dart",
+        "starter": "List<List<String>> scacchiera(int righe, int colonne) =>\n    throw UnimplementedError();\n\nvoid main() {\n  final griglia = scacchiera(3, 2);\n  if (griglia.length != 3 || griglia.first.length != 2) {\n    throw StateError('Servono 3 righe da 2 colonne.');\n  }\n  griglia[0][1] = 'X';\n  if (griglia[2][1] != '.') {\n    throw StateError('Le righe sono la stessa lista!');\n  }\n  var bloccata = false;\n  try {\n    griglia[0].add('?');\n  } on UnsupportedError {\n    bloccata = true;\n  }\n  if (!bloccata) throw StateError('Una riga si è allungata.');\n  print('✅\\n${griglia.map((riga) => riga.join(' ')).join('\\n')}');\n}\n",
+        "solution": "List<List<String>> scacchiera(int righe, int colonne) =>\n    List.generate(righe, (_) => List.filled(colonne, '.'));\n\nvoid main() {\n  final griglia = scacchiera(3, 2);\n  if (griglia.length != 3 || griglia.first.length != 2) {\n    throw StateError('Servono 3 righe da 2 colonne.');\n  }\n  griglia[0][1] = 'X';\n  if (griglia[2][1] != '.') {\n    throw StateError('Le righe sono la stessa lista!');\n  }\n  var bloccata = false;\n  try {\n    griglia[0].add('?');\n  } on UnsupportedError {\n    bloccata = true;\n  }\n  if (!bloccata) throw StateError('Una riga si è allungata.');\n  print('✅\\n${griglia.map((riga) => riga.join(' ')).join('\\n')}');\n}\n"
+      }
+    },
+    {
+      "id": "06-04",
+      "title": "Liste che si costruiscono da sole",
+      "goal": "Scrivere una collezione in un colpo solo, saltando ciò che manca.",
+      "bookSections": [
+        "6.2.1",
+        "6.2.2",
+        "6.2.3",
+        "6.3"
+      ],
+      "bookPages": "184-188, 191, 193-194",
+      "steps": [
+        {
+          "title": "Un if dentro la lista",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Un menu ha una voce diversa per gli admin. Potresti usare `add` e una variabile temporanea.\n\nPiù corto: scrivi la condizione **dentro** il letterale. L'elemento entra solo se è vera. L'`else` è facoltativo."
+            }
+          ],
+          "question": {
+            "question": "Che cosa stampa?",
+            "options": [
+              "`[Home, Utenti, Esci]`",
+              "`[Home, null, Esci]`",
+              "`[Home, Aiuto, Esci]`"
+            ],
+            "answer": 2,
+            "explanation": "La condizione è falsa, quindi entra l'elemento dopo `else`. Senza `else` ci sarebbero solo due voci, non un null.",
+            "code": "List<String> menu(bool admin) => [\n  'Home',\n  if (admin) 'Utenti' else 'Aiuto',\n  'Esci',\n];\n\nvoid main() => print(menu(false));\n"
+          }
+        },
+        {
+          "title": "Più elementi? Usa lo spread",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Qui `if` è un **elemento**, non un'istruzione: niente graffe, e una sola espressione.\n\nPer metterne di più usa `...`, lo **spread**: versa dentro tutti gli elementi di un'altra collezione. Quindi `if (x) ...[a, b]`."
+            },
+            {
+              "type": "details",
+              "title": "E se uso le graffe?",
+              "text": "Creano un `Set`. In una `List<String>` non compila. In una lista senza tipo ti ritrovi un insieme annidato dentro la lista."
+            }
+          ],
+          "question": {
+            "question": "Due voci in più, solo per i vip. Che cosa va nel buco?",
+            "options": [
+              "`if (vip) ...['Sala', 'Bar']`",
+              "`if (vip) 'Sala', 'Bar'`",
+              "`if (vip) { 'Sala', 'Bar' }`"
+            ],
+            "answer": 0,
+            "explanation": "L'`if` accetta un elemento solo, e lo spread ne versa quanti vuoi. Con la virgola `Bar` entrerebbe sempre; le graffe creano un `Set`.",
+            "code": "List<String> voci(bool vip) => [\n  'Home',\n  ___,\n];\n"
+          }
+        },
+        {
+          "title": "Salta quello che è null",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Un nome forse c'è, forse no. `?nome` lo aggiunge solo se non è null.\n\nE se può mancare un'intera collezione? `...?altra`. Non confonderli:\n\n- `?x` aggiunge **un** valore, se c'è;\n- `...?x` versa **una collezione**, se c'è."
+            },
+            {
+              "type": "details",
+              "title": "E i null già dentro la collezione?",
+              "text": "Nessuno dei due li toglie. Per quello c'è `...lista.nonNulls`."
+            }
+          ],
+          "question": {
+            "question": "Che cosa stampa?",
+            "options": [
+              "`[1]`",
+              "`[1, null]`",
+              "`[1, null, null]`"
+            ],
+            "answer": 1,
+            "explanation": "`n` da solo entra comunque, anche se è null. `?n` invece si salta.",
+            "code": "List<int?> lista(int? n) => [1, n, ?n];\n\nvoid main() => print(lista(null));\n"
+          }
+        },
+        {
+          "title": "Un for che produce elementi",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "`for (final x in valori) espressione` aggiunge un elemento a ogni giro. Se ti serve anche la posizione, scorri `valori.indexed`.\n\nQui sotto c'è tutto insieme. È la sintassi con cui scriverai i `children` di ogni schermata Flutter."
+            },
+            {
+              "type": "code",
+              "title": "Un menu che si costruisce da solo",
+              "runtime": "dart",
+              "code": "List<String> menu({\n  required bool admin,\n  String? nome,\n  List<String> recenti = const [],\n  List<String>? plugin,\n}) => [\n  'Home',\n  ?nome, // solo se non è null\n  if (admin) 'Utenti' else 'Aiuto',\n  if (admin) ...['Log', 'Backup'], // più elementi insieme\n  for (final (i, voce) in recenti.indexed) '${i + 1}. $voce',\n  ...?plugin, // tutti, se ci sono\n];\n\nvoid main() {\n  print(menu(admin: false));\n  print(menu(admin: true, nome: 'Ada'));\n  print(menu(admin: false, recenti: ['Mail'], plugin: ['Meteo']));\n}\n",
+              "focus": "List<String> menu({\n  required bool admin,\n  String? nome,\n  List<String> recenti = const [],\n  List<String>? plugin,\n}) => [\n  'Home',\n  ?nome, // solo se non è null\n  if (admin) 'Utenti' else 'Aiuto',\n  if (admin) ...['Log', 'Backup'], // più elementi insieme\n  for (final (i, voce) in recenti.indexed) '${i + 1}. $voce',\n  ...?plugin, // tutti, se ci sono\n];"
+            }
+          ],
+          "question": {
+            "question": "Che cosa stampa?",
+            "options": [
+              "`[Ada, Leo]`",
+              "`[1 Ada, 2 Leo]`",
+              "`[0 Ada, 1 Leo]`"
+            ],
+            "answer": 2,
+            "explanation": "`indexed` dà coppie (posizione, valore), e la posizione parte da 0. Il `for` ne fa un elemento a testa.",
+            "code": "void main() {\n  const nomi = ['Ada', 'Leo'];\n  print([for (final (i, nome) in nomi.indexed) '$i $nome']);\n}\n"
+          }
+        },
+        {
+          "title": "Vale anche per Set e mappe",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Tutto questo funziona anche in un `Set` e in una `Map`.\n\nNelle mappe il `?` va davanti alla chiave, al valore o a entrambi. Se uno di quelli è null salta **l'intera coppia**. Comodo per i filtri facoltativi di una ricerca."
+            },
+            {
+              "type": "code",
+              "title": "Filtri, insiemi e quadrati",
+              "code": "Map<String, Object> filtri({String? testo, int? pagina}) => {\n  'lingua': 'it',\n  'testo': ?testo, // senza testo, niente chiave\n  'pagina': ?pagina,\n};\n\nvoid main() {\n  print(filtri(testo: 'dart', pagina: 2));\n\n  const base = {'pane', 'sale'};\n  print({...base, 'olio', ...base}); // {pane, sale, olio}\n\n  final quadrati = {for (var n = 1; n <= 3; n++) n: n * n};\n  print(quadrati); // {1: 1, 2: 4, 3: 9}\n}\n",
+              "runtime": "dart"
+            }
+          ],
+          "question": {
+            "question": "Che cosa stampa?",
+            "options": [
+              "`{lingua: it}`",
+              "`{lingua: it, pagina: null}`",
+              "`{}`"
+            ],
+            "answer": 0,
+            "explanation": "Il valore è null, quindi sparisce la coppia intera. Senza `?` la chiave `pagina` ci sarebbe, associata a null.",
+            "code": "Map<String, Object?> filtri(int? pagina) => {\n  'lingua': 'it',\n  'pagina': ?pagina,\n};\n\nvoid main() => print(filtri(null));\n"
+          }
+        },
+        {
+          "title": "Prendi solo ciò che ha la forma giusta",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "La condizione può essere anche un pattern: `if (x case ...)`. Controlla la forma del dato e ne prende un pezzo, in un colpo solo. Utile con una risposta che arriva dalla rete."
+            },
+            {
+              "type": "details",
+              "title": "Si possono mettere uno dentro l'altro?",
+              "text": "Sì, `if`, `for`, `...` e `?` si annidano. Per esempio un `for` con un filtro: `[for (final v in voti) if (v > 5) v]`."
+            }
+          ],
+          "question": {
+            "question": "Che cosa stampa?",
+            "options": [
+              "`[Leo, null]`",
+              "`[Leo]`",
+              "Lancia un errore: `eta` non c'è"
+            ],
+            "answer": 1,
+            "explanation": "Il primo pattern trova `nome`, e lo aggiunge. Il secondo non trova `eta`: la condizione è falsa, e non entra niente.",
+            "code": "void main() {\n  final Object dati = {'nome': 'Leo', 'voto': 8};\n  print([\n    if (dati case {'nome': final String nome}) nome,\n    if (dati case {'eta': final int eta}) eta,\n  ]);\n}\n"
+          }
+        }
+      ],
+      "takeaways": [
+        "`if`, `for`, `...` e `?` compongono liste, set e mappe in un'espressione sola.",
+        "`?valore` aggiunge un elemento solo se non è null; `...?lista` fa lo stesso con una collezione intera.",
+        "Più elementi sotto un `if`? Usa `...[a, b]`, mai le graffe."
+      ],
+      "updates": [
+        {
+          "kind": "added",
+          "since": "Dart 3.8",
+          "text": "Per saltare un valore null il libro usa `if (x != null) x`. Gli elementi null-aware lo abbreviano in `?x`, e nelle mappe funzionano su chiavi e valori.",
+          "url": "https://dart.dev/language/collections#null-aware-element"
+        }
+      ],
+      "exercise": {
+        "prompt": "Completa `riepilogo` con un solo letterale. Le righe, in ordine:\n\n- il nome;\n- il telefono, se c'è;\n- `consegna gratuita`, se il totale è almeno 50;\n- ogni articolo, preceduto da `- `;\n- le note, se ci sono, così come sono.",
+        "runtime": "dart",
+        "starter": "List<String> riepilogo({\n  required String nome,\n  required int totale,\n  required List<String> articoli,\n  String? telefono,\n  List<String>? note,\n}) => throw UnimplementedError();\n\nvoid verifica(List<String> righe, String attese) {\n  if (righe.join('|') != attese) {\n    throw StateError('Ottenuto: ${righe.join('|')}');\n  }\n}\n\nvoid main() {\n  verifica(\n    riepilogo(nome: 'Ada', totale: 20, articoli: ['tè']),\n    'Ada|- tè',\n  );\n  final completo = riepilogo(\n    nome: 'Leo',\n    totale: 50,\n    articoli: ['pane', 'olio'],\n    telefono: '555',\n    note: ['citofono rotto'],\n  );\n  verifica(\n    completo,\n    'Leo|555|consegna gratuita|- pane|- olio|citofono rotto',\n  );\n  print('✅ ${completo.length} righe, un solo letterale');\n}\n",
+        "solution": "List<String> riepilogo({\n  required String nome,\n  required int totale,\n  required List<String> articoli,\n  String? telefono,\n  List<String>? note,\n}) => [\n  nome,\n  ?telefono,\n  if (totale >= 50) 'consegna gratuita',\n  for (final articolo in articoli) '- $articolo',\n  ...?note,\n];\n\nvoid verifica(List<String> righe, String attese) {\n  if (righe.join('|') != attese) {\n    throw StateError('Ottenuto: ${righe.join('|')}');\n  }\n}\n\nvoid main() {\n  verifica(\n    riepilogo(nome: 'Ada', totale: 20, articoli: ['tè']),\n    'Ada|- tè',\n  );\n  final completo = riepilogo(\n    nome: 'Leo',\n    totale: 50,\n    articoli: ['pane', 'olio'],\n    telefono: '555',\n    note: ['citofono rotto'],\n  );\n  verifica(\n    completo,\n    'Leo|555|consegna gratuita|- pane|- olio|citofono rotto',\n  );\n  print('✅ ${completo.length} righe, un solo letterale');\n}\n"
+      }
+    },
+    {
+      "id": "06-05",
+      "title": "Set: ogni elemento una volta sola",
+      "goal": "Togliere i doppioni e chiedere \"c'è?\", sapendo che cosa è un doppione.",
+      "bookSections": [
+        "6.2.2",
+        "6.3"
+      ],
+      "bookPages": "186-188, 192-193",
+      "steps": [
+        {
+          "title": "C'è o non c'è?",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Vuoi sapere se un nome è già passato. Un `Set` tiene ogni elemento una volta sola.\n\nAggiungerne uno già presente non fa niente, e `add` te lo dice: restituisce `true` se l'elemento è nuovo, `false` se c'era già."
+            }
+          ],
+          "question": {
+            "question": "Che cosa stampa?",
+            "options": [
+              "`true / true / 2`",
+              "`true / false / 1`",
+              "Lancia un errore al secondo `add`"
+            ],
+            "answer": 1,
+            "explanation": "Il secondo `add` trova `Ada` già dentro: non aggiunge niente e risponde `false`. Nessun errore, un elemento solo.",
+            "code": "void main() {\n  final visti = <String>{};\n  print(visti.add('Ada'));\n  print(visti.add('Ada'));\n  print(visti.length);\n}\n"
+          }
+        },
+        {
+          "title": "Le graffe vuote sono una mappa",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Un set si scrive con le graffe: `{'pane', 'sale'}`. Ma `{}` da solo è una **mappa**. Per un set vuoto scrivi il tipo: `<String>{}`.\n\nUn set di serie ricorda l'ordine di inserimento, ma non ha un indice: niente `s[0]`."
+            },
+            {
+              "type": "details",
+              "title": "E se mi serve un elemento per posizione?",
+              "text": "`elementAt` esiste, ma scorre gli elementi per arrivarci. Se ti serve spesso, probabilmente volevi una lista."
+            }
+          ],
+          "question": {
+            "question": "Che cosa succede?",
+            "options": [
+              "Stampa `{Ada}`",
+              "Compila, ma `add` lancia un errore",
+              "Non compila: `visti` è una mappa, e non ha `add`"
+            ],
+            "answer": 2,
+            "explanation": "Tra le due letture possibili di `{}` vince la mappa, qui una `Map<dynamic, dynamic>`. Con `<String>{}`, o dichiarando `Set<String> visti = {}`, funziona.",
+            "code": "void main() {\n  final visti = {};\n  visti.add('Ada');\n  print(visti);\n}\n"
+          }
+        },
+        {
+          "title": "Cercare in un set è veloce",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "In una lista `contains` guarda gli elementi uno a uno. In un set va quasi dritto al punto, anche se sono migliaia.\n\nÈ la differenza tra cercare un numero in una pila di foglietti e in una rubrica con le lettere sul bordo."
+            }
+          ],
+          "question": {
+            "question": "Devi controllare 10.000 volte se una parola sta in un elenco di 5.000. Che cosa conviene?",
+            "options": [
+              "Trasformare l'elenco in un `Set`, una volta",
+              "Usare `lista.contains` ogni volta",
+              "Ordinare la lista prima di ogni ricerca"
+            ],
+            "answer": 0,
+            "explanation": "In un `Set` la ricerca richiede in media lo stesso tempo, qualunque sia la dimensione. La lista va scorsa ogni volta, e riordinarla costa ancora di più."
+          }
+        },
+        {
+          "title": "Togliere i doppioni, confrontare insiemi",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Per togliere i doppioni da una lista bastano due chiamate: `lista.toSet().toList()`.\n\nE con due insiemi puoi chiedere che cosa hanno in comune, che cosa manca a uno dei due, che cosa c'è in tutto."
+            },
+            {
+              "type": "code",
+              "title": "Che cosa offro, che cosa chiedono",
+              "runtime": "dart",
+              "code": "void main() {\n  final visti = <String>{};\n  for (final nome in ['Ada', 'Leo', 'Ada']) {\n    print('$nome: ${visti.add(nome) ? 'nuovo' : 'già visto'}');\n  }\n\n  final offro = {'Dart', 'Git', 'SQL'};\n  final chiedono = {'Dart', 'Git', 'Figma'};\n  print(offro.intersection(chiedono)); // {Dart, Git}\n  print(chiedono.difference(offro)); // {Figma}\n  print(offro.union(chiedono).length); // 4\n  print(offro.containsAll({'Dart', 'SQL'})); // true\n\n  // Il modo più breve di togliere i doppioni da una lista.\n  print([3, 1, 3, 2, 1].toSet().toList()); // [3, 1, 2]\n\n  // const doppi = {1, 1}; // errore: doppione in un const\n}\n",
+              "focus": "  final offro = {'Dart', 'Git', 'SQL'};\n  final chiedono = {'Dart', 'Git', 'Figma'};\n  print(offro.intersection(chiedono)); // {Dart, Git}\n  print(chiedono.difference(offro)); // {Figma}\n  print(offro.union(chiedono).length); // 4\n  print(offro.containsAll({'Dart', 'SQL'})); // true\n\n  // Il modo più breve di togliere i doppioni da una lista.\n  print([3, 1, 3, 2, 1].toSet().toList()); // [3, 1, 2]"
+            },
+            {
+              "type": "details",
+              "title": "Posso scrivere un doppione a mano?",
+              "text": "In un set normale sì, si scarta. In un set `const` no: `const doppi = {1, 1};` non compila."
+            }
+          ],
+          "question": {
+            "question": "Che cosa devi ancora comprare?",
+            "options": [
+              "`{pane}`",
+              "`{sale}`",
+              "`{olio}`"
+            ],
+            "answer": 2,
+            "explanation": "`a.difference(b)` tiene gli elementi di `a` che non sono in `b`. Al contrario, `ho.difference(servono)`, darebbe `{sale}`.",
+            "code": "void main() {\n  final ho = {'pane', 'sale'};\n  final servono = {'pane', 'olio'};\n  print(servono.difference(ho));\n}\n"
+          }
+        },
+        {
+          "title": "Che cosa vuol dire uguale",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Lo decide la classe degli elementi: prima `hashCode`, poi `==` (lezione 05-07). Numeri, stringhe, enum e record funzionano subito.\n\nCon una classe tua, se non li ridefinisci, due oggetti con gli stessi dati **sono due elementi**. Per le chiavi di una `Map` vale la stessa regola."
+            },
+            {
+              "type": "code",
+              "title": "Il doppione lo decide la classe",
+              "runtime": "dart",
+              "code": "class Tag(final String nome);\n\nclass TagUguale(final String nome) {\n  @override\n  bool operator ==(Object other) =>\n      other is TagUguale && nome == other.nome;\n\n  @override\n  int get hashCode => nome.hashCode;\n}\n\nvoid main() {\n  print({Tag('dart'), Tag('dart')}.length); // 2\n  print({TagUguale('dart'), TagUguale('dart')}.length); // 1\n\n  // I record hanno già l'uguaglianza giusta.\n  final caselle = <(int, int)>{(0, 0), (0, 1)};\n  print(caselle.contains((0, 1))); // true\n}\n",
+              "focus": "class Tag(final String nome);\n\nclass TagUguale(final String nome) {\n  @override\n  bool operator ==(Object other) =>\n      other is TagUguale && nome == other.nome;\n\n  @override\n  int get hashCode => nome.hashCode;\n}\n\nvoid main() {\n  print({Tag('dart'), Tag('dart')}.length); // 2\n  print({TagUguale('dart'), TagUguale('dart')}.length); // 1"
+            },
+            {
+              "type": "details",
+              "title": "E due liste uguali?",
+              "text": "`{[1], [1]}` ha due elementi: una `List` si confronta per identità."
+            },
+            {
+              "type": "details",
+              "title": "E se l'oggetto cambia dopo?",
+              "text": "Metti in un `Set`, o come chiave di una `Map`, solo oggetti immutabili. Se un campo usato dall'hash cambia dopo l'inserimento, l'elemento è ancora dentro, ma `contains` e `remove` non lo trovano più."
+            }
+          ],
+          "question": {
+            "question": "Che cosa stampa?",
+            "options": [
+              "`true / true`",
+              "`false / true`",
+              "`false / false`"
+            ],
+            "answer": 1,
+            "explanation": "`P` non ridefinisce `==`, quindi conta l'identità, e quelli sono due oggetti. I record si confrontano già per valore.",
+            "code": "class P(final int x);\n\nvoid main() {\n  print({P(1)}.contains(P(1)));\n  print({(1,)}.contains((1,)));\n}\n"
+          }
+        },
+        {
+          "title": "Copiare e bloccare un set",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Quasi come per le liste: scegli tra una copia e una vista."
+            },
+            {
+              "type": "table",
+              "headers": [
+                "Scrivi",
+                "Ottieni"
+              ],
+              "rows": [
+                [
+                  "`Set.of(altro)`",
+                  "una copia"
+                ],
+                [
+                  "`Set.unmodifiable(altro)`",
+                  "una copia bloccata"
+                ],
+                [
+                  "`UnmodifiableSetView(altro)`",
+                  "una vista di sola lettura"
+                ],
+                [
+                  "`Set.identity()`",
+                  "un set che ignora `==` e distingue gli oggetti uno a uno"
+                ]
+              ]
+            },
+            {
+              "type": "details",
+              "title": "C'è anche Set.unmodifiableOf?",
+              "text": "No, qui non esiste. Ma non serve: `Set.unmodifiable` ha già i tipi controllati dal compilatore."
+            }
+          ],
+          "question": {
+            "question": "Mostri un set interno. Chi lo legge deve vedere anche le aggiunte future, ma non poterne fare. Che cosa usi?",
+            "options": [
+              "`UnmodifiableSetView`",
+              "`Set.unmodifiable`",
+              "`Set.of`"
+            ],
+            "answer": 0,
+            "explanation": "Solo la vista segue l'originale. `Set.unmodifiable` è bloccato ma fermo a oggi, `Set.of` è una copia che chiunque può cambiare."
+          }
+        }
+      ],
+      "takeaways": [
+        "Un `Set` è veloce a dire se un elemento c'è, e `add` restituisce `false` sui doppioni.",
+        "`{}` è una mappa: il set vuoto si scrive `<Tipo>{}`.",
+        "I doppioni si riconoscono con `hashCode` e `==`: le tue classi devono ridefinirli tutti e due."
+      ],
+      "exercise": {
+        "prompt": "Completa `ripetute`: restituisce le parole che compaiono più di una volta, ciascuna una volta sola, nell'ordine in cui scopri la ripetizione.\n\n`a b b a` dà `b a`. Sfrutta il valore restituito da `add`.",
+        "runtime": "dart",
+        "starter": "Set<String> ripetute(List<String> parole) =>\n    throw UnimplementedError();\n\nvoid verifica(String testo, String attese) {\n  final trovate = ripetute(testo.split(' ')).join(' ');\n  if (trovate != attese) {\n    throw StateError('In \"$testo\" trovo \"$trovate\".');\n  }\n}\n\nvoid main() {\n  verifica('a b c', '');\n  verifica('a b b a', 'b a');\n  verifica('no no no', 'no');\n  print('✅ Un solo passaggio sulla lista');\n}\n",
+        "solution": "Set<String> ripetute(List<String> parole) {\n  final viste = <String>{};\n  return {\n    for (final parola in parole)\n      if (!viste.add(parola)) parola,\n  };\n}\n\nvoid verifica(String testo, String attese) {\n  final trovate = ripetute(testo.split(' ')).join(' ');\n  if (trovate != attese) {\n    throw StateError('In \"$testo\" trovo \"$trovate\".');\n  }\n}\n\nvoid main() {\n  verifica('a b c', '');\n  verifica('a b b a', 'b a');\n  verifica('no no no', 'no');\n  print('✅ Un solo passaggio sulla lista');\n}\n"
+      }
+    },
+    {
+      "id": "06-06",
+      "title": "Map: dalla chiave al valore",
+      "goal": "Leggere, contare e raggruppare con una mappa, anche se la chiave non c'è.",
+      "bookSections": [
+        "6.2.3"
+      ],
+      "bookPages": "188-191",
+      "steps": [
+        {
+          "title": "Una chiave che manca dà null",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Una `Map<K, V>` è un dizionario: cerchi una chiave, trovi il suo valore.\n\n- `mappa[chiave] = valore` aggiunge, o sostituisce se la chiave c'era già.\n- `mappa[chiave]` legge. Se la chiave manca ottieni `null`, non un errore: il risultato è **sempre nullable**."
+            },
+            {
+              "type": "details",
+              "title": "Manca la chiave, o il valore è null?",
+              "text": "Se nella mappa possono starci dei null, i due casi si somigliano. `containsKey` li distingue."
+            }
+          ],
+          "question": {
+            "question": "Che cosa succede?",
+            "options": [
+              "Stampa `36`",
+              "Non compila: `eta['Ada']` è un `int?`",
+              "Lancia un errore: la mappa non è `const`"
+            ],
+            "answer": 1,
+            "explanation": "Il compilatore non sa quali chiavi ci sono. Servono `??`, un controllo, oppure `!` se sei certo che la chiave c'è.",
+            "code": "void main() {\n  final eta = {'Ada': 36};\n  int anni = eta['Ada'];\n  print(anni);\n}\n"
+          }
+        },
+        {
+          "title": "Contare: leggi, o parti da zero",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Quante volte compare ogni parola? La prima volta la chiave non c'è, e leggi `null`.\n\nAllora: prendi il conteggio, o 0 se manca, e aggiungi 1. In Dart: `m[k] = (m[k] ?? 0) + 1`."
+            }
+          ],
+          "question": {
+            "question": "Che cosa va nel buco per contare le parole?",
+            "options": [
+              "`conta[p] ?? 0 + 1`",
+              "`conta[p]! + 1`",
+              "`(conta[p] ?? 0) + 1`"
+            ],
+            "answer": 2,
+            "explanation": "Senza parentesi Dart legge `conta[p] ?? (0 + 1)`, e il conteggio resta fermo a 1. Con `!` la prima parola lancia un errore, perché la chiave non c'è ancora.",
+            "code": "void main() {\n  final conta = <String, int>{};\n  for (final p in ['sì', 'no', 'sì']) {\n    conta[p] = ___;\n  }\n  print(conta); // {sì: 2, no: 1}\n}\n"
+          }
+        },
+        {
+          "title": "Raggruppare con putIfAbsent",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Vuoi i voti divisi per studente: ogni chiave ha la sua lista. Ma la prima volta la lista non c'è.\n\n`putIfAbsent(nome, () => [])` la crea **solo se manca**, e in ogni caso te la restituisce. Così ci chiami subito `add`."
+            },
+            {
+              "type": "code",
+              "title": "I voti di ognuno",
+              "runtime": "dart",
+              "code": "void main() {\n  const voti = [('Ada', 9), ('Leo', 6), ('Ada', 7)];\n\n  final perNome = <String, List<int>>{};\n  for (final (nome, voto) in voti) {\n    perNome.putIfAbsent(nome, () => []).add(voto);\n  }\n  print(perNome); // {Ada: [9, 7], Leo: [6]}\n\n  final scorte = {'pane': 2};\n  scorte.update('pane', (n) => n - 1);\n  scorte.update('latte', (n) => n - 1, ifAbsent: () => 0);\n  print(scorte); // {pane: 1, latte: 0}\n\n  print(scorte['uova']?.isEven); // null: la chiave non c'è\n\n  // Una mappa non si scorre: si scorrono le sue entry.\n  for (final MapEntry(:key, :value) in scorte.entries) {\n    print('$key: $value');\n  }\n  scorte.removeWhere((_, quantita) => quantita == 0);\n  print(scorte.keys.toList()); // [pane]\n}\n",
+              "focus": "  const voti = [('Ada', 9), ('Leo', 6), ('Ada', 7)];\n\n  final perNome = <String, List<int>>{};\n  for (final (nome, voto) in voti) {\n    perNome.putIfAbsent(nome, () => []).add(voto);\n  }\n  print(perNome); // {Ada: [9, 7], Leo: [6]}"
+            }
+          ],
+          "question": {
+            "question": "Parole raggruppate per lunghezza. Che cosa stampa?",
+            "options": [
+              "`{4: [sole, mare], 2: [re]}`",
+              "`{2: [re], 4: [sole, mare]}`",
+              "`{4: [mare], 2: [re]}`"
+            ],
+            "answer": 0,
+            "explanation": "`mare` trova la lista già creata da `sole` e ci si aggiunge. Le chiavi restano nell'ordine in cui sono arrivate, non in ordine di numero.",
+            "code": "void main() {\n  final gruppi = <int, List<String>>{};\n  for (final p in ['sole', 're', 'mare']) {\n    gruppi.putIfAbsent(p.length, () => []).add(p);\n  }\n  print(gruppi);\n}\n"
+          }
+        },
+        {
+          "title": "update cambia un valore che c'è",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "`update(k, (v) => v - 1)` trasforma il valore di una chiave. Ma se la chiave manca, non ha niente da trasformare: lancia un `ArgumentError`.\n\nSe può mancare, digli che cosa mettere: `update(k, (v) => v - 1, ifAbsent: () => 0)`."
+            }
+          ],
+          "question": {
+            "question": "Che cosa succede?",
+            "options": [
+              "Stampa `{pane: 1}`",
+              "Lancia un `ArgumentError`",
+              "Stampa `{}`"
+            ],
+            "answer": 1,
+            "explanation": "`pane` non c'è ancora, e non hai detto che cosa farne. Con `ifAbsent: () => 1` stamperebbe `{pane: 1}`.",
+            "code": "void main() {\n  final scorte = <String, int>{};\n  scorte.update('pane', (n) => n + 1);\n  print(scorte);\n}\n"
+          }
+        },
+        {
+          "title": "Scorri le entry, non la mappa",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Una mappa non è un `Iterable`, quindi non va dritta in un `for-in`. Scorri le sue `entries`: ognuna ha `key` e `value`. Se ti basta metà, ci sono `keys` e `values`.\n\n`removeWhere` toglie le coppie che non vuoi più."
+            },
+            {
+              "type": "code",
+              "title": "Le scorte, una per una",
+              "runtime": "dart",
+              "code": "void main() {\n  const voti = [('Ada', 9), ('Leo', 6), ('Ada', 7)];\n\n  final perNome = <String, List<int>>{};\n  for (final (nome, voto) in voti) {\n    perNome.putIfAbsent(nome, () => []).add(voto);\n  }\n  print(perNome); // {Ada: [9, 7], Leo: [6]}\n\n  final scorte = {'pane': 2};\n  scorte.update('pane', (n) => n - 1);\n  scorte.update('latte', (n) => n - 1, ifAbsent: () => 0);\n  print(scorte); // {pane: 1, latte: 0}\n\n  print(scorte['uova']?.isEven); // null: la chiave non c'è\n\n  // Una mappa non si scorre: si scorrono le sue entry.\n  for (final MapEntry(:key, :value) in scorte.entries) {\n    print('$key: $value');\n  }\n  scorte.removeWhere((_, quantita) => quantita == 0);\n  print(scorte.keys.toList()); // [pane]\n}\n",
+              "focus": "  final scorte = {'pane': 2};\n  scorte.update('pane', (n) => n - 1);\n  scorte.update('latte', (n) => n - 1, ifAbsent: () => 0);\n  print(scorte); // {pane: 1, latte: 0}\n\n  print(scorte['uova']?.isEven); // null: la chiave non c'è\n\n  // Una mappa non si scorre: si scorrono le sue entry.\n  for (final MapEntry(:key, :value) in scorte.entries) {\n    print('$key: $value');\n  }\n  scorte.removeWhere((_, quantita) => quantita == 0);\n  print(scorte.keys.toList()); // [pane]"
+            }
+          ],
+          "question": {
+            "question": "Che cosa va nel buco?",
+            "options": [
+              "`scorte`",
+              "`scorte.values`",
+              "`scorte.entries`"
+            ],
+            "answer": 2,
+            "explanation": "`scorte` da sola non si scorre, e `values` dà numeri, non coppie. Solo `entries` ha chiave e valore insieme.",
+            "code": "void main() {\n  final scorte = {'pane': 2, 'latte': 1};\n  for (final MapEntry(:key, :value) in ___) {\n    print('$key: $value');\n  }\n}\n"
+          }
+        },
+        {
+          "title": "Filtrare, cambiare, invertire",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Una mappa non ha `where`. Passi dalle `entries`, filtri, e torni a una mappa con `Map.fromEntries`.\n\nPer cambiare i valori c'è `map`, che restituisce una `MapEntry` per ogni coppia."
+            },
+            {
+              "type": "code",
+              "title": "Tre trasformazioni di un listino",
+              "runtime": "dart",
+              "code": "void main() {\n  const listino = {'tè': 200, 'caffè': 120, 'torta': 450};\n\n  // Filtrare: si passa dalle entry e si torna a una mappa.\n  final economici = Map.fromEntries(\n    listino.entries.where((e) => e.value <= 200),\n  );\n  print(economici); // {tè: 200, caffè: 120}\n\n  // Cambiare i valori tenendo le chiavi.\n  print(listino.map((nome, cent) => MapEntry(nome, cent + 10)));\n\n  // Invertire: se due valori coincidono vince l'ultimo.\n  print({for (final e in listino.entries) e.value: e.key});\n\n  final fisso = Map.unmodifiableOf(listino);\n  print(fisso.containsKey('tè')); // true\n  // fisso['pizza'] = 700; // UnsupportedError\n}\n",
+              "focus": "  const listino = {'tè': 200, 'caffè': 120, 'torta': 450};\n\n  // Filtrare: si passa dalle entry e si torna a una mappa.\n  final economici = Map.fromEntries(\n    listino.entries.where((e) => e.value <= 200),\n  );\n  print(economici); // {tè: 200, caffè: 120}\n\n  // Cambiare i valori tenendo le chiavi.\n  print(listino.map((nome, cent) => MapEntry(nome, cent + 10)));\n\n  // Invertire: se due valori coincidono vince l'ultimo.\n  print({for (final e in listino.entries) e.value: e.key});"
+            },
+            {
+              "type": "details",
+              "title": "E se scrivo due volte la stessa chiave?",
+              "text": "Vince sempre l'ultimo valore, senza errori a runtime. Se la stessa chiave costante è scritta due volte nello stesso letterale l'analyzer ti avvisa, e in una mappa `const` non compila."
+            }
+          ],
+          "question": {
+            "question": "Il voto diventa la chiave. Che cosa stampa?",
+            "options": [
+              "`{9: Mia, 6: Leo}`",
+              "`{9: Ada, 6: Leo}`",
+              "Lancia un errore: il 9 c'è due volte"
+            ],
+            "answer": 0,
+            "explanation": "Una chiave ha un solo valore, e vince l'ultimo: Mia sostituisce Ada. Se ti servono tutti e due, raggruppa con `putIfAbsent`.",
+            "code": "void main() {\n  const voti = {'Ada': 9, 'Leo': 6, 'Mia': 9};\n  print({for (final e in voti.entries) e.value: e.key});\n}\n"
+          }
+        },
+        {
+          "title": "Costruirla da quello che hai già",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Quasi sempre parti da un letterale: `{}` con i tipi, o un `for` al suo interno. Gli altri modi servono se i dati arrivano già in un'altra forma."
+            },
+            {
+              "type": "table",
+              "headers": [
+                "Hai già…",
+                "Usa"
+              ],
+              "rows": [
+                [
+                  "una lista da cui ricavare chiave e valore",
+                  "`{for (final u in utenti) u.id: u}`"
+                ],
+                [
+                  "due liste parallele",
+                  "`Map.fromIterables(chiavi, valori)`"
+                ],
+                [
+                  "delle `MapEntry`",
+                  "`Map.fromEntries(entries)`"
+                ],
+                [
+                  "un'altra mappa da copiare",
+                  "`{...altra}` o `Map.of(altra)`"
+                ],
+                [
+                  "un'altra mappa da bloccare",
+                  "`Map.unmodifiableOf(altra)`, o `UnmodifiableMapView(altra)` per una vista senza copia"
+                ]
+              ]
+            },
+            {
+              "type": "details",
+              "title": "Che cosa può andare storto?",
+              "text": "- `Map.fromIterables` lancia un `ArgumentError` se le due liste hanno lunghezze diverse.\n- Esiste anche `Map.fromIterable`, ma i suoi callback ricevono `dynamic`. Il `for` nel letterale è più corto, e controllato."
+            }
+          ],
+          "question": {
+            "question": "Vuoi `{IT: Roma, FR: Parigi}`. Che cosa va nel buco?",
+            "options": [
+              "`Map.fromEntries(paesi, capitali)`",
+              "`Map.fromIterables(paesi, capitali)`",
+              "`{paesi: capitali}`"
+            ],
+            "answer": 1,
+            "explanation": "`fromIterables` accoppia le due liste, posto per posto. `fromEntries` vuole delle `MapEntry` già fatte, e `{paesi: capitali}` ha una chiave sola: la lista intera.",
+            "code": "void main() {\n  const paesi = ['IT', 'FR'];\n  const capitali = ['Roma', 'Parigi'];\n  final Map<String, String> mappa = ___;\n  print(mappa);\n}\n"
+          }
+        }
+      ],
+      "takeaways": [
+        "`mappa[k]` è nullable: una chiave che manca dà `null`, non un errore.",
+        "`putIfAbsent` crea al bisogno; `update` trasforma, e vuole `ifAbsent` se la chiave può mancare.",
+        "Per costruire una mappa usa il letterale con `for`; per scorrerla, `entries`."
+      ],
+      "updates": [
+        {
+          "kind": "added",
+          "since": "Dart 3.13",
+          "text": "Accanto a `Map.unmodifiable`, usato dal libro e che accetta chiavi e valori di qualsiasi tipo, c'è `Map.unmodifiableOf`: stessa copia bloccata, con i tipi controllati dal compilatore.",
+          "url": "https://api.dart.dev/dart-core/Map/Map.unmodifiableOf.html"
+        }
+      ],
+      "exercise": {
+        "prompt": "Completa `rubrica`: raggruppa i nomi per iniziale.\n\n- La chiave è l'iniziale in maiuscolo.\n- I nomi restano scritti come sono, in ordine di arrivo dentro ogni gruppo.",
+        "runtime": "dart",
+        "starter": "Map<String, List<String>> rubrica(List<String> nomi) =>\n    throw UnimplementedError();\n\nvoid main() {\n  final gruppi = rubrica(['Ada', 'leo', 'Anna', 'Luca']);\n  final a = gruppi['A']?.join(' ');\n  final l = gruppi['L']?.join(' ');\n  if (a != 'Ada Anna') throw StateError('In A trovo: $a');\n  if (l != 'leo Luca') throw StateError('In L trovo: $l');\n  if (gruppi.length != 2) {\n    throw StateError('Gruppi inattesi: ${gruppi.keys}');\n  }\n  print('✅ $gruppi');\n}\n",
+        "solution": "Map<String, List<String>> rubrica(List<String> nomi) {\n  final gruppi = <String, List<String>>{};\n  for (final nome in nomi) {\n    gruppi.putIfAbsent(nome[0].toUpperCase(), () => []).add(nome);\n  }\n  return gruppi;\n}\n\nvoid main() {\n  final gruppi = rubrica(['Ada', 'leo', 'Anna', 'Luca']);\n  final a = gruppi['A']?.join(' ');\n  final l = gruppi['L']?.join(' ');\n  if (a != 'Ada Anna') throw StateError('In A trovo: $a');\n  if (l != 'leo Luca') throw StateError('In L trovo: $l');\n  if (gruppi.length != 2) {\n    throw StateError('Gruppi inattesi: ${gruppi.keys}');\n  }\n  print('✅ $gruppi');\n}\n"
+      }
+    },
+    {
+      "id": "06-07",
+      "title": "Scegliere la struttura giusta",
+      "goal": "Scegliere la collezione in base a quello che fai più spesso.",
+      "bookSections": [
+        "6.3.1"
+      ],
+      "bookPages": "194-198",
+      "steps": [
+        {
+          "title": "Quanto costa un'operazione",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "`List`, `Set` e `Map` vanno bene quasi sempre. Le alternative di `dart:collection` cambiano due cose: l'**ordine** in cui scorri e il **costo** di certe operazioni. Il costo si scrive così:\n\n- O(1): sempre uguale, con 10 elementi o con 10.000;\n- O(log n): cresce pochissimo;\n- O(n): cresce in proporzione."
+            }
+          ],
+          "question": {
+            "question": "`removeAt(0)` toglie il primo di 10.000 elementi, e sposta indietro tutti gli altri. Quanto costa?",
+            "options": [
+              "O(1)",
+              "O(log n)",
+              "O(n)"
+            ],
+            "answer": 2,
+            "explanation": "Con il doppio degli elementi, il doppio degli spostamenti. Una `List` è imbattibile per indice e in fondo, lenta in testa."
+          }
+        },
+        {
+          "title": "Lavori ai due capi? Queue",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Una fila alla cassa: si entra in fondo, si esce davanti. Con una `List` ogni uscita costa O(n).\n\nUna `Queue` aggiunge e toglie ai due capi in O(1), di qua e di là: `add`, `addFirst`, `removeFirst`."
+            },
+            {
+              "type": "code",
+              "title": "La coda di stampa",
+              "runtime": "dart",
+              "code": "import 'dart:collection';\n\nvoid main() {\n  // Una coda: chi arriva prima esce prima.\n  final stampe = Queue<String>()\n    ..add('tesi')\n    ..add('ricetta')\n    ..addFirst('urgente');\n  while (stampe.isNotEmpty) {\n    print('stampo ${stampe.removeFirst()}');\n  }\n\n  // Una mappa sempre in ordine di chiave.\n  final scaglioni = SplayTreeMap<int, String>()\n    ..[1000] = 'oro'\n    ..[0] = 'base'\n    ..[500] = 'argento';\n  print(scaglioni); // {0: base, 500: argento, 1000: oro}\n\n  // Sa trovare la chiave più vicina: qui, lo scaglione di 750.\n  final soglia = scaglioni.lastKeyBefore(750 + 1);\n  print(scaglioni[soglia]); // argento\n\n  // L'ordine si può scegliere.\n  final classifica = SplayTreeSet<int>((a, b) => b.compareTo(a))\n    ..addAll([40, 90, 70]);\n  print(classifica.first); // 90\n}\n",
+              "focus": "  // Una coda: chi arriva prima esce prima.\n  final stampe = Queue<String>()\n    ..add('tesi')\n    ..add('ricetta')\n    ..addFirst('urgente');\n  while (stampe.isNotEmpty) {\n    print('stampo ${stampe.removeFirst()}');\n  }"
+            },
+            {
+              "type": "details",
+              "title": "Quante code esistono?",
+              "text": "Con `Queue()` ottieni una `ListQueue`, che usa un buffer circolare: di solito è la scelta migliore. La versione classica, a nodi, è `DoubleLinkedQueue`."
+            }
+          ],
+          "question": {
+            "question": "Che cosa stampa?",
+            "options": [
+              "`Ada`",
+              "`Mia`",
+              "`Leo`"
+            ],
+            "answer": 0,
+            "explanation": "`Mia` passa davanti con `addFirst`, ed è lei la prima a uscire. In testa resta `Ada`.",
+            "code": "import 'dart:collection';\n\nvoid main() {\n  final fila = Queue.of(['Ada', 'Leo'])..addFirst('Mia');\n  fila.removeFirst();\n  print(fila.first);\n}\n"
+          }
+        },
+        {
+          "title": "Sempre in ordine? SplayTree",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Vuoi gli scaglioni in ordine di soglia, anche mentre ne aggiungi. `SplayTreeMap` tiene ordinate le chiavi, `SplayTreeSet` gli elementi. Cercare e aggiungere costa O(log n).\n\nL'ordine puoi sceglierlo tu. In più trovano la chiave più vicina: `lastKeyBefore(751)` è la più alta sotto 751, qui 500."
+            },
+            {
+              "type": "code",
+              "title": "Quale scaglione per 750 punti?",
+              "runtime": "dart",
+              "code": "import 'dart:collection';\n\nvoid main() {\n  // Una coda: chi arriva prima esce prima.\n  final stampe = Queue<String>()\n    ..add('tesi')\n    ..add('ricetta')\n    ..addFirst('urgente');\n  while (stampe.isNotEmpty) {\n    print('stampo ${stampe.removeFirst()}');\n  }\n\n  // Una mappa sempre in ordine di chiave.\n  final scaglioni = SplayTreeMap<int, String>()\n    ..[1000] = 'oro'\n    ..[0] = 'base'\n    ..[500] = 'argento';\n  print(scaglioni); // {0: base, 500: argento, 1000: oro}\n\n  // Sa trovare la chiave più vicina: qui, lo scaglione di 750.\n  final soglia = scaglioni.lastKeyBefore(750 + 1);\n  print(scaglioni[soglia]); // argento\n\n  // L'ordine si può scegliere.\n  final classifica = SplayTreeSet<int>((a, b) => b.compareTo(a))\n    ..addAll([40, 90, 70]);\n  print(classifica.first); // 90\n}\n",
+              "focus": "  // Una mappa sempre in ordine di chiave.\n  final scaglioni = SplayTreeMap<int, String>()\n    ..[1000] = 'oro'\n    ..[0] = 'base'\n    ..[500] = 'argento';\n  print(scaglioni); // {0: base, 500: argento, 1000: oro}\n\n  // Sa trovare la chiave più vicina: qui, lo scaglione di 750.\n  final soglia = scaglioni.lastKeyBefore(750 + 1);\n  print(scaglioni[soglia]); // argento\n\n  // L'ordine si può scegliere.\n  final classifica = SplayTreeSet<int>((a, b) => b.compareTo(a))\n    ..addAll([40, 90, 70]);\n  print(classifica.first); // 90"
+            }
+          ],
+          "question": {
+            "question": "Che cosa stampa?",
+            "options": [
+              "`cab`",
+              "`abc`",
+              "`cba`"
+            ],
+            "answer": 1,
+            "explanation": "Conta la chiave, non l'ordine in cui l'hai inserita: 10, 20, 30. Una `Map` normale darebbe `cab`.",
+            "code": "import 'dart:collection';\n\nvoid main() {\n  final m = SplayTreeMap<int, String>()\n    ..[30] = 'c'\n    ..[10] = 'a'\n    ..[20] = 'b';\n  print(m.values.join());\n}\n"
+          }
+        },
+        {
+          "title": "Un albero guarda solo il confronto",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "`SplayTreeSet` e `SplayTreeMap` **non usano `==` né `hashCode`**. Guardano solo il confronto: quello di `Comparable`, o la funzione che passi.\n\nSe dà 0, per loro è un doppione, e il secondo non entra. Se confronti le persone per età, due coetanei diventano uno."
+            }
+          ],
+          "question": {
+            "question": "Ordini le parole per lunghezza. Che cosa stampa?",
+            "options": [
+              "`{re, mare, sole}`",
+              "`{re, sole, mare}`",
+              "`{re, sole}`"
+            ],
+            "answer": 2,
+            "explanation": "`sole` e `mare` hanno 4 lettere: il confronto dà 0, e `mare` non entra. Un secondo confronto, sul testo, le distinguerebbe.",
+            "code": "import 'dart:collection';\n\nvoid main() {\n  final parole = SplayTreeSet<String>(\n    (a, b) => a.length.compareTo(b.length),\n  )..addAll(['sole', 'mare', 're']);\n  print(parole);\n}\n"
+          }
+        },
+        {
+          "title": "LinkedList: nodi che sanno dove stanno",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Hai in mano una scheda del browser e vuoi portarla in testa. In una `List` dovresti prima cercarla.\n\nIn una `LinkedList` gli elementi sono i nodi stessi: oggetti che estendono `LinkedListEntry`. Ognuno si stacca e si sposta in O(1), senza ricerca. In cambio può stare in una lista sola."
+            },
+            {
+              "type": "code",
+              "title": "La scheda usata va davanti",
+              "runtime": "dart",
+              "code": "import 'dart:collection';\n\nfinal class Scheda(final String titolo)\n    extends LinkedListEntry<Scheda> {\n  @override\n  String toString() => titolo;\n}\n\nvoid main() {\n  final aperte = LinkedList<Scheda>();\n  final mail = Scheda('mail');\n  aperte.addAll([Scheda('home'), mail, Scheda('mappe')]);\n\n  // Porta in testa la scheda usata: nessuna ricerca.\n  mail.unlink();\n  aperte.addFirst(mail);\n  print(aperte); // (mail, home, mappe)\n  print(mail.next); // home\n}\n",
+              "focus": "final class Scheda(final String titolo)\n    extends LinkedListEntry<Scheda> {\n  @override\n  String toString() => titolo;\n}\n\nvoid main() {\n  final aperte = LinkedList<Scheda>();\n  final mail = Scheda('mail');\n  aperte.addAll([Scheda('home'), mail, Scheda('mappe')]);\n\n  // Porta in testa la scheda usata: nessuna ricerca.\n  mail.unlink();\n  aperte.addFirst(mail);\n  print(aperte); // (mail, home, mappe)\n  print(mail.next); // home"
+            }
+          ],
+          "question": {
+            "question": "Che cosa stampa?",
+            "options": [
+              "`(1, 3)`",
+              "`(1, 2, 3)`",
+              "Lancia un errore: manca l'indice di `due`"
+            ],
+            "answer": 0,
+            "explanation": "`due` sa in quale lista sta e chi ha accanto: gli basta `unlink()`. Niente indici, niente ricerche.",
+            "code": "import 'dart:collection';\n\nfinal class Nodo(final int n) extends LinkedListEntry<Nodo>;\n\nvoid main() {\n  final lista = LinkedList<Nodo>();\n  final due = Nodo(2);\n  lista.addAll([Nodo(1), due, Nodo(3)]);\n  due.unlink();\n  print(lista.map((nodo) => nodo.n));\n}\n"
+          }
+        },
+        {
+          "title": "Quale scelgo?",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Parti da `List`, `Set` e `Map`: una struttura che tutti sanno leggere vale più di una esotica. Con poche decine di elementi la differenza non si misura. Cambia quando un'operazione lenta si ripete su molti dati."
+            },
+            {
+              "type": "table",
+              "headers": [
+                "Struttura",
+                "Ordine",
+                "Sceglila quando"
+              ],
+              "rows": [
+                [
+                  "`List`",
+                  "indice",
+                  "leggi per posizione, aggiungi in fondo"
+                ],
+                [
+                  "`Queue` (`ListQueue`)",
+                  "inserimento",
+                  "aggiungi e togli ai due capi: O(1)"
+                ],
+                [
+                  "`LinkedList`",
+                  "inserimento",
+                  "stacchi o inserisci un nodo che hai già in mano"
+                ],
+                [
+                  "`Set`, `Map`",
+                  "inserimento",
+                  "cerchi un valore o una chiave: O(1) in media"
+                ],
+                [
+                  "`HashSet`, `HashMap`",
+                  "non garantito",
+                  "come sopra, e l'ordine non ti serve"
+                ],
+                [
+                  "`SplayTreeSet`, `SplayTreeMap`",
+                  "crescente",
+                  "ti servono sempre in ordine: O(log n)"
+                ]
+              ]
+            },
+            {
+              "type": "details",
+              "title": "Perché un Set normale ricorda l'ordine?",
+              "text": "`Set` e `Map` di serie sono in realtà `LinkedHashSet` e `LinkedHashMap`: tabelle hash che ricordano l'ordine di inserimento. L'ordine imprevedibile è quello di `HashSet` e `HashMap`."
+            }
+          ],
+          "question": {
+            "question": "Tieni gli ultimi 100 messaggi: i nuovi arrivano in fondo, i vecchi escono dalla testa. Che cosa usi?",
+            "options": [
+              "Una `List` con `removeAt(0)`",
+              "Una `Queue`",
+              "Uno `SplayTreeSet`"
+            ],
+            "answer": 1,
+            "explanation": "La `Queue` lavora ai due capi in un tempo che non dipende dai messaggi. La lista li sposterebbe tutti ogni volta; l'albero ordina per confronto, non per arrivo."
+          }
+        }
+      ],
+      "takeaways": [
+        "Parti da `List`, `Set` e `Map`: gli ultimi due ricordano l'ordine di inserimento.",
+        "`Queue` per lavorare ai due capi, `SplayTree…` per averli sempre ordinati.",
+        "Gli alberi riconoscono i doppioni dal confronto, non da `==`."
+      ],
+      "updates": [
+        {
+          "kind": "changed",
+          "since": "Dart 3.0",
+          "text": "L'esempio del libro con `class ... extends LinkedListEntry` non compila: da Dart 3.0 la classe è `base` (si estende ma non si implementa), quindi chi la estende deve essere dichiarato `final`, `base` o `sealed`.",
+          "url": "https://github.com/dart-lang/sdk/blob/main/CHANGELOG.md#300---2023-05-10"
+        }
+      ],
+      "exercise": {
+        "prompt": "Completa `sommeMobili`: per ogni nuovo valore restituisce la somma degli ultimi `n`, o di quelli arrivati finora se sono meno.\n\nCon `[1, 2, 3, 4, 5]` e `n` uguale a 3 ottieni `1 3 6 9 12`. Tieni gli ultimi valori in una `Queue`, senza risommare tutto ogni volta.",
+        "runtime": "dart",
+        "starter": "import 'dart:collection';\n\nList<int> sommeMobili(List<int> valori, int n) =>\n    throw UnimplementedError();\n\nvoid verifica(List<int> valori, int n, String attese) {\n  final somme = sommeMobili(valori, n).join(' ');\n  if (somme != attese) {\n    throw StateError('$valori con n = $n dà: $somme');\n  }\n}\n\nvoid main() {\n  verifica([1, 2, 3, 4, 5], 3, '1 3 6 9 12');\n  verifica([5, 5], 1, '5 5');\n  verifica([], 4, '');\n  print('✅ La finestra scorre in O(1)');\n}\n",
+        "solution": "import 'dart:collection';\n\nList<int> sommeMobili(List<int> valori, int n) {\n  final finestra = Queue<int>();\n  final somme = <int>[];\n  var somma = 0;\n  for (final valore in valori) {\n    finestra.add(valore);\n    somma += valore;\n    if (finestra.length > n) somma -= finestra.removeFirst();\n    somme.add(somma);\n  }\n  return somme;\n}\n\nvoid verifica(List<int> valori, int n, String attese) {\n  final somme = sommeMobili(valori, n).join(' ');\n  if (somme != attese) {\n    throw StateError('$valori con n = $n dà: $somme');\n  }\n}\n\nvoid main() {\n  verifica([1, 2, 3, 4, 5], 3, '1 3 6 9 12');\n  verifica([5, 5], 1, '5 5');\n  verifica([], 4, '');\n  print('✅ La finestra scorre in O(1)');\n}\n"
+      }
+    },
+    {
+      "id": "06-08",
+      "title": "Iterable e iteratori",
+      "goal": "Capire che cosa fa un `for-in`, e farlo funzionare con una classe tua.",
+      "bookSections": [
+        "6.3.2"
+      ],
+      "bookPages": "198-202",
+      "steps": [
+        {
+          "title": "Dentro un for-in c'è un cursore",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "`List` e `Set` si scorrono con lo stesso `for-in` perché sono `Iterable`: ti danno un **iteratore**, un cursore che avanza di un elemento alla volta.\n\n- `moveNext()` va avanti, e dice se c'è qualcosa;\n- `current` legge l'elemento.\n\nAll'inizio il cursore sta **prima** del primo elemento."
+            },
+            {
+              "type": "code",
+              "title": "Lo stesso ciclo, a mano",
+              "runtime": "dart",
+              "code": "void main() {\n  const giorni = ['lun', 'mar', 'mer'];\n\n  for (final giorno in giorni) {\n    print(giorno);\n  }\n\n  // La stessa cosa, a mano.\n  final cursore = giorni.iterator;\n  while (cursore.moveNext()) {\n    print(cursore.current.toUpperCase());\n  }\n\n  // Serve anche l'indice? Non tornare al for con i++.\n  for (final (i, giorno) in giorni.indexed) {\n    print('$i: $giorno');\n  }\n}\n",
+              "focus": "  for (final giorno in giorni) {\n    print(giorno);\n  }\n\n  // La stessa cosa, a mano.\n  final cursore = giorni.iterator;\n  while (cursore.moveNext()) {\n    print(cursore.current.toUpperCase());\n  }"
+            }
+          ],
+          "question": {
+            "question": "Che cosa stampa?",
+            "options": [
+              "`10`",
+              "`30`",
+              "`20`"
+            ],
+            "answer": 2,
+            "explanation": "Il primo `moveNext()` porta sul 10, il secondo sul 20. In altri linguaggi c'è `next()`, in Dart no.",
+            "code": "void main() {\n  final cursore = [10, 20, 30].iterator;\n  cursore.moveNext();\n  cursore.moveNext();\n  print(cursore.current);\n}\n"
+          }
+        },
+        {
+          "title": "Iterable non promette un indice",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Un `Iterable` promette solo di farsi scorrere. Può non avere un indice, né sapere quanto è lungo senza scorrere tutto.\n\nTi serve la posizione? Non tornare al `for` con `i++`: scorri `valori.indexed`.\n\n`Map` non è un `Iterable`. Lo sono `keys`, `values` ed `entries`."
+            }
+          ],
+          "question": {
+            "question": "Che cosa succede?",
+            "options": [
+              "Stampa `2`",
+              "Non compila: un `Iterable` non ha `[]`",
+              "Stampa `4`"
+            ],
+            "answer": 1,
+            "explanation": "`where` restituisce un `Iterable`, non una lista. Usa `pari.first`, oppure `pari.toList()` se ti servono gli indici.",
+            "code": "void main() {\n  final pari = [1, 2, 4].where((n) => n.isEven);\n  print(pari[0]);\n}\n"
+          }
+        },
+        {
+          "title": "Rendi iterabile una tua classe",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Estendi `Iterable<T>` e scrivi un solo membro: `iterator`. In cambio arriva tutto il resto: `map`, `where`, `length`, `contains`.\n\nIl caso più semplice: la classe contiene già una lista. Restituisci il **suo** `iterator`."
+            },
+            {
+              "type": "code",
+              "title": "Una playlist nel for-in",
+              "code": "class Playlist(final List<String> _brani) extends Iterable<String> {\n  @override\n  Iterator<String> get iterator => _brani.iterator;\n}\n\nvoid main() {\n  final mix = Playlist(['Intro', 'Finale']);\n  for (final brano in mix) {\n    print(brano);\n  }\n  print(mix.map((b) => b.toUpperCase()).join(', '));\n}\n",
+              "runtime": "dart"
+            },
+            {
+              "type": "details",
+              "title": "Serve davvero?",
+              "text": "Chieditelo: esporre la lista, `classe.brani`, è spesso più chiaro che rendere iterabile tutta la classe.\n\nSe la tua classe estende già qualcos'altro, `Iterable` si può usare anche come mixin, dopo `with`."
+            }
+          ],
+          "question": {
+            "question": "Che cosa va nel buco?",
+            "options": [
+              "`Iterator<String> get iterator`",
+              "`Iterable<String> get iterator`",
+              "`Iterator<String> iterator()`"
+            ],
+            "answer": 0,
+            "explanation": "`iterator` è un getter, non un metodo, e restituisce il cursore: un `Iterator`. `Iterable` è la cosa che si scorre.",
+            "code": "class Settimana extends Iterable<String> {\n  final _giorni = const ['lun', 'mar', 'mer'];\n\n  @override\n  ___ => _giorni.iterator;\n}\n"
+          }
+        },
+        {
+          "title": "sync*: un valore alla volta",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "E se i valori non stanno in una lista, ma si calcolano? Una funzione `sync*` li consegna con `yield`: ne dà uno, va in pausa, e riparte quando ne chiedi un altro."
+            },
+            {
+              "type": "code",
+              "title": "Una sequenza infinita, ma innocua",
+              "code": "Iterable<int> potenzeDiDue() sync* {\n  var valore = 1;\n  while (true) {\n    yield valore;\n    valore *= 2;\n  }\n}\n\nvoid main() {\n  print(potenzeDiDue().take(6).toList()); // [1, 2, 4, 8, 16, 32]\n}\n",
+              "runtime": "dart"
+            },
+            {
+              "type": "note",
+              "text": "Con `take(6)` calcola solo sei valori. `potenzeDiDue().toList()` invece non finirebbe mai."
+            }
+          ],
+          "question": {
+            "question": "Che cosa stampa?",
+            "options": [
+              "`via / ancora / 1`",
+              "`1`",
+              "`via / 1`"
+            ],
+            "answer": 2,
+            "explanation": "`first` chiede un valore solo. La funzione arriva al primo `yield` e resta lì: `ancora` non viene mai stampato.",
+            "code": "Iterable<int> conta() sync* {\n  print('via');\n  yield 1;\n  print('ancora');\n  yield 2;\n}\n\nvoid main() => print(conta().first);\n"
+          }
+        },
+        {
+          "title": "Un Iterator scritto a mano",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Serve di rado, quando vuoi il controllo totale: una classe che `implements Iterator<T>`, con `current` e `moveNext()`.\n\nAttento a un errore tipico: `iterator` deve restituire un cursore **nuovo** a ogni lettura. Altrimenti il secondo ciclo parte già finito."
+            },
+            {
+              "type": "code",
+              "title": "Un conto alla rovescia",
+              "code": "class _Discesa(var int _prossimo) implements Iterator<int> {\n  @override\n  int current = 0;\n\n  @override\n  bool moveNext() {\n    if (_prossimo < 0) return false;\n    current = _prossimo--;\n    return true;\n  }\n}\n\nclass ContoAllaRovescia(final int da) extends Iterable<int> {\n  @override\n  Iterator<int> get iterator => _Discesa(da); // nuovo ogni volta\n}\n\nvoid main() {\n  final conto = ContoAllaRovescia(3);\n  print(conto.toList()); // [3, 2, 1, 0]\n  print(conto.length); // 4: si può ripercorrere\n}\n",
+              "runtime": "dart",
+              "focus": "class _Discesa(var int _prossimo) implements Iterator<int> {\n  @override\n  int current = 0;\n\n  @override\n  bool moveNext() {\n    if (_prossimo < 0) return false;\n    current = _prossimo--;\n    return true;\n  }\n}\n\nclass ContoAllaRovescia(final int da) extends Iterable<int> {\n  @override\n  Iterator<int> get iterator => _Discesa(da); // nuovo ogni volta\n}"
+            }
+          ],
+          "question": {
+            "question": "Che cosa stampa?",
+            "options": [
+              "`[1, 2] / [1, 2]`",
+              "`[1, 2] / []`",
+              "`[] / []`"
+            ],
+            "answer": 1,
+            "explanation": "Il cursore è uno solo, creato insieme all'oggetto. Il primo `toList` lo porta in fondo, e il secondo lo trova già finito.",
+            "code": "class Fila extends Iterable<int> {\n  final _cursore = [1, 2].iterator;\n\n  @override\n  Iterator<int> get iterator => _cursore;\n}\n\nvoid main() {\n  final fila = Fila();\n  print(fila.toList());\n  print(fila.toList());\n}\n"
+          }
+        }
+      ],
+      "takeaways": [
+        "Un `for-in` è un `while` su `moveNext()` che legge `current`.",
+        "Estendi `Iterable<T>` e scrivi `iterator`: tutti gli altri metodi arrivano gratis.",
+        "Per valori calcolati usa `sync*`; un `Iterator` a mano serve di rado."
+      ],
+      "updates": [
+        {
+          "kind": "changed",
+          "since": "Dart 3.0",
+          "text": "Il libro scrive `extends Iterator` e `extends IterableBase`. `Iterator` oggi è un'interfaccia e si può solo implementare; `IterableBase` è rimasto come semplice alias: si estende direttamente `Iterable`.",
+          "url": "https://github.com/dart-lang/sdk/blob/main/CHANGELOG.md#300---2023-05-10"
+        },
+        {
+          "kind": "added",
+          "since": "Dart 3.8",
+          "text": "Se hai già un iteratore e ti serve un `Iterable`, `Iterable.withIterator(() => ...)` lo crea senza dichiarare una classe.",
+          "url": "https://api.dart.dev/dart-core/Iterable/Iterable.withIterator.html"
+        }
+      ],
+      "exercise": {
+        "prompt": "Rendi iterabile `Intervallo`: scorre gli interi da `da` ad `a`, estremi compresi. `Intervallo(3, 6)` dà 3, 4, 5, 6.\n\nScegli tu tra una funzione `sync*` e un `Iterator` scritto a mano.",
+        "runtime": "dart",
+        "starter": "class Intervallo(final int da, final int a) extends Iterable<int> {\n  @override\n  Iterator<int> get iterator => throw UnimplementedError();\n}\n\nvoid main() {\n  final mesi = Intervallo(3, 6);\n  final visti = <int>[];\n  for (final mese in mesi) {\n    visti.add(mese);\n  }\n  if (visti.join(' ') != '3 4 5 6') {\n    throw StateError('Ho visto $visti');\n  }\n  if (mesi.length != 4) {\n    throw StateError('Al secondo giro ne trovo ${mesi.length}.');\n  }\n  if (Intervallo(5, 4).isNotEmpty) {\n    throw StateError('Da 5 a 4 non c\\'è niente.');\n  }\n  print('✅ Pari: ${mesi.where((m) => m.isEven).toList()}');\n}\n",
+        "solution": "class Intervallo(final int da, final int a) extends Iterable<int> {\n  Iterable<int> _valori() sync* {\n    for (var i = da; i <= a; i++) {\n      yield i;\n    }\n  }\n\n  @override\n  Iterator<int> get iterator => _valori().iterator;\n}\n\nvoid main() {\n  final mesi = Intervallo(3, 6);\n  final visti = <int>[];\n  for (final mese in mesi) {\n    visti.add(mese);\n  }\n  if (visti.join(' ') != '3 4 5 6') {\n    throw StateError('Ho visto $visti');\n  }\n  if (mesi.length != 4) {\n    throw StateError('Al secondo giro ne trovo ${mesi.length}.');\n  }\n  if (Intervallo(5, 4).isNotEmpty) {\n    throw StateError('Da 5 a 4 non c\\'è niente.');\n  }\n  print('✅ Pari: ${mesi.where((m) => m.isEven).toList()}');\n}\n"
+      }
+    },
+    {
+      "id": "06-09",
+      "title": "Trasformare collezioni a catena",
+      "goal": "Filtrare, convertire e sommare dati, e sapere quando il lavoro avviene davvero.",
+      "bookSections": [
+        "6.D1"
+      ],
+      "bookPages": "204-206",
+      "steps": [
+        {
+          "title": "Filtra, trasforma, riassumi",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Quanto hai incassato? Prendi gli ordini pagati, leggi il prezzo, somma. I metodi di `Iterable` si scrivono nello stesso ordine:\n\n- `where` tiene quelli giusti;\n- `map` li trasforma;\n- `fold` li somma, partendo da 0.\n\nNiente variabili temporanee, e l'originale non viene toccato."
+            },
+            {
+              "type": "code",
+              "title": "Dal filtro al totale",
+              "runtime": "dart",
+              "code": "class Ordine(\n  final String cliente,\n  final int centesimi, {\n  final bool pagato = true,\n});\n\nvoid main() {\n  final ordini = [\n    Ordine('Ada', 1200),\n    Ordine('Leo', 800, pagato: false),\n    Ordine('Ada', 500),\n  ];\n\n  final incasso = ordini\n      .where((o) => o.pagato)\n      .map((o) => o.centesimi)\n      .fold(0, (totale, c) => totale + c);\n  print(incasso); // 1700\n\n  print(ordini.map((o) => o.cliente).toSet()); // {Ada, Leo}\n  print(ordini.any((o) => !o.pagato)); // true\n  print(ordini.every((o) => o.centesimi > 0)); // true\n\n  final grande = ordini.where((o) => o.centesimi > 5000).firstOrNull;\n  print(grande?.cliente ?? 'nessun ordine grande');\n}\n",
+              "focus": "  final ordini = [\n    Ordine('Ada', 1200),\n    Ordine('Leo', 800, pagato: false),\n    Ordine('Ada', 500),\n  ];\n\n  final incasso = ordini\n      .where((o) => o.pagato)\n      .map((o) => o.centesimi)\n      .fold(0, (totale, c) => totale + c);\n  print(incasso); // 1700"
+            }
+          ],
+          "question": {
+            "question": "Che cosa stampa?",
+            "options": [
+              "`[40, 90, 70]`",
+              "`[90, 70]`",
+              "`[9, 7]`"
+            ],
+            "answer": 1,
+            "explanation": "`where` scarta il 4, poi `map` moltiplica quello che resta. L'ordine degli elementi non cambia.",
+            "code": "void main() {\n  final voti = [4, 9, 7];\n  print(voti.where((v) => v > 5).map((v) => v * 10).toList());\n}\n"
+          }
+        },
+        {
+          "title": "Senza un finale non succede niente",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "`where` e `map` sono **lazy**, pigri: non fanno nulla finché qualcuno non chiede i valori. Sono una ricetta, non il piatto.\n\nServe un metodo **finale**, come `toList` o `fold`, che li legga davvero."
+            },
+            {
+              "type": "details",
+              "title": "Allora come stampo ogni elemento?",
+              "text": "Con un `for-in`. `map` serve a trasformare, non a eseguire qualcosa per ogni elemento: `lista.map(print);` non stampa niente."
+            }
+          ],
+          "question": {
+            "question": "Che cosa stampa?",
+            "options": [
+              "`inizio / 1 / 2 / fine`",
+              "`inizio / null / null / fine`",
+              "`inizio / fine`"
+            ],
+            "answer": 2,
+            "explanation": "Nessuno legge il risultato di `map`, quindi la funzione non viene mai chiamata.",
+            "code": "void main() {\n  print('inizio');\n  [1, 2].map((n) => print(n));\n  print('fine');\n}\n"
+          }
+        },
+        {
+          "title": "Ogni lettura ricomincia da capo",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Un `Iterable` lazy non conserva i risultati: ogni volta che lo leggi, rifà il lavoro.\n\nSe il risultato ti serve più volte, chiudi la catena con `toList()`: calcola una volta e lo conserva."
+            },
+            {
+              "type": "code",
+              "title": "Contiamo le chiamate",
+              "runtime": "dart",
+              "code": "void main() {\n  var chiamate = 0;\n  final doppi = [1, 2, 3].map((n) {\n    chiamate++;\n    return n * 2;\n  });\n  print(chiamate); // 0: nessuno ha ancora chiesto niente\n\n  print(doppi.first); // 2\n  print(chiamate); // 1: calcolato solo il primo\n\n  doppi.toList();\n  doppi.toList();\n  print(chiamate); // 7: ogni giro ricomincia da capo\n\n  final pronti = doppi.toList(); // calcola e conserva\n  final prima = chiamate;\n  print('${pronti.last} ${pronti.first}');\n  print(chiamate == prima); // true: nessun ricalcolo\n}\n",
+              "focus": "  var chiamate = 0;\n  final doppi = [1, 2, 3].map((n) {\n    chiamate++;\n    return n * 2;\n  });\n  print(chiamate); // 0: nessuno ha ancora chiesto niente\n\n  print(doppi.first); // 2\n  print(chiamate); // 1: calcolato solo il primo\n\n  doppi.toList();\n  doppi.toList();\n  print(chiamate); // 7: ogni giro ricomincia da capo"
+            }
+          ],
+          "question": {
+            "question": "Che cosa stampa?",
+            "options": [
+              "`4`",
+              "`2`",
+              "`0`"
+            ],
+            "answer": 0,
+            "explanation": "Due elementi per due letture: quattro chiamate. Con `final doppi = [...].map(...).toList()` sarebbero due, anche leggendo il risultato dieci volte.",
+            "code": "void main() {\n  var chiamate = 0;\n  final doppi = [1, 2].map((n) {\n    chiamate++;\n    return n * 2;\n  });\n  doppi.toList();\n  doppi.toList();\n  print(chiamate);\n}\n"
+          }
+        },
+        {
+          "title": "I passaggi intermedi",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Restituiscono un altro `Iterable`, quindi puoi metterli in fila. E sono tutti lazy."
+            },
+            {
+              "type": "table",
+              "headers": [
+                "Metodo",
+                "Che cosa fa"
+              ],
+              "rows": [
+                [
+                  "`where`, `whereType<T>`",
+                  "tiene chi supera il test, o chi è di tipo `T`"
+                ],
+                [
+                  "`map`",
+                  "converte ogni elemento"
+                ],
+                [
+                  "`expand`",
+                  "da ogni elemento ne ricava zero o più"
+                ],
+                [
+                  "`take`, `skip`",
+                  "i primi n, tutti tranne i primi n"
+                ],
+                [
+                  "`followedBy`",
+                  "accoda un altro iterabile"
+                ],
+                [
+                  "`indexed`, `nonNulls`",
+                  "aggiunge l'indice, toglie i null"
+                ]
+              ]
+            }
+          ],
+          "question": {
+            "question": "Che cosa stampa?",
+            "options": [
+              "`[c]`",
+              "`[a, b, c]`",
+              "`[b, c]`"
+            ],
+            "answer": 2,
+            "explanation": "`expand` apre ogni riga in parole: `a`, `b`, `c`. Poi `skip(1)` salta la prima.",
+            "code": "void main() {\n  final righe = ['a b', 'c'];\n  print(righe.expand((r) => r.split(' ')).skip(1).toList());\n}\n"
+          }
+        },
+        {
+          "title": "I metodi finali",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Questi leggono i valori e danno il risultato."
+            },
+            {
+              "type": "table",
+              "headers": [
+                "Metodo",
+                "Che cosa dà"
+              ],
+              "rows": [
+                [
+                  "`toList`, `toSet`, `join`",
+                  "tutto, raccolto in una lista, un set o una stringa"
+                ],
+                [
+                  "`any`, `every`, `contains`",
+                  "sì o no, e si fermano appena lo sanno"
+                ],
+                [
+                  "`firstOrNull`, `elementAtOrNull`",
+                  "un elemento, o null se manca"
+                ],
+                [
+                  "`reduce`, `fold`",
+                  "tutto combinato in un valore"
+                ]
+              ]
+            }
+          ],
+          "question": {
+            "question": "La lista è vuota. Che cosa stampa?",
+            "options": [
+              "`true / false / null`",
+              "`false / false / null`",
+              "Lancia uno `StateError`"
+            ],
+            "answer": 0,
+            "explanation": "`every` è `true` perché nessun elemento smentisce la condizione, e `any` è `false` perché nessuno la soddisfa. `firstOrNull` non lancia: dà null.",
+            "code": "void main() {\n  final vuota = <int>[];\n  print(vuota.every((n) => n > 0));\n  print(vuota.any((n) => n > 0));\n  print(vuota.firstOrNull);\n}\n"
+          }
+        },
+        {
+          "title": "reduce o fold? Nel dubbio, fold",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Tutti e due riducono la collezione a un valore solo.\n\n- `reduce` combina gli elementi tra loro: il risultato ha il **loro stesso tipo**. Su una collezione vuota lancia uno `StateError`.\n- `fold` parte da un valore che scegli tu: funziona anche a vuoto, e può cambiare tipo."
+            }
+          ],
+          "question": {
+            "question": "Vuoi il totale degli ordini. Che cosa succede?",
+            "options": [
+              "Stampa `800`",
+              "Non compila: `reduce` deve restituire un `Ordine`",
+              "Compila, ma lancia uno `StateError`"
+            ],
+            "answer": 1,
+            "explanation": "Da due `Ordine` deve uscire un `Ordine`, e la somma è un `int`. Usa `fold(0, (tot, o) => tot + o.centesimi)`.",
+            "code": "class Ordine(final int centesimi);\n\nvoid main() {\n  final ordini = [Ordine(500), Ordine(300)];\n  print(ordini.reduce((a, b) => a.centesimi + b.centesimi));\n}\n"
+          }
+        }
+      ],
+      "takeaways": [
+        "I passaggi intermedi sono lazy: senza un metodo finale non succede niente.",
+        "Un `Iterable` lazy si ricalcola a ogni lettura; `toList()` fissa il risultato.",
+        "`fold` ha un valore iniziale e funziona sempre; `reduce` vuole almeno un elemento."
+      ],
+      "updates": [
+        {
+          "kind": "added",
+          "since": "Dart 3.0",
+          "text": "Il libro non cita i getter `nonNulls`, `indexed`, `firstOrNull`, `lastOrNull`, `singleOrNull` e il metodo `elementAtOrNull`, arrivati nel core proprio con Dart 3.0: prima servivano `package:collection` o un controllo a mano.",
+          "url": "https://github.com/dart-lang/sdk/blob/main/CHANGELOG.md#300---2023-05-10"
+        }
+      ],
+      "exercise": {
+        "prompt": "Completa `podio` concatenando i metodi: i nomi dei primi tre con almeno 60 punti, dal punteggio più alto, in maiuscolo e separati da ` > `.\n\nAttento a `sort`, che ordina sul posto: la lista ricevuta non deve cambiare.",
+        "runtime": "dart",
+        "starter": "typedef Risultato = ({String nome, int punti});\n\nString podio(List<Risultato> risultati) => throw UnimplementedError();\n\nvoid main() {\n  final gara = <Risultato>[\n    (nome: 'ada', punti: 88),\n    (nome: 'leo', punti: 45),\n    (nome: 'mia', punti: 97),\n    (nome: 'ugo', punti: 60),\n    (nome: 'eva', punti: 61),\n  ];\n  final ottenuto = podio(gara);\n  if (ottenuto != 'MIA > ADA > EVA') {\n    throw StateError('Podio ottenuto: \"$ottenuto\"');\n  }\n  if (gara.first.nome != 'ada') {\n    throw StateError('Hai riordinato la lista originale.');\n  }\n  if (podio([]) != '') throw StateError('Senza gara, niente podio.');\n  print('✅ $ottenuto');\n}\n",
+        "solution": "typedef Risultato = ({String nome, int punti});\n\nString podio(List<Risultato> risultati) {\n  final promossi = risultati.where((r) => r.punti >= 60).toList()\n    ..sort((a, b) => b.punti.compareTo(a.punti));\n  return promossi\n      .take(3)\n      .map((r) => r.nome.toUpperCase())\n      .join(' > ');\n}\n\nvoid main() {\n  final gara = <Risultato>[\n    (nome: 'ada', punti: 88),\n    (nome: 'leo', punti: 45),\n    (nome: 'mia', punti: 97),\n    (nome: 'ugo', punti: 60),\n    (nome: 'eva', punti: 61),\n  ];\n  final ottenuto = podio(gara);\n  if (ottenuto != 'MIA > ADA > EVA') {\n    throw StateError('Podio ottenuto: \"$ottenuto\"');\n  }\n  if (gara.first.nome != 'ada') {\n    throw StateError('Hai riordinato la lista originale.');\n  }\n  if (podio([]) != '') throw StateError('Senza gara, niente podio.');\n  print('✅ $ottenuto');\n}\n"
+      }
+    },
+    {
+      "id": "06-10",
+      "title": "Copiare e convertire: of, from, toList",
+      "goal": "Copiare una lista, anche cambiandole tipo, senza sorprese a runtime.",
+      "bookSections": [
+        "6.3.3",
+        "6.D2"
+      ],
+      "bookPages": "202-203, 206-207",
+      "steps": [
+        {
+          "title": "Una List<int> è una List<num>",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Un `int` è un `num`. E una `List<int>` è una `List<num>`? In Dart **sì**. Così una funzione che legge numeri accetta anche una lista di interi.\n\nIl rapporto fra i tipi si conserva dentro le parentesi angolari: si chiama **covarianza**. Il contrario, una `List<num>` al posto di una `List<int>`, è vietato."
+            },
+            {
+              "type": "details",
+              "title": "E negli altri linguaggi?",
+              "text": "In alcuni i generics sono **invarianti**: vale solo il tipo identico, e una lista di interi non può fare da lista di numeri."
+            }
+          ],
+          "question": {
+            "question": "Che cosa stampa?",
+            "options": [
+              "`6`",
+              "Non compila: serve una `List<num>`",
+              "Lancia un `TypeError`"
+            ],
+            "answer": 0,
+            "explanation": "Ogni `int` della lista è un `num`, quindi leggere va sempre bene.",
+            "code": "num somma(List<num> valori) =>\n    valori.fold(0, (totale, n) => totale + n);\n\nvoid main() {\n  final List<int> interi = [1, 2, 3];\n  print(somma(interi));\n}\n"
+          }
+        },
+        {
+          "title": "Leggere è sicuro, scrivere no",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Attraverso il tipo `List<num>` il compilatore ti lascia aggiungere `1.5`. Ma l'oggetto è ancora una `List<int>`: Dart se ne accorge a runtime, e lancia un `TypeError`.\n\nDevi scriverci? Crea una lista del tipo giusto: `List<num>.of(interi)`."
+            },
+            {
+              "type": "code",
+              "title": "Lo stesso oggetto, visto più largo",
+              "runtime": "dart",
+              "code": "num somma(List<num> valori) =>\n    valori.fold(0, (totale, n) => totale + n);\n\nvoid main() {\n  final List<int> interi = [1, 2, 3];\n  print(somma(interi)); // 6: leggere è sempre sicuro\n\n  final List<num> numeri = interi; // stesso oggetto\n  try {\n    numeri.add(1.5);\n  } on TypeError {\n    print('È ancora una List<int>');\n  }\n\n  // Se devi scriverci, creane una del tipo giusto.\n  final veri = List<num>.of(interi)..add(1.5);\n  print(veri); // [1, 2, 3, 1.5]\n\n  // final List<int> x = <num>[1, 2]; // errore\n}\n",
+              "focus": "  final List<int> interi = [1, 2, 3];\n  print(somma(interi)); // 6: leggere è sempre sicuro\n\n  final List<num> numeri = interi; // stesso oggetto\n  try {\n    numeri.add(1.5);\n  } on TypeError {\n    print('È ancora una List<int>');\n  }\n\n  // Se devi scriverci, creane una del tipo giusto.\n  final veri = List<num>.of(interi)..add(1.5);\n  print(veri); // [1, 2, 3, 1.5]"
+            }
+          ],
+          "question": {
+            "question": "Che cosa succede?",
+            "options": [
+              "Non compila",
+              "Stampa `[a, 1]`",
+              "Compila, e lancia un `TypeError`"
+            ],
+            "answer": 2,
+            "explanation": "Per il compilatore è una `List<Object>`, e un `int` ci può stare. L'oggetto però è una `List<String>`, e rifiuta il numero.",
+            "code": "void main() {\n  final List<Object> cose = <String>['a'];\n  cose.add(1);\n  print(cose);\n}\n"
+          }
+        },
+        {
+          "title": "Una copia ha gli stessi elementi",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "`List.of(altra)`, `altra.toList()` e `[...altra]` fanno la stessa copia, con il tipo controllato dal compilatore. `of` può anche allargarlo, da `int` a `num`.\n\nLa copia è **superficiale**: la lista è nuova, gli elementi sono gli stessi oggetti."
+            },
+            {
+              "type": "details",
+              "title": "E per una copia profonda?",
+              "text": "Ricrea anche gli elementi, per esempio con `copyWith` (capitolo 4).\n\nQuesti modi di copiare, `of` e il `from` del prossimo passo, valgono anche per `Set` e `Map`."
+            }
+          ],
+          "question": {
+            "question": "Che cosa stampa?",
+            "options": [
+              "`[[1]] / [[1, 9], [2]]`",
+              "`[[1, 9]] / [[1, 9], [2]]`",
+              "`[[1, 9], [2]] / [[1, 9], [2]]`"
+            ],
+            "answer": 1,
+            "explanation": "La lista `[2]` finisce solo in `b`, perché `b` è una lista nuova. Il 9 si vede in tutte e due: la prima riga è lo stesso oggetto.",
+            "code": "void main() {\n  final a = [\n    [1],\n  ];\n  final b = a.toList();\n  b.add([2]);\n  b[0].add(9);\n  print(a);\n  print(b);\n}\n"
+          }
+        },
+        {
+          "title": "Restringere: from controlla ogni elemento",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Un JSON ti dà una `List<Object?>`. Tu sai che contiene stringhe, il compilatore no: `of` non compila.\n\n`List<String>.from(grezzi)` accetta tutto e controlla **ogni elemento a runtime**. Se uno è sbagliato, lancia un `TypeError`."
+            },
+            {
+              "type": "code",
+              "title": "Da un JSON a un tipo preciso",
+              "runtime": "dart",
+              "code": "import 'dart:convert';\n\nvoid main() {\n  final Object? json = jsonDecode('{\"tag\": [\"dart\", \"web\"]}');\n\n  if (json case {'tag': final List<Object?> grezzi}) {\n    // final tag = List<String>.of(grezzi); // errore: Object?\n    final tag = List<String>.from(grezzi); // verifica ognuno\n    print(tag.map((t) => t.toUpperCase()).toList());\n  }\n\n  // Un elemento sbagliato fa fallire from...\n  final misti = <Object>['a', 1, 'b'];\n  try {\n    List<String>.from(misti);\n  } on TypeError {\n    print('1 non è una String');\n  }\n  // ...whereType invece lo scarta.\n  print(misti.whereType<String>().toList()); // [a, b]\n\n  // Senza tipo, from perde quello che avevi.\n  final persa = List.from([1, 2]);\n  print(persa is List<int>); // false: è List<dynamic>\n}\n",
+              "focus": "  final Object? json = jsonDecode('{\"tag\": [\"dart\", \"web\"]}');\n\n  if (json case {'tag': final List<Object?> grezzi}) {\n    // final tag = List<String>.of(grezzi); // errore: Object?\n    final tag = List<String>.from(grezzi); // verifica ognuno\n    print(tag.map((t) => t.toUpperCase()).toList());\n  }"
+            },
+            {
+              "type": "details",
+              "title": "Posso scrivere solo List.from?",
+              "text": "Meglio di no. Senza tipo perdi quello che avevi: `List.from([1, 2])` è una `List<dynamic>`, non una `List<int>`."
+            }
+          ],
+          "question": {
+            "question": "La lista contiene solo interi. Che cosa va nel buco?",
+            "options": [
+              "`List<int>.of(lista)`",
+              "`lista as List<int>`",
+              "`List<int>.from(lista)`"
+            ],
+            "answer": 2,
+            "explanation": "`from` guarda gli elementi uno a uno. `of` non compila, perché vuole già degli `int`. `as` compila ma lancia un errore: guarda il tipo della lista, non che cosa c'è dentro.",
+            "code": "void main() {\n  final lista = <Object>[1, 2];\n  final List<int> numeri = ___;\n  print(numeri.length);\n}\n"
+          }
+        },
+        {
+          "title": "whereType scarta gli intrusi",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "`from` si ferma al primo elemento sbagliato. Se invece vuoi solo lasciarlo fuori, usa `whereType<T>()`: tiene quelli del tipo giusto e ignora gli altri.\n\nÈ lazy, quindi chiudi con `toList()`."
+            },
+            {
+              "type": "details",
+              "title": "E cast<T>()?",
+              "text": "Non copia affatto: avvolge l'originale e controlla a ogni lettura. Di solito conviene `List<T>.from`."
+            }
+          ],
+          "question": {
+            "question": "Che cosa stampa?",
+            "options": [
+              "`[a, b]`",
+              "`[a, null, b]`",
+              "Lancia un `TypeError`"
+            ],
+            "answer": 0,
+            "explanation": "Il numero viene scartato, senza lasciare buchi. Con `List<String>.from(misti)` avresti avuto il `TypeError`.",
+            "code": "void main() {\n  final misti = <Object>['a', 1, 'b'];\n  print(misti.whereType<String>().toList());\n}\n"
+          }
+        },
+        {
+          "title": "Nelle funzioni si va al contrario",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Dove serve una `void Function(String)` va bene anche una `void Function(Object)`: chi accetta tutto accetta anche le stringhe.\n\nNei parametri quindi si può allargare, non restringere. Si chiama **contravarianza**, ed è la stessa regola degli override (lezione 05-01)."
+            }
+          ],
+          "question": {
+            "question": "`perOgni` vuole una `void Function(int)`. Con quale tipo compila?",
+            "options": [
+              "`String`",
+              "`Object`",
+              "`double`"
+            ],
+            "answer": 1,
+            "explanation": "`mostra` riceverà degli interi. Se accetta qualsiasi `Object` va bene, se accetta solo `String` o `double` li rifiuterebbe.",
+            "code": "void perOgni(List<int> valori, void Function(int) f) {\n  for (final v in valori) {\n    f(v);\n  }\n}\n\nvoid mostra(___ x) => print(x);\n\nvoid main() => perOgni([1, 2], mostra);\n"
+          }
+        }
+      ],
+      "takeaways": [
+        "`List<int>` è una `List<num>`: leggere è sicuro, scrivere può lanciare un `TypeError`.",
+        "`of`, `toList()` e `[...x]` sono controllati dal compilatore; `from` controlla a runtime, e serve a restringere.",
+        "Ogni copia è superficiale: collezione nuova, stessi elementi."
+      ],
+      "exercise": {
+        "prompt": "Completa `leggiVoti`: riceve il valore di un JSON già decodificato e restituisce una `List<int>`.\n\n- Se non è una lista, restituisce una lista vuota.\n- Gli elementi che non sono interi vengono scartati.",
+        "runtime": "dart",
+        "starter": "List<int> leggiVoti(Object? json) => throw UnimplementedError();\n\nvoid verifica(Object? json, String attesi) {\n  final voti = leggiVoti(json);\n  if (voti.join(' ') != attesi) {\n    throw StateError('Da $json ottengo $voti.');\n  }\n  voti.add(10); // deve essere una lista vera e modificabile\n}\n\nvoid main() {\n  verifica(<dynamic>[7, 8], '7 8');\n  verifica(<Object?>[7, 'otto', null, 9], '7 9');\n  verifica('sette', '');\n  verifica(null, '');\n  print('✅ Dentro l\\'app entrano solo interi');\n}\n",
+        "solution": "List<int> leggiVoti(Object? json) =>\n    json is List ? json.whereType<int>().toList() : [];\n\nvoid verifica(Object? json, String attesi) {\n  final voti = leggiVoti(json);\n  if (voti.join(' ') != attesi) {\n    throw StateError('Da $json ottengo $voti.');\n  }\n  voti.add(10); // deve essere una lista vera e modificabile\n}\n\nvoid main() {\n  verifica(<dynamic>[7, 8], '7 8');\n  verifica(<Object?>[7, 'otto', null, 9], '7 9');\n  verifica('sette', '');\n  verifica(null, '');\n  print('✅ Dentro l\\'app entrano solo interi');\n}\n"
+      }
+    }
+  ]
+}

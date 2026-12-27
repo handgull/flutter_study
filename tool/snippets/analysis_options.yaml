@@ -1,0 +1,12 @@
+analyzer:
+  errors:
+    # The lessons teach today's API: the past only lives in their updates.
+    deprecated_member_use: error
+    unused_element: ignore
+    unused_element_parameter: ignore
+    unused_field: ignore
+    unused_import: ignore
+    unused_local_variable: ignore
+    depend_on_referenced_packages: ignore
+  exclude:
+    - build/**

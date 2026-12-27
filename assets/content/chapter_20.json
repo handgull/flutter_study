@@ -1,0 +1,1949 @@
+{
+  "number": 20,
+  "title": "Creare e mantenere un package",
+  "part": "ecosystem",
+  "summary": "Dalla prima cartella alla pubblicazione su pub.dev: come si organizza, si documenta, si controlla e si aggiorna un package Dart o Flutter, perché altri (o tu, tra un anno) possano fidarsene.",
+  "lessons": [
+    {
+      "id": "20-01",
+      "title": "La struttura di un package",
+      "goal": "Creare un package e decidere che cosa è pubblico.",
+      "bookSections": [
+        "20.1",
+        "20.1.1"
+      ],
+      "bookPages": "672-674",
+      "steps": [
+        {
+          "title": "Bastano un pubspec e una lib",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Copi la stessa classe da un progetto all'altro? È ora di farne un package: una cartella con un `pubspec.yaml` e una `lib/`. Il resto lo prepara un comando:\n\n- `dart create -t package`: solo Dart;\n- `flutter create -t package`: usa i widget.\n\nSe ti basta Dart scegli il primo: lo potrà usare anche un server."
+            },
+            {
+              "type": "code",
+              "title": "Che cosa crea il comando",
+              "language": "shell",
+              "code": "$ dart create -t package misura\n\nmisura/\n  pubspec.yaml            # nome, versione, dipendenze\n  analysis_options.yaml   # le regole dell'analyzer\n  README.md\n  CHANGELOG.md            # che cosa cambia a ogni versione\n  example/                # un programma che usa il package\n  lib/\n    misura.dart           # la porta d'ingresso\n    src/                  # i dettagli\n  test/\n"
+            }
+          ],
+          "question": {
+            "question": "Il package calcola codici fiscali. Lo useranno la tua app Flutter e uno strumento da riga di comando. Come lo crei?",
+            "options": [
+              "Due package, uno per ciascuno",
+              "`flutter create -t package`",
+              "`dart create -t package`"
+            ],
+            "answer": 2,
+            "explanation": "Non gli servono widget, quindi basta Dart. L'app Flutter lo usa senza problemi, mentre lo strumento da terminale non potrebbe usare un package Flutter."
+          }
+        },
+        {
+          "title": "lib/ è una promessa, src/ è tua",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Quello che sta in `lib/` è **pubblico**: lo prometti a chi ti usa. Quello che sta in `lib/src/` è affar tuo: può cambiare nome o sparire in qualunque versione.\n\nChi usa il package importa `package:misura/misura.dart`: porta il nome del package, ed esporta il resto."
+            },
+            {
+              "type": "details",
+              "title": "E se qualcuno importa src lo stesso?",
+              "text": "`import 'package:misura/src/...'` compila, ma il lint `implementation_imports` lo segnala. Chi lo ignora si prende il rischio: quei file cambiano senza preavviso."
+            }
+          ],
+          "question": {
+            "question": "Rinomini `lib/src/peso.dart` in `lib/src/massa.dart` e aggiorni l'export in `lib/misura.dart`. Per chi usa il package è un breaking change, cioè una modifica che rompe il suo codice?",
+            "options": [
+              "Sì, cambia il nome della libreria",
+              "No, se importa `package:misura/misura.dart`",
+              "Sì, ogni file spostato rompe gli import"
+            ],
+            "answer": 1,
+            "explanation": "L'API sono i nomi esportati, non i file che li contengono. Si rompe solo chi importava `src/` direttamente."
+          }
+        },
+        {
+          "title": "Un file solo esporta i pezzi",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Il file con il nome del package di solito non contiene logica: esporta i pezzi che prometti di mantenere.\n\nCon `show` la promessa è un elenco chiuso. Domani aggiungi una classe di servizio allo stesso file, e non diventa pubblica per sbaglio."
+            },
+            {
+              "type": "code",
+              "title": "lib/misura.dart",
+              "language": "dart-fragment",
+              "code": "/// Misure con la loro unità, senza conversioni a mente.\nlibrary;\n\nexport 'src/lunghezza.dart' show Lunghezza;\nexport 'src/peso.dart' show Peso, UnitaPeso;\n"
+            },
+            {
+              "type": "details",
+              "title": "show rende l'app più piccola?",
+              "text": "No. Il codice inutilizzato lo elimina comunque il compilatore, con o senza `show`. Serve solo a decidere che cosa è pubblico."
+            }
+          ],
+          "question": {
+            "question": "Di `dart:math` vuoi promettere solo `Random`. Che cosa scrivi?",
+            "options": [
+              "`show`",
+              "`as`",
+              "`hide`"
+            ],
+            "answer": 0,
+            "explanation": "`show` elenca ciò che esporti. `hide` fa il contrario: esporta tutto tranne `Random`, anche ciò che arriverà dopo.",
+            "code": "export 'dart:math' ___ Random;\n"
+          }
+        },
+        {
+          "title": "Il trattino basso vale per un file",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "I livelli di riservatezza sono due:\n\n- `_nome` è nascosto fuori dalla sua libreria, che di norma è un solo **file**;\n- un nome in `lib/src/` è nascosto a chi usa il package, ma lo vedono tutti i **tuoi** file."
+            },
+            {
+              "type": "code",
+              "title": "Una costante che nessun altro vede",
+              "runtime": "dart",
+              "code": "// Nel package starebbe in lib/src/lunghezza.dart.\nclass Lunghezza {\n  const Lunghezza.metri(this.inMetri);\n  const Lunghezza.piedi(double piedi)\n    : inMetri = piedi * _metriPerPiede;\n\n  final double inMetri;\n\n  double get inPiedi => inMetri / _metriPerPiede;\n}\n\n// Invisibile fuori da questo file, anche per lib/misura.dart.\nconst _metriPerPiede = 0.3048;\n\n// Nel package starebbe in example/misura_example.dart.\nvoid main() {\n  const soffitto = Lunghezza.piedi(9);\n  print('${soffitto.inMetri.toStringAsFixed(2)} m');\n\n  const porta = Lunghezza.metri(2.1);\n  print('${porta.inPiedi.toStringAsFixed(1)} piedi');\n}\n",
+              "focus": "class Lunghezza {\n  const Lunghezza.metri(this.inMetri);\n  const Lunghezza.piedi(double piedi)\n    : inMetri = piedi * _metriPerPiede;\n\n  final double inMetri;\n\n  double get inPiedi => inMetri / _metriPerPiede;\n}\n\n// Invisibile fuori da questo file, anche per lib/misura.dart.\nconst _metriPerPiede = 0.3048;"
+            }
+          ],
+          "question": {
+            "question": "`_arrotonda` sta in `lib/src/lunghezza.dart`. Serve anche a `lib/src/peso.dart`. Che cosa fai?",
+            "options": [
+              "La esporti da `lib/misura.dart`",
+              "Niente: i file in `lib/src/` si vedono tra loro",
+              "Le togli il trattino e la lasci in `lib/src/`, senza esportarla"
+            ],
+            "answer": 2,
+            "explanation": "Il trattino la chiude nel suo file, anche per gli altri file di `src/`. Senza trattino la usa tutto il package, e se non la esporti resta un dettaglio."
+          }
+        },
+        {
+          "title": "Fuori da lib/ sei un estraneo",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Dentro `lib/` importa con percorsi relativi, come `'src/peso.dart'`. Da `test/`, `bin/` ed `example/` usa invece `package:`, come farebbe chi ti usa.\n\nE niente `main` dentro `lib/`: i programmi stanno in `bin/`."
+            }
+          ],
+          "question": {
+            "question": "Sei in `test/misura_test.dart`. Quale import scrivi?",
+            "options": [
+              "`import 'package:misura/misura.dart';`",
+              "`import 'misura.dart';`",
+              "`import '../lib/misura.dart';`"
+            ],
+            "answer": 0,
+            "explanation": "Il test prova il package da fuori, come farebbe un estraneo. I percorsi relativi restano dentro `lib/`."
+          }
+        }
+      ],
+      "takeaways": [
+        "Bastano `pubspec.yaml` e `lib/`: il resto lo prepara `dart create -t package`.",
+        "`lib/` è l'API che prometti, `lib/src/` è codice che riscrivi quando vuoi.",
+        "Il file con il nome del package esporta, meglio se con `show`. La logica sta in `src/`."
+      ],
+      "updates": [
+        {
+          "kind": "changed",
+          "since": "lints 5.0.0",
+          "text": "Il libro dà un nome alla libreria (`library equations;`). Oggi si scrive `library;` e basta: il nome non serve più a niente, può entrare in conflitto con un altro, e il lint `unnecessary_library_name` del set `recommended` lo segnala.",
+          "url": "https://dart.dev/tools/linter-rules/unnecessary_library_name"
+        },
+        {
+          "kind": "added",
+          "since": "Dart 3.10",
+          "text": "Tra le cartelle con un significato c'è anche `hook/`, che il libro non conosce: contiene gli script che compilano o scaricano codice nativo, e l'SDK li esegue da solo durante la build.",
+          "url": "https://dart.dev/tools/hooks"
+        }
+      ],
+      "exercise": {
+        "prompt": "Scrivi `uriPubblico`: riceve il percorso di un file del package e restituisce l'URI con cui importarlo da fuori.\n\nSe da fuori non va importato restituisce `null`: conta solo `lib/`, e `lib/src/` è privata.",
+        "runtime": "dart",
+        "starter": "String? uriPubblico(String package, String percorso) {\n  throw UnimplementedError();\n}\n\nvoid main() {\n  const attesi = {\n    'lib/misura.dart': 'package:misura/misura.dart',\n    'lib/testing/finte.dart': 'package:misura/testing/finte.dart',\n    'lib/src/lunghezza.dart': null,\n    'test/lunghezza_test.dart': null,\n    'bin/converti.dart': null,\n  };\n  for (final MapEntry(key: file, value: atteso) in attesi.entries) {\n    final uri = uriPubblico('misura', file);\n    if (uri != atteso) {\n      throw StateError('$file: atteso $atteso, trovato $uri');\n    }\n  }\n  print('✅ Solo lib/, e mai lib/src/');\n}\n",
+        "solution": "String? uriPubblico(String package, String percorso) {\n  if (!percorso.startsWith('lib/')) return null;\n  if (percorso.startsWith('lib/src/')) return null;\n  return 'package:$package/${percorso.substring('lib/'.length)}';\n}\n\nvoid main() {\n  const attesi = {\n    'lib/misura.dart': 'package:misura/misura.dart',\n    'lib/testing/finte.dart': 'package:misura/testing/finte.dart',\n    'lib/src/lunghezza.dart': null,\n    'test/lunghezza_test.dart': null,\n    'bin/converti.dart': null,\n  };\n  for (final MapEntry(key: file, value: atteso) in attesi.entries) {\n    final uri = uriPubblico('misura', file);\n    if (uri != atteso) {\n      throw StateError('$file: atteso $atteso, trovato $uri');\n    }\n  }\n  print('✅ Solo lib/, e mai lib/src/');\n}\n"
+      }
+    },
+    {
+      "id": "20-02",
+      "title": "Una libreria, più piattaforme",
+      "goal": "Scegliere il file giusto per VM e browser con un export condizionale.",
+      "bookSections": [
+        "20.1.1"
+      ],
+      "bookPages": "674-675",
+      "steps": [
+        {
+          "title": "Un if non toglie l'import",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Il tuo package salva appunti: su telefono con `dart:io`, nel browser con `dart:js_interop`. Nessuna delle due va bene ovunque.\n\nCon `if (kIsWeb)` salti la chiamata, ma l'`import` resta, e il compilatore lo legge comunque. La scelta va fatta prima, **in compilazione**."
+            }
+          ],
+          "question": {
+            "question": "Il codice di un'app Android importa `dart:js_interop`, ma lo usa solo dentro `if (kIsWeb)`. Che cosa succede?",
+            "options": [
+              "Compila, ma si chiude all'avvio",
+              "Funziona: il ramo web viene scartato",
+              "Non compila"
+            ],
+            "answer": 2,
+            "explanation": "L'`import` si risolve prima di valutare qualunque `if`, e su Android quella libreria non esiste."
+          }
+        },
+        {
+          "title": "Il file lo sceglie il compilatore",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "È il lavoro degli **export condizionali**. Il compilatore legge le condizioni dall'alto e prende la prima vera. Se nessuna lo è resta il primo file, lo **stub**.\n\n`dart.library.io` vuol dire \"qui `dart:io` è disponibile\", non \"qualcuno la sta usando\"."
+            },
+            {
+              "type": "code",
+              "title": "lib/appunti.dart",
+              "language": "dart-fragment",
+              "code": "export 'src/archivio_stub.dart'\n    if (dart.library.io) 'src/archivio_file.dart'\n    if (dart.library.js_interop) 'src/archivio_web.dart';\n"
+            },
+            {
+              "type": "details",
+              "title": "Funziona anche con import?",
+              "text": "Sì, la sintassi è la stessa: `import` al posto di `export`."
+            }
+          ],
+          "question": {
+            "question": "Un vecchio package scrive `export 'stub.dart' if (dart.library.html) 'web.dart'`. In WebAssembly `dart:html` non c'è. Quale file entra?",
+            "options": [
+              "`stub.dart`, il primo della lista",
+              "Nessuno: la build si ferma",
+              "`web.dart`: siamo comunque in un browser"
+            ],
+            "answer": 0,
+            "explanation": "La condizione è falsa, quindi resta lo stub, e le chiamate falliscono mentre l'app gira. Con `dart.library.js_interop` la scelta è giusta in entrambi i casi web."
+          }
+        },
+        {
+          "title": "Prova: quale file sceglierebbe qui?",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Le stesse chiavi si leggono anche dal codice. Questo esempio imita la scelta del compilatore, nello stesso ordine."
+            },
+            {
+              "type": "code",
+              "title": "Quale file sceglierebbe",
+              "runtime": "dart",
+              "code": "const suDisco = bool.fromEnvironment('dart.library.io');\nconst nelBrowser = bool.fromEnvironment(\n  'dart.library.js_interop',\n);\n\nString scelto() {\n  if (suDisco) return 'archivio_file.dart';\n  if (nelBrowser) return 'archivio_web.dart';\n  return 'archivio_stub.dart';\n}\n\nvoid main() {\n  print('dart.library.io: $suDisco');\n  print('dart.library.js_interop: $nelBrowser');\n  print('Qui userei ${scelto()}');\n}\n",
+              "focus": "const suDisco = bool.fromEnvironment('dart.library.io');\nconst nelBrowser = bool.fromEnvironment(\n  'dart.library.js_interop',\n);\n\nString scelto() {\n  if (suDisco) return 'archivio_file.dart';\n  if (nelBrowser) return 'archivio_web.dart';\n  return 'archivio_stub.dart';\n}"
+            },
+            {
+              "type": "note",
+              "text": "Premi **Prova**: il playground gira in un browser."
+            }
+          ],
+          "question": {
+            "question": "Lanci lo stesso programma dal terminale, con `dart run`. Quale file sceglie?",
+            "options": [
+              "`archivio_stub.dart`",
+              "`archivio_file.dart`",
+              "`archivio_web.dart`"
+            ],
+            "answer": 1,
+            "explanation": "Dal terminale `dart:io` è disponibile, quindi vince la prima condizione. Nel browser, invece, è vera solo la seconda."
+          }
+        },
+        {
+          "title": "Ogni file ha le stesse firme",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "I tre file devono dichiarare la **stessa API**: stessi nomi, stesse firme. Questo è quello per chi ha un disco.\n\nSe in uno manca un metodo te ne accorgi tardi, quando qualcuno compila per quella piattaforma."
+            },
+            {
+              "type": "code",
+              "title": "src/archivio_file.dart: dove c'è un disco",
+              "code": "import 'dart:io';\n\nFuture<void> salva(String nome, String testo) =>\n    File('$nome.txt').writeAsString(testo);\n\nFuture<String?> leggi(String nome) async {\n  final file = File('$nome.txt');\n  return file.existsSync() ? file.readAsString() : null;\n}\n"
+            }
+          ],
+          "question": {
+            "question": "In `archivio_web.dart` dimentichi `leggi`. Chi se ne accorge?",
+            "options": [
+              "Chiunque, appena fa `pub get`",
+              "Nessuno: vale la versione dello stub",
+              "Chi compila per il web un codice che chiama `leggi`"
+            ],
+            "answer": 2,
+            "explanation": "Dei tre file ne entra uno solo, e gli altri non lo completano. Per scoprirlo prima, esegui i test anche nel browser: `dart test -p chrome`."
+          }
+        },
+        {
+          "title": "Nel browser cambia solo il contenuto",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Qui non c'è un disco, ma c'è `localStorage`, che conserva i testi tra una visita e l'altra. Le firme sono le stesse di prima, il contenuto no."
+            },
+            {
+              "type": "code",
+              "title": "src/archivio_web.dart: dove c'è un browser",
+              "code": "import 'package:web/web.dart' as web;\n\nFuture<void> salva(String nome, String testo) async =>\n    web.window.localStorage.setItem(nome, testo);\n\nFuture<String?> leggi(String nome) async =>\n    web.window.localStorage.getItem(nome);\n"
+            }
+          ],
+          "question": {
+            "question": "`setItem` finisce subito, senza attese. Perché `salva` restituisce comunque un `Future`?",
+            "options": [
+              "Perché ogni funzione web è `async`",
+              "Perché nel file del disco è così, e le firme devono essere uguali",
+              "Perché il browser è lento"
+            ],
+            "answer": 1,
+            "explanation": "Chi chiama `salva` non sa quale file è entrato: deve poter scrivere `await` ovunque."
+          }
+        },
+        {
+          "title": "Se manca tutto, dillo forte",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "E dove non c'è né disco né browser? Lì entra lo **stub**.\n\nNon può salvare niente, quindi lo dice: lancia un `UnsupportedError`, e chi chiama capisce subito che cosa manca."
+            }
+          ],
+          "question": {
+            "question": "Questo è lo stub. Che cosa va al posto del buco?",
+            "options": [
+              "`throw UnsupportedError('Nessun archivio qui')`",
+              "`null`",
+              "`Future.value()`"
+            ],
+            "answer": 0,
+            "explanation": "`Future.value()` direbbe \"salvato\" senza salvare niente: l'utente perde i suoi appunti in silenzio. `null` non compila.",
+            "code": "Future<void> salva(String nome, String testo) =>\n    ___;\n"
+          }
+        },
+        {
+          "title": "Per un margine basta un if",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Tutto questo serve quando cambia una **libreria importata**. Se cambia solo l'interfaccia, un margine o un'icona, bastano `defaultTargetPlatform` e `kIsWeb`."
+            }
+          ],
+          "question": {
+            "question": "Sul web vuoi un margine di 32 invece di 16. Che cosa scrivi?",
+            "options": [
+              "`kIsWeb ? 32 : 16`",
+              "`dart.library.js_interop ? 32 : 16`",
+              "`Platform.isAndroid ? 16 : 32`"
+            ],
+            "answer": 0,
+            "explanation": "`kIsWeb` è vero solo nel browser. `Platform` viene da `dart:io`, che lì non funziona, e `dart.library.js_interop` non è un'espressione di Dart.",
+            "code": "const double margine = ___;\n"
+          }
+        }
+      ],
+      "takeaways": [
+        "`export 'stub' if (dart.library.io) '...'` sceglie in compilazione: la prima condizione vera vince.",
+        "Per il web la chiave è `dart.library.js_interop`. Lo stub lancia `UnsupportedError`.",
+        "Tutti i file espongono la stessa API, altrimenti si rompe una piattaforma alla volta."
+      ],
+      "updates": [
+        {
+          "kind": "deprecated",
+          "since": "Dart 3.7",
+          "text": "Il libro distingue il web con `dart.library.html`. `dart:html` è deprecata in favore di `package:web` e `dart:js_interop`, e la chiave da usare è `dart.library.js_interop`: quella vecchia è falsa quando si compila in WebAssembly.",
+          "url": "https://dart.dev/interop/js-interop/package-web"
+        },
+        {
+          "kind": "added",
+          "since": "Dart 3.14",
+          "text": "Il flag `--no-deprecated-js-interop` vieta le vecchie librerie web e rende falsa `dart.library.html` anche in JavaScript: un modo per scoprire oggi quali dipendenze sono rimaste indietro.",
+          "url": "https://github.com/dart-lang/sdk/blob/main/CHANGELOG.md"
+        }
+      ],
+      "exercise": {
+        "prompt": "Scrivi `scegli`, che fa il lavoro del compilatore: scorre le condizioni in ordine e restituisce il file della prima libreria disponibile.\n\nSe non ce n'è nessuna restituisce `base`.",
+        "runtime": "dart",
+        "starter": "/// Una condizione: la libreria richiesta e il file da usare.\ntypedef Condizione = (String libreria, String file);\n\nString scegli(\n  String base,\n  List<Condizione> condizioni,\n  Set<String> disponibili,\n) {\n  throw UnimplementedError();\n}\n\nvoid main() {\n  const condizioni = [\n    ('io', 'file.dart'),\n    ('js_interop', 'web.dart'),\n  ];\n  void prova(Set<String> disponibili, String atteso) {\n    final file = scegli('stub.dart', condizioni, disponibili);\n    if (file != atteso) {\n      throw StateError('$disponibili: atteso $atteso, non $file');\n    }\n  }\n\n  prova({'core', 'io'}, 'file.dart');\n  prova({'core', 'js_interop'}, 'web.dart');\n  prova({'core'}, 'stub.dart');\n  prova({'js_interop', 'io'}, 'file.dart');\n  print('✅ La prima condizione vera vince');\n}\n",
+        "solution": "/// Una condizione: la libreria richiesta e il file da usare.\ntypedef Condizione = (String libreria, String file);\n\nString scegli(\n  String base,\n  List<Condizione> condizioni,\n  Set<String> disponibili,\n) {\n  for (final (libreria, file) in condizioni) {\n    if (disponibili.contains(libreria)) return file;\n  }\n  return base;\n}\n\nvoid main() {\n  const condizioni = [\n    ('io', 'file.dart'),\n    ('js_interop', 'web.dart'),\n  ];\n  void prova(Set<String> disponibili, String atteso) {\n    final file = scegli('stub.dart', condizioni, disponibili);\n    if (file != atteso) {\n      throw StateError('$disponibili: atteso $atteso, non $file');\n    }\n  }\n\n  prova({'core', 'io'}, 'file.dart');\n  prova({'core', 'js_interop'}, 'web.dart');\n  prova({'core'}, 'stub.dart');\n  prova({'js_interop', 'io'}, 'file.dart');\n  print('✅ La prima condizione vera vince');\n}\n"
+      }
+    },
+    {
+      "id": "20-03",
+      "title": "Documentare con ///",
+      "goal": "Scrivere commenti che diventano tooltip nell'editor e pagine su pub.dev.",
+      "bookSections": [
+        "20.1.2"
+      ],
+      "bookPages": "676-680",
+      "steps": [
+        {
+          "title": "Tre barre: il commento diventa pagina",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Chi usa il tuo package non legge il codice: passa sul nome e guarda il tooltip. Quel testo lo scrivi tu, con `///` sopra la dichiarazione.\n\nDa lì `dart doc` crea anche una pagina HTML. Si scrive in Markdown, e si riserva all'API pubblica."
+            },
+            {
+              "type": "code",
+              "title": "Ogni membro pubblico ha la sua riga",
+              "code": "/// @docImport 'dart:async';\nlibrary;\n\n/// Un conto alla rovescia che si può mettere in pausa.\n///\n/// A differenza di un [Timer] ricorda quanto manca: [pausa] lo\n/// ferma, [riprendi] riparte da lì.\n///\n/// ```dart\n/// final pasta = ContoAllaRovescia(const Duration(minutes: 9));\n/// pasta.riprendi();\n/// ```\nclass ContoAllaRovescia {\n  /// Crea un conto fermo.\n  ///\n  /// {@template conto.durata}\n  /// La [durata] deve essere positiva, altrimenti lancia un\n  /// [ArgumentError].\n  /// {@endtemplate}\n  ContoAllaRovescia(this.durata) {\n    if (durata <= Duration.zero) {\n      throw ArgumentError.value(durata, 'durata');\n    }\n  }\n\n  /// Il tempo totale, pause escluse.\n  final Duration durata;\n\n  final _orologio = Stopwatch();\n\n  /// Quanto manca, mai sotto zero.\n  Duration get residuo {\n    final resto = durata - _orologio.elapsed;\n    return resto.isNegative ? Duration.zero : resto;\n  }\n\n  /// Fa partire il conto, o lo fa ripartire dopo una [pausa].\n  void riprendi() => _orologio.start();\n\n  /// Ferma il conto senza perdere il [residuo].\n  void pausa() => _orologio.stop();\n}\n\n/// Crea un [ContoAllaRovescia] già partito.\n///\n/// {@macro conto.durata}\n///\n/// Vedi anche [ContoAllaRovescia.new], che lo crea fermo.\nContoAllaRovescia avvia(Duration durata) =>\n    ContoAllaRovescia(durata)..riprendi();\n",
+              "focus": "  /// Il tempo totale, pause escluse.\n  final Duration durata;\n\n  final _orologio = Stopwatch();\n\n  /// Quanto manca, mai sotto zero.\n  Duration get residuo {\n    final resto = durata - _orologio.elapsed;\n    return resto.isNegative ? Duration.zero : resto;\n  }\n\n  /// Fa partire il conto, o lo fa ripartire dopo una [pausa].\n  void riprendi() => _orologio.start();\n\n  /// Ferma il conto senza perdere il [residuo].\n  void pausa() => _orologio.stop();"
+            }
+          ],
+          "question": {
+            "question": "Quale commento appare quando passi sul nome?",
+            "options": [
+              "`// Ferma il conto.`",
+              "`# Ferma il conto.`",
+              "`/// Ferma il conto.`"
+            ],
+            "answer": 2,
+            "explanation": "Con due barre è una nota per chi legge il codice, e l'editor non la mostra. Il cancelletto in Dart non è un commento."
+          }
+        },
+        {
+          "title": "La prima frase basta da sola",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Negli elenchi appare solo il primo paragrafo. Quindi: una frase, poi una riga vuota, poi il resto.\n\n- I metodi cominciano con un verbo: \"Ferma il conto\".\n- Le proprietà con un nome: \"Il tempo totale\".\n- Parametri ed eccezioni si raccontano a parole, con il nome tra parentesi quadre."
+            },
+            {
+              "type": "details",
+              "title": "Esistono @param e @return?",
+              "text": "No. In Dart scrivi una frase normale: \"La `[durata]` deve essere positiva, altrimenti lancia un `[ArgumentError]`\"."
+            }
+          ],
+          "question": {
+            "question": "Quale riassunto scrivi per il metodo `pausa()`?",
+            "options": [
+              "`/// Ferma il conto senza perdere il residuo.`",
+              "`/// Questo metodo serve per la pausa.`",
+              "`/// @return niente, ferma il conto.`"
+            ],
+            "answer": 0,
+            "explanation": "Comincia con un verbo e dice che cosa succede. \"Questo metodo serve per\" ripete il nome, e `@return` in Dart non esiste."
+          }
+        },
+        {
+          "title": "Tra parentesi quadre, un link",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "`[pausa]` diventa un link. Vale per ogni nome visibile nel file. Il costruttore senza nome si scrive `[ContoAllaRovescia.new]`.\n\nE se il nome non è visibile? `[Timer]` sta in `dart:async`, che il codice non usa. `@docImport` lo importa **solo per i commenti**."
+            },
+            {
+              "type": "code",
+              "title": "Timer si cita senza importarlo",
+              "code": "/// @docImport 'dart:async';\nlibrary;\n\n/// Un conto alla rovescia che si può mettere in pausa.\n///\n/// A differenza di un [Timer] ricorda quanto manca: [pausa] lo\n/// ferma, [riprendi] riparte da lì.\n///\n/// ```dart\n/// final pasta = ContoAllaRovescia(const Duration(minutes: 9));\n/// pasta.riprendi();\n/// ```\nclass ContoAllaRovescia {\n  /// Crea un conto fermo.\n  ///\n  /// {@template conto.durata}\n  /// La [durata] deve essere positiva, altrimenti lancia un\n  /// [ArgumentError].\n  /// {@endtemplate}\n  ContoAllaRovescia(this.durata) {\n    if (durata <= Duration.zero) {\n      throw ArgumentError.value(durata, 'durata');\n    }\n  }\n\n  /// Il tempo totale, pause escluse.\n  final Duration durata;\n\n  final _orologio = Stopwatch();\n\n  /// Quanto manca, mai sotto zero.\n  Duration get residuo {\n    final resto = durata - _orologio.elapsed;\n    return resto.isNegative ? Duration.zero : resto;\n  }\n\n  /// Fa partire il conto, o lo fa ripartire dopo una [pausa].\n  void riprendi() => _orologio.start();\n\n  /// Ferma il conto senza perdere il [residuo].\n  void pausa() => _orologio.stop();\n}\n\n/// Crea un [ContoAllaRovescia] già partito.\n///\n/// {@macro conto.durata}\n///\n/// Vedi anche [ContoAllaRovescia.new], che lo crea fermo.\nContoAllaRovescia avvia(Duration durata) =>\n    ContoAllaRovescia(durata)..riprendi();\n",
+              "focus": "/// @docImport 'dart:async';\nlibrary;\n\n/// Un conto alla rovescia che si può mettere in pausa.\n///\n/// A differenza di un [Timer] ricorda quanto manca: [pausa] lo\n/// ferma, [riprendi] riparte da lì.\n///\n/// ```dart\n/// final pasta = ContoAllaRovescia(const Duration(minutes: 9));\n/// pasta.riprendi();\n/// ```\nclass ContoAllaRovescia {"
+            }
+          ],
+          "question": {
+            "question": "Nel commento scrivi `[Timer]`, ma il file non importa `dart:async`. Qual è la soluzione migliore?",
+            "options": [
+              "Importare `dart:async` e zittire l'avviso con `// ignore`",
+              "`/// @docImport 'dart:async';` sopra `library;`",
+              "Scrivere `[dart:async.Timer]`"
+            ],
+            "answer": 1,
+            "explanation": "Il nome diventa un link e il codice non guadagna dipendenze. Un import inutilizzato è rumore, e `[dart:async.Timer]` non è un riferimento valido."
+          }
+        },
+        {
+          "title": "Un avviso scritto una volta sola",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Due funzioni hanno la stessa regola. Se la copi, un giorno ne correggi solo una.\n\n`{@template}` dà un nome a un pezzo di testo, `{@macro}` lo ripete altrove."
+            },
+            {
+              "type": "code",
+              "title": "Il testo sta in un posto solo",
+              "code": "/// Crea un conto fermo.\n///\n/// {@template conto.durata}\n/// La [durata] deve essere positiva.\n/// {@endtemplate}\nStopwatch crea(Duration durata) => Stopwatch();\n\n/// Crea un conto già partito.\n///\n/// {@macro conto.durata}\nStopwatch avvia(Duration durata) => crea(durata)..start();\n"
+            }
+          ],
+          "question": {
+            "question": "Lo stesso avviso serve anche a `riprendi`. Che cosa va al posto del buco?",
+            "options": [
+              "`@docImport`",
+              "`@macro`",
+              "`@template`"
+            ],
+            "answer": 1,
+            "explanation": "`@macro` ripete il testo che `@template` ha chiamato `conto.fine`. Così lo correggi in un posto solo.",
+            "code": "/// Ferma il conto.\n///\n/// {@template conto.fine}\n/// Non chiamare dopo [dispose].\n/// {@endtemplate}\nvoid pausa() {}\n\n/// Fa ripartire il conto.\n///\n/// {___ conto.fine}\nvoid riprendi() {}\n\nvoid dispose() {}\n"
+          }
+        },
+        {
+          "title": "Un esempio lungo sta in un file",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Un esempio dentro un commento non lo controlla nessuno: cambi un nome e resta sbagliato. Tienilo in `example/`, dove l'analyzer lo legge.\n\nPoi lo richiami con `{@example /example/pasta.dart#inizio}`. La direttiva copia il pezzo tra `// #region inizio` e `// #endregion`."
+            }
+          ],
+          "question": {
+            "question": "Rinomini un metodo usato nell'esempio. Che cosa cambia se l'esempio arriva da `{@example}`?",
+            "options": [
+              "L'analyzer segna errore nel file dell'esempio",
+              "Il commento si corregge da solo",
+              "Niente: va ricontrollato a mano"
+            ],
+            "answer": 0,
+            "explanation": "Il file in `example/` è codice vero, quindi il nome vecchio non compila. Dentro un commento sarebbe rimasto lì, sbagliato."
+          }
+        },
+        {
+          "title": "dart doc crea il sito",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Se pubblichi il package non devi ospitare niente: pub.dev genera le pagine a ogni versione. In locale, il sito va aperto da un server e non con un doppio clic."
+            },
+            {
+              "type": "code",
+              "title": "Generare e leggere il sito",
+              "language": "shell",
+              "code": "$ dart doc                       # scrive in doc/api\n$ dart doc --output sito         # in un'altra cartella\n$ dart doc --dry-run             # solo i problemi, niente file\n$ dart doc --validate-links      # controlla i link\n\n# Il sito va aperto da un server, non con un doppio clic:\n$ dart run dhttpd@ --path doc/api\n"
+            },
+            {
+              "type": "details",
+              "title": "Qual è la prima pagina?",
+              "text": "Il commento sopra `library;`: descrive l'intera libreria, ed è il primo che si legge."
+            },
+            {
+              "type": "details",
+              "title": "Quali lint aiutano?",
+              "text": "- `comment_references` segnala i `[nomi]` che non esistono.\n- `public_member_api_docs` segnala i membri pubblici senza commento.\n- `slash_for_doc_comments` segnala chi usa `/** */`."
+            }
+          ],
+          "question": {
+            "question": "Sul server che controlla ogni modifica (la CI) vuoi scoprire i problemi della documentazione, senza creare file. Quale comando usi?",
+            "options": [
+              "`dart run dhttpd@ --path doc/api`",
+              "`dart doc --output sito`",
+              "`dart doc --dry-run`"
+            ],
+            "answer": 2,
+            "explanation": "`--dry-run` mostra solo i problemi. `--output` scrive in un'altra cartella, e `dhttpd` serve un sito già creato."
+          }
+        }
+      ],
+      "takeaways": [
+        "`///` e Markdown: la prima frase è il riassunto, il resto viene dopo una riga vuota.",
+        "`[Nome]` crea un link. `@docImport` lo rende citabile senza importarlo nel codice.",
+        "`{@template}` e `{@macro}` evitano i paragrafi copiati, `{@example}` prende il codice da un file vero.",
+        "`dart doc` scrive in `doc/api`. Per i package pubblicati lo fa pub.dev."
+      ],
+      "updates": [
+        {
+          "kind": "added",
+          "since": "Dart 3.8",
+          "text": "Per citare un nome non importato il libro lascia solo l'import vero. Oggi `/// @docImport '...';` sopra `library;` importa per i soli commenti.",
+          "url": "https://dart.dev/tools/doc-comments/references"
+        },
+        {
+          "kind": "added",
+          "since": "Dart 3.13",
+          "text": "Il libro scrive gli esempi dentro i commenti, dove nessuno li controlla. La direttiva `{@example file.dart#regione}` li prende da un file del package, che l'analyzer compila.",
+          "url": "https://dart.dev/effective-dart/documentation"
+        }
+      ]
+    },
+    {
+      "id": "20-04",
+      "title": "Analyzer e lint",
+      "goal": "Configurare l'analyzer perché gli errori emergano prima di eseguire.",
+      "bookSections": [
+        "20.1.3"
+      ],
+      "bookPages": "680-684",
+      "steps": [
+        {
+          "title": "Il codice si controlla senza eseguirlo",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "`dart analyze` legge il codice e segnala errori di tipo, variabili inutilizzate, convenzioni violate. Le regole stanno in `analysis_options.yaml`, accanto al pubspec: editor, colleghi e CI vedono le stesse cose.\n\nNon partire da zero: `include` prende un set già pronto."
+            },
+            {
+              "type": "code",
+              "title": "analysis_options.yaml",
+              "code": "include: package:lints/recommended.yaml\n\nlinter:\n  rules:\n    - unawaited_futures\n    - comment_references\n",
+              "language": "yaml"
+            },
+            {
+              "type": "details",
+              "title": "Quali set esistono?",
+              "text": "Il package `lints`, del team di Dart, ne ha due: `core`, il minimo, quello che pub.dev misura, e `recommended`, che lo comprende. Per le app c'è `flutter_lints`, che aggiunge le regole sui widget."
+            }
+          ],
+          "question": {
+            "question": "Stai scrivendo un'app piena di widget. Da quale set parti?",
+            "options": [
+              "Nessuno: scegli le regole una a una",
+              "`core`",
+              "`flutter_lints`"
+            ],
+            "answer": 2,
+            "explanation": "`flutter_lints` aggiunge le regole sui widget. `core` è il minimo per un package, e da zero dimenticheresti qualcosa."
+          }
+        },
+        {
+          "title": "Aggiungi con una lista, spegni con una mappa",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Una regola del set non ti piace? Nella lista puoi solo **aggiungere**. Per spegnere serve la forma a mappa, `regola: false`. Le due forme non si mescolano nello stesso blocco.\n\nPer un caso singolo scrivi `// ignore: nome_regola` sulla riga prima. E scrivi il perché: tra sei mesi non lo ricorderai."
+            },
+            {
+              "type": "code",
+              "title": "Una accesa, una spenta",
+              "code": "include: package:flutter_lints/flutter.yaml\n\nlinter:\n  rules:\n    unawaited_futures: true\n    avoid_print: false\n",
+              "language": "yaml"
+            }
+          ],
+          "question": {
+            "question": "Vuoi tutto `recommended`, tranne una regola. Come fai?",
+            "options": [
+              "Usi la mappa: `nome_regola: false`",
+              "La scrivi nella lista con un trattino in più",
+              "Togli `include` e copi le altre a mano"
+            ],
+            "answer": 0,
+            "explanation": "Solo la mappa può dire `false`. Copiare il set funziona oggi, ma perdi le regole che arriveranno."
+          }
+        },
+        {
+          "title": "Info, warning, error: chi ferma la CI",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Non tutte le segnalazioni pesano uguale. E i due comandi non sono severi allo stesso modo."
+            },
+            {
+              "type": "table",
+              "headers": [
+                "Gravità",
+                "`dart analyze`",
+                "`flutter analyze`"
+              ],
+              "rows": [
+                [
+                  "`error`",
+                  "fallisce",
+                  "fallisce"
+                ],
+                [
+                  "`warning`",
+                  "fallisce",
+                  "fallisce"
+                ],
+                [
+                  "`info` (quasi tutti i lint)",
+                  "passa, salvo `--fatal-infos`",
+                  "fallisce"
+                ],
+                [
+                  "`ignore`",
+                  "non appare",
+                  "non appare"
+                ]
+              ]
+            },
+            {
+              "type": "details",
+              "title": "Posso cambiare la gravità di una regola?",
+              "text": "Sì, in `analysis_options.yaml`, sotto `analyzer:` e poi `errors:`. Con `unawaited_futures: error` diventa più severa, con `todo: ignore` sparisce.\n\nSempre sotto `analyzer:`, la voce `exclude:` salta interi file. Il caso tipico è il codice generato: `\"**/*.g.dart\"`."
+            }
+          ],
+          "question": {
+            "question": "La CI esegue `dart analyze`. C'è un solo problema, di gravità `info`. Che cosa succede?",
+            "options": [
+              "Passa, a meno di aggiungere `--fatal-warnings`",
+              "Passa, a meno di aggiungere `--fatal-infos`",
+              "Fallisce: ogni problema blocca"
+            ],
+            "answer": 1,
+            "explanation": "Errori e warning bloccano già, gli info no. Con `flutter analyze`, invece, fallirebbe."
+          }
+        },
+        {
+          "title": "Un dynamic entra senza bussare",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "`final prezzi = {};` sembra innocua. È una `Map<dynamic, dynamic>`: accetta tutto. Anche `List` senza `<T>` è una `List<dynamic>`.\n\nDue controlli li scoprono: `strict-inference` e `strict-raw-types`. Accendili dal primo giorno, insieme al terzo, `strict-casts`, che vedi tra poco."
+            },
+            {
+              "type": "code",
+              "title": "I tre controlli severi",
+              "code": "analyzer:\n  language:\n    strict-casts: true       # niente conversioni nascoste\n    strict-inference: true   # niente dynamic dedotti in silenzio\n    strict-raw-types: true   # List vuole il suo <T>\n",
+              "language": "yaml"
+            }
+          ],
+          "question": {
+            "question": "Un prezzo è un numero, l'altro una frase. Che cosa stampa?",
+            "options": [
+              "`2`",
+              "Non compila",
+              "`1`"
+            ],
+            "answer": 0,
+            "explanation": "La mappa accetta entrambi, e nessuno dice niente. Con `strict-inference` l'analyzer segnala `{}`: manca il tipo.",
+            "code": "void main() {\n  final prezzi = {};\n\n  prezzi['tè'] = 2;\n  prezzi['caffè'] = 'uno e venti';\n\n  print(prezzi.length);\n}\n"
+          }
+        },
+        {
+          "title": "Il JSON cambia, tu lo scopri tardi",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "`jsonDecode` restituisce `dynamic`, e Dart lo converte da solo nel tipo che aspetti. Se il server cambia idea, lo scopri dall'utente.\n\n`strict-casts` vieta la conversione nascosta: l'analyzer ti ferma prima."
+            },
+            {
+              "type": "code",
+              "title": "Un numero diventato testo",
+              "runtime": "dart",
+              "code": "import 'dart:convert';\n\nvoid main() {\n  final dati = jsonDecode('{\"pezzi\": \"12\"}');\n\n  try {\n    // Con strict-casts questa riga è un errore dell'analyzer.\n    final int pezzi = dati['pezzi'];\n    print('$pezzi pezzi');\n  } on TypeError catch (e) {\n    print('Lo scopri solo eseguendo: $e');\n  }\n\n  // Un pattern controlla la forma e il tipo insieme.\n  if (dati case {'pezzi': final int pezzi}) {\n    print('$pezzi pezzi');\n  } else {\n    print('Risposta non valida: $dati');\n  }\n}\n",
+              "focus": "  final dati = jsonDecode('{\"pezzi\": \"12\"}');\n\n  try {\n    // Con strict-casts questa riga è un errore dell'analyzer.\n    final int pezzi = dati['pezzi'];\n    print('$pezzi pezzi');\n  } on TypeError catch (e) {\n    print('Lo scopri solo eseguendo: $e');\n  }"
+            }
+          ],
+          "question": {
+            "question": "Con `strict-casts: true`, quale riga viene segnalata?",
+            "options": [
+              "`final n = jsonDecode('3') as int;`",
+              "`final int n = jsonDecode('3');`",
+              "`final Object? n = jsonDecode('3');`"
+            ],
+            "answer": 1,
+            "explanation": "Converte `dynamic` in `int` senza dirlo. Con `as int` il cast è dichiarato, e a `Object?` non serve: tutto è un `Object?`."
+          }
+        },
+        {
+          "title": "Un pattern controlla forma e tipo",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Al posto del cast puoi scrivere che cosa ti aspetti, con `if (dati case ...)`. Se la forma o il tipo non corrispondono entri nell'`else`, senza eccezioni."
+            }
+          ],
+          "question": {
+            "question": "Il server manda `\"12\"`, tra virgolette. Che cosa stampa?",
+            "options": [
+              "`12 pezzi`",
+              "`null pezzi`",
+              "`Risposta non valida`"
+            ],
+            "answer": 2,
+            "explanation": "La chiave c'è, ma il valore è una `String` e il pattern vuole un `int`. Il caso storto lo gestisci tu, nell'`else`.",
+            "code": "import 'dart:convert';\n\nvoid main() {\n  final dati = jsonDecode('{\"pezzi\": \"12\"}');\n\n  if (dati case {'pezzi': final int pezzi}) {\n    print('$pezzi pezzi');\n  } else {\n    print('Risposta non valida');\n  }\n}\n"
+          }
+        },
+        {
+          "title": "Su un progetto vecchio, un passo alla volta",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Accendi tutto su un progetto esistente e arrivano centinaia di avvisi. Molti si correggono da soli:\n\n- `dart fix --dry-run` dice quanti;\n- `dart fix --apply` li corregge.\n\nParti da lì, poi aggiungi una regola alla volta."
+            }
+          ],
+          "question": {
+            "question": "Hai acceso `recommended` e vedi 400 avvisi. Qual è la prima mossa?",
+            "options": [
+              "`dart fix --dry-run`, per vedere quanti si correggono da soli",
+              "Tornare senza lint",
+              "Un `// ignore` su ogni riga"
+            ],
+            "answer": 0,
+            "explanation": "Lo strumento ne toglie molti senza fatica, e resta il lavoro vero. Zittirli tutti nasconderebbe anche i difetti."
+          }
+        }
+      ],
+      "takeaways": [
+        "`analysis_options.yaml` parte da `lints` o `flutter_lints` e aggiunge le regole del team.",
+        "`dart analyze` fallisce su errori e warning. Per gli info serve `--fatal-infos`.",
+        "`strict-casts`, `strict-inference` e `strict-raw-types` scoprono i `dynamic` nascosti."
+      ],
+      "updates": [
+        {
+          "kind": "changed",
+          "since": "Errata del libro",
+          "text": "Il libro dice che un warning non fa fallire l'analisi, se non lo configuri. In realtà `dart analyze` ha `--fatal-warnings` acceso di default ed esce con un codice di errore; sono gli info a passare.",
+          "url": "https://dart.dev/tools/dart-analyze"
+        },
+        {
+          "kind": "added",
+          "since": "Dart 3.13",
+          "text": "Il libro attiva i controlli severi solo in `analyzer: language`. Oggi ci sono anche due lint, `no_raw_types` e `no_dynamic_casts`, pensati per prendere il posto di `strict-raw-types` e `strict-casts`, che restano validi.",
+          "url": "https://github.com/dart-lang/sdk/blob/main/CHANGELOG.md"
+        },
+        {
+          "kind": "added",
+          "since": "Dart 3.10",
+          "text": "Per i controlli che l'SDK non ha, il libro si appoggia a un programma a parte (`dart_code_metrics`). Oggi l'analyzer carica i plugin dichiarati alla voce `plugins` di `analysis_options.yaml`: le loro regole, e le tue, appaiono nell'editor e in `dart analyze`.",
+          "url": "https://dart.dev/tools/analyzer-plugins"
+        }
+      ],
+      "exercise": {
+        "prompt": "`nomi` riceve il JSON di una lista di contatti ed estrae i nomi. Scrivila in modo che superi `strict-casts`: nessuna conversione nascosta.\n\nSe la forma non è quella attesa, lancia una `FormatException`. I pattern della lezione aiutano.",
+        "runtime": "dart",
+        "starter": "import 'dart:convert';\n\n/// I nomi dentro [json], o una [FormatException].\nList<String> nomi(String json) {\n  throw UnimplementedError();\n}\n\nbool rifiuta(String json) {\n  try {\n    nomi(json);\n    return false;\n  } on FormatException {\n    return true;\n  }\n}\n\nvoid main() {\n  final letti = nomi('[{\"nome\": \"Ada\"}, {\"nome\": \"Alan\"}]');\n  if (letti.join(',') != 'Ada,Alan') {\n    throw StateError('Attesi Ada e Alan, trovati $letti');\n  }\n  if (!rifiuta('{\"nome\": \"Ada\"}')) {\n    throw StateError('Un oggetto non è una lista');\n  }\n  if (!rifiuta('[{\"nome\": 42}]')) {\n    throw StateError('42 non è un nome');\n  }\n  print('✅ Dati controllati, nessun cast nascosto');\n}\n",
+        "solution": "import 'dart:convert';\n\n/// I nomi dentro [json], o una [FormatException].\nList<String> nomi(String json) {\n  final Object? dati = jsonDecode(json);\n  if (dati is! List<Object?>) {\n    throw const FormatException('Serve una lista');\n  }\n  return [\n    for (final voce in dati)\n      if (voce case {'nome': final String nome})\n        nome\n      else\n        throw const FormatException('Manca un nome'),\n  ];\n}\n\nbool rifiuta(String json) {\n  try {\n    nomi(json);\n    return false;\n  } on FormatException {\n    return true;\n  }\n}\n\nvoid main() {\n  final letti = nomi('[{\"nome\": \"Ada\"}, {\"nome\": \"Alan\"}]');\n  if (letti.join(',') != 'Ada,Alan') {\n    throw StateError('Attesi Ada e Alan, trovati $letti');\n  }\n  if (!rifiuta('{\"nome\": \"Ada\"}')) {\n    throw StateError('Un oggetto non è una lista');\n  }\n  if (!rifiuta('[{\"nome\": 42}]')) {\n    throw StateError('42 non è un nome');\n  }\n  print('✅ Dati controllati, nessun cast nascosto');\n}\n"
+      }
+    },
+    {
+      "id": "20-05",
+      "title": "Tenere in ordine un package",
+      "goal": "Sapere dove va ogni file, che versione dare e come misurare la velocità.",
+      "bookSections": [
+        "20.2"
+      ],
+      "bookPages": "684-688",
+      "steps": [
+        {
+          "title": "Ogni file ha il suo posto",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Un package si scrive una volta e si mantiene per anni. Fallo assomigliare agli altri: chi lo apre sa dove guardare, e gli strumenti trovano da soli test ed esempi."
+            },
+            {
+              "type": "table",
+              "headers": [
+                "Cartella",
+                "Che cosa contiene"
+              ],
+              "rows": [
+                [
+                  "`lib/`",
+                  "L'API pubblica e, in `src/`, i dettagli"
+                ],
+                [
+                  "`test/`",
+                  "I test, con la stessa struttura di `lib/`"
+                ],
+                [
+                  "`example/`",
+                  "Almeno un programma che gira: pub.dev lo mostra in una scheda"
+                ],
+                [
+                  "`bin/`",
+                  "I programmi per chi usa il package, dichiarati in `executables`"
+                ],
+                [
+                  "`web/`",
+                  "La pagina e il `main` di un package pensato per il browser"
+                ],
+                [
+                  "`tool/`",
+                  "Gli script per chi lo sviluppa"
+                ],
+                [
+                  "`benchmark/`",
+                  "Le misure di velocità"
+                ],
+                [
+                  "`hook/`",
+                  "Gli script che preparano il codice nativo durante la build"
+                ]
+              ]
+            }
+          ],
+          "question": {
+            "question": "Hai uno script che aggiorna una tabella di conversioni. Lo lanci solo tu. Dove lo metti?",
+            "options": [
+              "In `lib/src/`",
+              "In `bin/`",
+              "In `tool/`"
+            ],
+            "answer": 2,
+            "explanation": "`tool/` è per chi sviluppa il package, `bin/` per chi lo usa. In `lib/` non vanno programmi."
+          }
+        },
+        {
+          "title": "Tre file parlano per il package",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Raccontano il package a chi non legge il codice:\n\n- il **README** dice in una riga che cosa fa, e mostra subito un esempio;\n- la **LICENSE** è obbligatoria per pubblicare;\n- il **CHANGELOG** elenca le versioni, dalla più recente, dal punto di vista di chi aggiorna."
+            },
+            {
+              "type": "code",
+              "title": "CHANGELOG.md",
+              "language": "markdown",
+              "code": "## 2.0.0\n\n- **BREAKING**: `Peso.valore` ora si chiama `Peso.grammi`.\n- Aggiunto `Peso.libbre`.\n\n## 1.4.1\n\n- Corretto l'arrotondamento di `Lunghezza.inPiedi`.\n"
+            },
+            {
+              "type": "details",
+              "title": "Quale licenza scelgo?",
+              "text": "Il team di Dart consiglia la BSD a 3 clausole. Senza licenza nessuno può usare il package legalmente, anche se il codice è visibile a tutti."
+            }
+          ],
+          "question": {
+            "question": "Quale riga aiuta davvero chi aggiorna?",
+            "options": [
+              "\"`Peso.valore` ora si chiama `Peso.grammi`\"",
+              "\"Varie correzioni\"",
+              "\"Riscritta la classe interna `_Tabella`\""
+            ],
+            "answer": 0,
+            "explanation": "Dice che cosa deve cambiare nel **suo** codice. Le altre due parlano del tuo, o non dicono niente."
+          }
+        },
+        {
+          "title": "Il numero di versione è una promessa",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Si chiama **semantic versioning**. In `1.4.2`:\n\n- il primo numero cambia quando **rompi** qualcosa;\n- il secondo quando **aggiungi**;\n- il terzo quando **correggi**.\n\nSe fai più cose insieme, comanda la più grave."
+            },
+            {
+              "type": "details",
+              "title": "E prima della 1.0.0?",
+              "text": "Tutto scala di un posto: è `0.4.0` a rompere `0.3.x`."
+            }
+          ],
+          "question": {
+            "question": "Dalla `1.4.2` hai corretto un bug, aggiunto un metodo e rinominato `decimali` in `cifre`. Ecco il codice di chi ti usa: che cosa gli succede?",
+            "options": [
+              "Compila: pubblichi la `1.4.3`",
+              "Non compila: pubblichi la `2.0.0`",
+              "Compila: pubblichi la `1.5.0`"
+            ],
+            "answer": 1,
+            "explanation": "Un parametro con nome fa parte dell'API: chi lo passava deve cambiare il suo codice. È una rottura, la modifica più grave delle tre, e comanda lei.",
+            "code": "// Nel tuo package.\nString testo(double metri, {int cifre = 2}) =>\n    metri.toStringAsFixed(cifre);\n\n// Nell'app di chi ti usa.\nvoid main() {\n  print(testo(1.75, decimali: 1));\n}\n"
+          }
+        },
+        {
+          "title": "Un file, una libreria",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Per dividere il codice in più file usa `import` ed `export`. Esistono anche `part` e `part of`, ma fondono i file in uno solo: condividono import e nomi privati, e il trattino basso non protegge più niente tra loro.\n\nRestano nel linguaggio, e li usa il codice generato."
+            }
+          ],
+          "question": {
+            "question": "Dividi `lunghezza.dart` in due file con `part`. Chi vede la costante `_metriPerPiede`?",
+            "options": [
+              "Anche chi usa il package",
+              "Tutti e due i file",
+              "Solo il file che la dichiara"
+            ],
+            "answer": 1,
+            "explanation": "Con `part` i due file sono una libreria sola, e il trattino basso protegge la libreria. Con due librerie separate resterebbe nel suo file."
+          }
+        },
+        {
+          "title": "Lo stile lo decide dart format",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Spazi, virgole, a capo: `dart format` sceglie per tutti, e la discussione finisce lì.\n\nUna sola cosa si regola: la larghezza della riga, in `analysis_options.yaml`."
+            },
+            {
+              "type": "code",
+              "title": "analysis_options.yaml",
+              "code": "formatter:\n  page_width: 100\n",
+              "language": "yaml"
+            }
+          ],
+          "question": {
+            "question": "In una revisione un collega chiede di spostare una virgola. Che cosa rispondi?",
+            "options": [
+              "La sposti: ha più esperienza",
+              "Ne discutete in riunione",
+              "Esegui `dart format` e tieni il risultato"
+            ],
+            "answer": 2,
+            "explanation": "Lo strumento dà a tutti lo stesso stile, e la revisione può parlare del codice."
+          }
+        },
+        {
+          "title": "Misura prima di ottimizzare",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "`Set` è più veloce di `List` per cercare? Misuralo, e il metodo è sempre questo: **riscalda, ripeti, fai la media**.\n\nI numeri cambiano da un dispositivo all'altro. Il rapporto fra i due, molto meno."
+            },
+            {
+              "type": "code",
+              "title": "Un benchmark fatto a mano",
+              "runtime": "dart",
+              "code": "/// I microsecondi medi di [prova], dopo un giro di riscaldamento.\ndouble misura(void Function() prova, {int volte = 200}) {\n  prova();\n  final orologio = Stopwatch()..start();\n  for (var i = 0; i < volte; i++) {\n    prova();\n  }\n  return orologio.elapsedMicroseconds / volte;\n}\n\nvoid main() {\n  final numeri = [for (var i = 0; i < 2000; i++) i];\n  final insieme = numeri.toSet();\n\n  final lista = misura(() {\n    for (var i = 0; i < 200; i++) {\n      numeri.contains(1999 - i);\n    }\n  });\n  final set = misura(() {\n    for (var i = 0; i < 200; i++) {\n      insieme.contains(1999 - i);\n    }\n  });\n\n  print('List.contains: ${lista.toStringAsFixed(1)} us');\n  print('Set.contains:  ${set.toStringAsFixed(1)} us');\n}\n",
+              "focus": "/// I microsecondi medi di [prova], dopo un giro di riscaldamento.\ndouble misura(void Function() prova, {int volte = 200}) {\n  prova();\n  final orologio = Stopwatch()..start();\n  for (var i = 0; i < volte; i++) {\n    prova();\n  }\n  return orologio.elapsedMicroseconds / volte;\n}"
+            },
+            {
+              "type": "note",
+              "text": "Premi **Prova** e confronta le due righe."
+            }
+          ],
+          "question": {
+            "question": "Quante volte gira la prova, in tutto?",
+            "options": [
+              "`201`",
+              "`200`",
+              "`1`"
+            ],
+            "answer": 0,
+            "explanation": "Un giro di riscaldamento, che non viene misurato, più i 200 del ciclo. I primi giri sono più lenti e falserebbero la media.",
+            "code": "void main() {\n  var giri = 0;\n  void prova() => giri++;\n\n  prova();\n  for (var i = 0; i < 200; i++) {\n    prova();\n  }\n\n  print(giri);\n}\n"
+          }
+        },
+        {
+          "title": "benchmark_harness lo fa per te",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Il package `benchmark_harness` scalda il codice, lo ripete per circa due secondi e calcola la media. Tu scrivi due metodi:\n\n- `setup` prepara i dati, e non viene misurato;\n- `run` è il codice da misurare. Il risultato vale **dieci** esecuzioni."
+            },
+            {
+              "type": "code",
+              "title": "benchmark/registro.dart",
+              "language": "dart-fragment",
+              "code": "import 'package:benchmark_harness/benchmark_harness.dart';\n\nclass RegistroConBuffer extends BenchmarkBase {\n  RegistroConBuffer() : super('StringBuffer');\n\n  late final List<String> righe;\n\n  @override // Non viene misurato.\n  void setup() => righe = [\n    for (var i = 0; i < 1000; i++) 'riga $i',\n  ];\n\n  @override // Questo sì: il risultato vale 10 esecuzioni.\n  void run() {\n    final buffer = StringBuffer();\n    righe.forEach(buffer.writeln);\n  }\n}\n\nvoid main() => RegistroConBuffer().report();\n",
+              "focus": "class RegistroConBuffer extends BenchmarkBase {\n  RegistroConBuffer() : super('StringBuffer');\n\n  late final List<String> righe;\n\n  @override // Non viene misurato.\n  void setup() => righe = [\n    for (var i = 0; i < 1000; i++) 'riga $i',\n  ];\n\n  @override // Questo sì: il risultato vale 10 esecuzioni.\n  void run() {\n    final buffer = StringBuffer();\n    righe.forEach(buffer.writeln);\n  }\n}"
+            },
+            {
+              "type": "details",
+              "title": "Perché dieci?",
+              "text": "Il package misura `exercise()`, che di default chiama `run()` dieci volte. Se vuoi il tempo singolo, sovrascrivi `exercise` perché chiami `run` una volta."
+            },
+            {
+              "type": "details",
+              "title": "E il codice asincrono?",
+              "text": "C'è `AsyncBenchmarkBase`, dove `setup` e `run` restituiscono un `Future`."
+            }
+          ],
+          "question": {
+            "question": "Il benchmark riporta 30 microsecondi. Quanto dura una chiamata a `run()`?",
+            "options": [
+              "300 microsecondi",
+              "30 microsecondi",
+              "Circa 3 microsecondi"
+            ],
+            "answer": 2,
+            "explanation": "Il valore copre dieci chiamate, quindi va diviso per dieci."
+          }
+        },
+        {
+          "title": "Misura il codice che consegni",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Se lanci il file con `dart run`, o in debug, misuri il codice compilato al volo dal JIT. L'app che consegni è compilata prima, in **AOT**. Il comando `bench` la misura così: lo scegli con `--flavor`."
+            },
+            {
+              "type": "code",
+              "title": "Misurare il codice che andrà in produzione",
+              "language": "shell",
+              "code": "$ dart run benchmark_harness:bench --flavor aot \\\n    --target benchmark/registro.dart\n"
+            }
+          ],
+          "question": {
+            "question": "Il package gira soprattutto nel browser. Che cosa passi a `--flavor`?",
+            "options": [
+              "`js` o `wasm`",
+              "`aot`",
+              "`jit`"
+            ],
+            "answer": 0,
+            "explanation": "Misuri ciò che arriva all'utente, e nel browser è JavaScript o WebAssembly. Il JIT lo usi solo mentre sviluppi."
+          }
+        }
+      ],
+      "takeaways": [
+        "Rispetta la struttura comune: strumenti e persone trovano da soli test, esempi e programmi.",
+        "Una rottura alza il primo numero, o il secondo se sei a `0.x`. E nel changelog si dice.",
+        "`dart format` chiude le discussioni sullo stile. `part` resta al codice generato.",
+        "Si ottimizza dopo aver misurato, su codice AOT e già riscaldato."
+      ],
+      "updates": [
+        {
+          "kind": "changed",
+          "since": "Dart 3.7",
+          "text": "Il formatter ha un altro stile, detto \"tall\": aggiunge e toglie da solo le virgole finali, che ai tempi del libro si usavano per guidarlo. Vale per i file con versione del linguaggio 3.7 o successiva; dalla 3.8, `trailing_commas: preserve` lascia di nuovo a te la scelta.",
+          "url": "https://dart.dev/tools/dart-format"
+        },
+        {
+          "kind": "added",
+          "since": "benchmark_harness 2.4.0",
+          "text": "Il libro lancia il benchmark con `dart run`. Il comando `bench` lo compila ed esegue in AOT, JIT, JavaScript o WebAssembly.",
+          "url": "https://pub.dev/packages/benchmark_harness/changelog"
+        }
+      ],
+      "exercise": {
+        "prompt": "Scrivi `prossimaVersione`. Da `1.0.0` in poi: una rottura alza il primo numero, una novità il secondo, una correzione il terzo. I numeri a destra tornano a zero.\n\nPer le versioni `0.x` semplifichiamo: una rottura alza il secondo numero, tutto il resto il terzo.",
+        "runtime": "dart",
+        "starter": "enum Cambio { rottura, novita, correzione }\n\nString prossimaVersione(String attuale, Set<Cambio> cambi) {\n  throw UnimplementedError();\n}\n\nvoid main() {\n  void prova(String da, Set<Cambio> cambi, String attesa) {\n    final trovata = prossimaVersione(da, cambi);\n    if (trovata != attesa) {\n      final nomi = cambi.map((cambio) => cambio.name);\n      throw StateError('$da $nomi: attesa $attesa, non $trovata');\n    }\n  }\n\n  prova('1.4.2', {Cambio.correzione}, '1.4.3');\n  prova('1.4.2', {Cambio.correzione, Cambio.novita}, '1.5.0');\n  prova('1.4.2', {Cambio.novita, Cambio.rottura}, '2.0.0');\n  prova('0.3.1', {Cambio.rottura}, '0.4.0');\n  prova('0.3.1', {Cambio.novita}, '0.3.2');\n  print('✅ Versioni giuste');\n}\n",
+        "solution": "enum Cambio { rottura, novita, correzione }\n\nString prossimaVersione(String attuale, Set<Cambio> cambi) {\n  final [major, minor, patch] = [\n    for (final parte in attuale.split('.')) int.parse(parte),\n  ];\n  final rompe = cambi.contains(Cambio.rottura);\n  if (major == 0) {\n    return rompe ? '0.${minor + 1}.0' : '0.$minor.${patch + 1}';\n  }\n  if (rompe) return '${major + 1}.0.0';\n  if (cambi.contains(Cambio.novita)) return '$major.${minor + 1}.0';\n  return '$major.$minor.${patch + 1}';\n}\n\nvoid main() {\n  void prova(String da, Set<Cambio> cambi, String attesa) {\n    final trovata = prossimaVersione(da, cambi);\n    if (trovata != attesa) {\n      final nomi = cambi.map((cambio) => cambio.name);\n      throw StateError('$da $nomi: attesa $attesa, non $trovata');\n    }\n  }\n\n  prova('1.4.2', {Cambio.correzione}, '1.4.3');\n  prova('1.4.2', {Cambio.correzione, Cambio.novita}, '1.5.0');\n  prova('1.4.2', {Cambio.novita, Cambio.rottura}, '2.0.0');\n  prova('0.3.1', {Cambio.rottura}, '0.4.0');\n  prova('0.3.1', {Cambio.novita}, '0.3.2');\n  print('✅ Versioni giuste');\n}\n"
+      }
+    },
+    {
+      "id": "20-06",
+      "title": "Il repository su GitHub",
+      "goal": "Far controllare ogni modifica a GitHub Actions e presentare bene il progetto.",
+      "bookSections": [
+        "20.2.1"
+      ],
+      "bookPages": "688-691",
+      "steps": [
+        {
+          "title": "Una regola che nessuno verifica svanisce",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "\"Lancia i test prima di ogni modifica.\" Prima o poi qualcuno se ne dimentica.\n\nLa **continuous integration** lo fa sempre, su una macchina pulita, a ogni pull request. Se un passo fallisce la modifica non entra. Con GitHub Actions basta un file YAML in `.github/workflows/`."
+            },
+            {
+              "type": "code",
+              "title": ".github/workflows/ci.yml",
+              "language": "yaml",
+              "code": "name: ci\n\non:\n  pull_request:\n  push:\n    branches: [main]\n\njobs:\n  verifica:\n    runs-on: ubuntu-latest\n    steps:\n      - uses: actions/checkout@v7\n      - uses: dart-lang/setup-dart@v1\n\n      - run: dart pub get\n      - run: dart format --output=none --set-exit-if-changed .\n      - run: dart analyze --fatal-infos\n      - run: dart test --coverage-path=coverage/lcov.info\n\n  versioni-minime:\n    runs-on: ubuntu-latest\n    steps:\n      - uses: actions/checkout@v7\n      - uses: dart-lang/setup-dart@v1\n\n      - run: dart pub downgrade\n      - run: dart analyze lib\n",
+              "focus": "jobs:\n  verifica:\n    runs-on: ubuntu-latest\n    steps:\n      - uses: actions/checkout@v7\n      - uses: dart-lang/setup-dart@v1\n\n      - run: dart pub get\n      - run: dart format --output=none --set-exit-if-changed .\n      - run: dart analyze --fatal-infos\n      - run: dart test --coverage-path=coverage/lcov.info"
+            }
+          ],
+          "question": {
+            "question": "I test passano sul tuo computer e falliscono in CI. Qual è il sospetto più ragionevole?",
+            "options": [
+              "Il codice usa un file che hai solo tu",
+              "La CI ignora i test lenti",
+              "La CI usa test diversi"
+            ],
+            "answer": 0,
+            "explanation": "La macchina della CI parte pulita: ha solo ciò che sta nel repository. È proprio il suo valore."
+          }
+        },
+        {
+          "title": "Prima pub get, poi tutto il resto",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "I passi vanno dal più veloce al più lento, e il primo che fallisce ferma gli altri.\n\nCon un'eccezione: `dart pub get` viene prima di tutto, anche di `dart format`. Il formatter ne ha bisogno per sapere con quale versione del linguaggio leggere i file."
+            }
+          ],
+          "question": {
+            "question": "In CI `dart format --set-exit-if-changed .` fallisce, ma sul tuo computer non cambia niente. Qual è la causa più probabile?",
+            "options": [
+              "La CI ignora `analysis_options.yaml`",
+              "Nel workflow `dart format` gira prima di `dart pub get`",
+              "Su Linux lo stile è diverso"
+            ],
+            "answer": 1,
+            "explanation": "Lo stile dipende dalla versione del linguaggio, e senza `pub get` il formatter non la conosce. Tu l'avevi già eseguito."
+          }
+        },
+        {
+          "title": "Prova anche le versioni più vecchie",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Il pubspec dice `colori: ^1.0.0`, cioè \"dalla `1.0.0` in su, prima della `2.0.0`\". Ma tu lavori con la `1.4`. Il package compila davvero anche con la `1.0`?\n\nUn secondo job lo scopre: `dart pub downgrade` sceglie le versioni **più vecchie** ammesse, poi l'analyzer controlla `lib`."
+            },
+            {
+              "type": "code",
+              "title": "Il job delle versioni minime",
+              "language": "yaml",
+              "code": "name: ci\n\non:\n  pull_request:\n  push:\n    branches: [main]\n\njobs:\n  verifica:\n    runs-on: ubuntu-latest\n    steps:\n      - uses: actions/checkout@v7\n      - uses: dart-lang/setup-dart@v1\n\n      - run: dart pub get\n      - run: dart format --output=none --set-exit-if-changed .\n      - run: dart analyze --fatal-infos\n      - run: dart test --coverage-path=coverage/lcov.info\n\n  versioni-minime:\n    runs-on: ubuntu-latest\n    steps:\n      - uses: actions/checkout@v7\n      - uses: dart-lang/setup-dart@v1\n\n      - run: dart pub downgrade\n      - run: dart analyze lib\n",
+              "focus": "  versioni-minime:\n    runs-on: ubuntu-latest\n    steps:\n      - uses: actions/checkout@v7\n      - uses: dart-lang/setup-dart@v1\n\n      - run: dart pub downgrade\n      - run: dart analyze lib"
+            }
+          ],
+          "question": {
+            "question": "Usi un metodo di `colori` arrivato con la `1.2`, ma il vincolo è `^1.0.0`. Che cosa succede in questo job?",
+            "options": [
+              "Passa: `^1.0.0` comprende la `1.2`",
+              "Viene provata una versione vecchia di Dart",
+              "L'analyzer segnala che il metodo non esiste"
+            ],
+            "answer": 2,
+            "explanation": "Meglio saperlo qui che dal computer di chi ti usa. L'SDK resta lo stesso: scendono solo le dipendenze."
+          }
+        },
+        {
+          "title": "Coperta non vuol dire controllata",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "La **coverage** dice quali righe sono state eseguite dai test. Il file `lcov.info` si carica su un servizio come Codecov, oppure si pretende una soglia minima.\n\nIl 100% è un buon obiettivo per una libreria, non una garanzia: una riga conta come coperta anche se nessun `expect` la guarda."
+            }
+          ],
+          "question": {
+            "question": "La coverage di `media` è al 100% e il test passa. Dove si nasconde ancora un difetto?",
+            "options": [
+              "Con una lista vuota: lancia un errore",
+              "Da nessuna parte: ogni riga è controllata",
+              "Con due voti: il risultato è sbagliato"
+            ],
+            "answer": 0,
+            "explanation": "La riga è coperta, ma il caso della lista vuota non lo ha provato nessuno: `reduce` vuole almeno un elemento.",
+            "code": "import 'package:test/test.dart';\n\ndouble media(List<int> voti) =>\n    voti.reduce((a, b) => a + b) / voti.length;\n\nvoid main() {\n  test('fa la media', () {\n    expect(media([6, 8]), 7);\n  });\n}\n"
+          }
+        },
+        {
+          "title": "Il README è la vetrina",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Chi arriva decide in pochi secondi. In ordine: una frase su che cosa fa il package, un'immagine se c'è qualcosa da vedere, un esempio da copiare, i link per proseguire.\n\nI **badge** in cima mostrano la versione e lo stato della CI."
+            },
+            {
+              "type": "code",
+              "title": "README.md",
+              "language": "markdown",
+              "code": "# misura\n\n[![pub](https://img.shields.io/pub/v/misura.svg)](https://pub.dev/packages/misura)\n[![ci](https://github.com/esempio/misura/actions/workflows/ci.yml/badge.svg)](https://github.com/esempio/misura/actions)\n\nMisure con la loro unità, senza conversioni a mente.\n"
+            },
+            {
+              "type": "details",
+              "title": "E quando arrivano altre persone?",
+              "text": "Servono i moduli:\n\n- `.github/ISSUE_TEMPLATE/` chiede versione e passi per riprodurre il bug;\n- `.github/pull_request_template.md` ricorda test e changelog;\n- `CODE_OF_CONDUCT.md` dice come ci si comporta."
+            }
+          ],
+          "question": {
+            "question": "Come comincia un buon README?",
+            "options": [
+              "\"Installa le dipendenze e configura l'ambiente\"",
+              "\"Nato nel 2021 da un'idea del nostro team\"",
+              "\"Misure con la loro unità, senza conversioni a mente\""
+            ],
+            "answer": 2,
+            "explanation": "Dice subito che cosa ci guadagna chi legge. La storia e l'installazione possono venire dopo."
+          }
+        },
+        {
+          "title": "Una demo che si apre con un clic",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Se il package ha dei widget, niente convince come provarli. **GitHub Pages** ospita siti statici, e l'app in `example/` compilata per il web lo è.\n\n`--base-href` dice al browser in quale cartella sta il sito: qui `esempio.github.io/misura/`, non la radice."
+            },
+            {
+              "type": "code",
+              "title": "La demo su GitHub Pages",
+              "language": "yaml",
+              "code": "name: demo\n\non:\n  push:\n    branches: [main]\n\njobs:\n  demo:\n    runs-on: ubuntu-latest\n    permissions:\n      contents: read      # per il checkout\n      pages: write\n      id-token: write\n    environment:\n      name: github-pages\n    steps:\n      - uses: actions/checkout@v7\n      - uses: subosito/flutter-action@v2\n        with:\n          channel: stable\n      - run: flutter build web --base-href /misura/\n        working-directory: example\n      - uses: actions/upload-pages-artifact@v5\n        with:\n          path: example/build/web\n      - uses: actions/deploy-pages@v5\n",
+              "focus": "    steps:\n      - uses: actions/checkout@v7\n      - uses: subosito/flutter-action@v2\n        with:\n          channel: stable\n      - run: flutter build web --base-href /misura/\n        working-directory: example\n      - uses: actions/upload-pages-artifact@v5\n        with:\n          path: example/build/web\n      - uses: actions/deploy-pages@v5"
+            },
+            {
+              "type": "details",
+              "title": "Che cos'altro serve?",
+              "text": "Prima, nelle impostazioni Pages del repository, scegli \"GitHub Actions\" come sorgente.\n\nIl job ha bisogno di tre permessi: `contents: read` per il checkout, `pages: write` e `id-token: write` per pubblicare. E dichiara l'environment `github-pages`."
+            }
+          ],
+          "question": {
+            "question": "La demo si apre bianca, e il browser non trova `main.dart.js`. Che cosa controlli per primo?",
+            "options": [
+              "Il badge della CI",
+              "`--base-href`, che deve essere `/misura/`",
+              "La versione di Flutter"
+            ],
+            "answer": 1,
+            "explanation": "Senza, il browser cerca i file nella radice del dominio, cioè nel posto sbagliato."
+          }
+        }
+      ],
+      "takeaways": [
+        "Un workflow esegue `pub get`, `format`, `analyze` e `test` su ogni pull request.",
+        "`dart pub get` viene prima di `dart format`, che altrimenti non conosce la versione del linguaggio.",
+        "La coverage misura le righe eseguite, non la qualità dei controlli.",
+        "Badge, moduli e una demo su GitHub Pages costano poco e aiutano chi arriva."
+      ],
+      "updates": [
+        {
+          "kind": "removed",
+          "since": "pub.dev",
+          "text": "Il workflow del libro usa `dart_code_metrics`. Il package è dismesso (ultima versione nel 2023, solo per Dart 2): i suoi controlli si coprono con i lint dell'SDK e con i plugin dell'analyzer.",
+          "url": "https://pub.dev/packages/dart_code_metrics"
+        },
+        {
+          "kind": "deprecated",
+          "since": "GitHub Actions",
+          "text": "Anche `very_good_coverage`, che nel libro pretende il 100% di copertura, è deprecata: gli autori rimandano ai loro workflow riutilizzabili, che hanno l'opzione `min_coverage`.",
+          "url": "https://github.com/VeryGoodOpenSource/very_good_coverage"
+        },
+        {
+          "kind": "changed",
+          "since": "test 1.27.0",
+          "text": "Il libro raccoglie la copertura attivando il package `coverage`. Oggi basta `dart test --coverage-path=coverage/lcov.info`.",
+          "url": "https://pub.dev/packages/test/changelog"
+        }
+      ]
+    },
+    {
+      "id": "20-07",
+      "title": "Dipendenze e pub",
+      "goal": "Scrivere vincoli sensati e usare i comandi di pub giusti.",
+      "bookSections": [
+        "20.2.2"
+      ],
+      "bookPages": "691-694",
+      "steps": [
+        {
+          "title": "^ si ferma alla prossima rottura",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Nel `pubspec.yaml` scrivi che cosa ti serve, e **quali versioni accetti**. Di solito con `^`: tutte quelle compatibili, fino alla prossima che può rompere.\n\n- `^1.19.0` arriva a `2.0.0`, esclusa.\n- `^0.3.1` si ferma a `0.4.0`, esclusa."
+            }
+          ],
+          "question": {
+            "question": "Quale versione è ammessa da `^0.4.2`?",
+            "options": [
+              "`0.5.0`",
+              "`0.4.9`",
+              "`0.4.1`",
+              "`1.0.0`"
+            ],
+            "answer": 1,
+            "explanation": "Sotto la `1.0.0` è il secondo numero a segnalare le rotture, quindi il vincolo vale `>=0.4.2 <0.5.0`. E `0.4.1` è più vecchia del minimo."
+          }
+        },
+        {
+          "title": "Una sola versione per tutta l'app",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Due package che usi vogliono entrambi `http`. L'app non ne avrà due copie: di ogni package ce n'è **una sola**, e pub cerca quella che va bene a tutti.\n\nPer questo i vincoli troppo stretti fanno danni: rendono la ricerca impossibile."
+            }
+          ],
+          "question": {
+            "question": "Un package chiede `http: ^0.13.0`, l'altro `http: ^1.0.0`. Che cosa fa `dart pub get`?",
+            "options": [
+              "Installa entrambe le versioni",
+              "Sceglie la `1.x` e avvisa",
+              "Fallisce, e spiega quali vincoli sono incompatibili"
+            ],
+            "answer": 2,
+            "explanation": "Nessuna versione soddisfa tutti e due. La cura è aggiornare il package rimasto indietro."
+          }
+        },
+        {
+          "title": "Non tutto arriva da pub.dev",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Un package può arrivare da pub.dev, dall'SDK, da un repository Git o da una cartella vicina, con `path`.\n\nGit e cartelle vanno bene per provare una correzione. Ma un package che ne dipende **non si può pubblicare** su pub.dev."
+            },
+            {
+              "type": "code",
+              "title": "pubspec.yaml: tre provenienze",
+              "language": "yaml",
+              "code": "dependencies:\n  collection: ^1.19.0           # da pub.dev\n  intl: \">=0.19.0 <0.21.0\"      # un intervallo, tra virgolette\n  flutter:\n    sdk: flutter                # arriva con l'SDK\n  misura:\n    git:\n      url: https://github.com/esempio/misura.git\n      ref: correzione-piedi     # branch, tag o commit\n\ndev_dependencies:\n  test: ^1.25.0                 # solo per chi sviluppa\n\ndependency_overrides:\n  misura:\n    path: ../misura             # vince su tutto, solo qui\n",
+              "focus": "dependencies:\n  collection: ^1.19.0           # da pub.dev\n  intl: \">=0.19.0 <0.21.0\"      # un intervallo, tra virgolette\n  flutter:\n    sdk: flutter                # arriva con l'SDK\n  misura:\n    git:\n      url: https://github.com/esempio/misura.git\n      ref: correzione-piedi     # branch, tag o commit"
+            }
+          ],
+          "question": {
+            "question": "La correzione che ti serve è su un branch di GitHub, non ancora pubblicata. Che cosa scrivi nel pubspec della tua app?",
+            "options": [
+              "`git`, con `url` e `ref` del branch",
+              "`sdk: github`",
+              "La copi in `lib/`"
+            ],
+            "answer": 0,
+            "explanation": "Vale finché la correzione non esce su pub.dev. In un'app va bene: non la pubblichi lì."
+          }
+        },
+        {
+          "title": "Ciò che serve solo a te",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "`test` e i lint servono a chi lavora sul package, non a chi lo usa. Mettili tra le `dev_dependencies`: chi ti usa non le scarica nemmeno, e tu non gli crei conflitti."
+            },
+            {
+              "type": "code",
+              "title": "pubspec.yaml",
+              "language": "yaml",
+              "code": "dev_dependencies:\n  test: ^1.25.0                 # solo per chi sviluppa\n"
+            }
+          ],
+          "question": {
+            "question": "Pubblichi un package con `test` tra le `dependencies`. Che cosa cambia per chi lo usa?",
+            "options": [
+              "Eredita `test` e i suoi vincoli, con più rischio di conflitti",
+              "I tuoi test girano insieme ai suoi",
+              "Niente: `test` non finisce nell'app"
+            ],
+            "answer": 0,
+            "explanation": "Una dipendenza normale partecipa alla ricerca delle versioni di chiunque ti usi, anche se il suo codice non finisce nell'app."
+          }
+        },
+        {
+          "title": "Il lockfile: nell'app sì, nel package no",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Il risultato della ricerca finisce in `pubspec.lock`, con le versioni esatte.\n\n- In un'**app** va nel repository: tutti compilano la stessa cosa.\n- In un **package** no: chi lo usa rifà la ricerca, e conta solo il vincolo."
+            }
+          ],
+          "question": {
+            "question": "L'app funziona da te e non dal collega: lui ha una versione più nuova di una dipendenza. Che cosa mancava?",
+            "options": [
+              "Un `dependency_overrides`",
+              "Un vincolo senza `^`",
+              "`pubspec.lock` nel repository"
+            ],
+            "answer": 2,
+            "explanation": "Con il lockfile condiviso `dart pub get` installa le stesse versioni per tutti."
+          }
+        },
+        {
+          "title": "Un comando per ogni momento",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Sono i comandi di tutti i giorni. Nei progetti Flutter li scrivi `flutter pub ...`."
+            },
+            {
+              "type": "table",
+              "headers": [
+                "Comando",
+                "Che cosa fa"
+              ],
+              "rows": [
+                [
+                  "`dart pub add http`, `dart pub add dev:test`",
+                  "Aggiunge una dipendenza con il vincolo giusto"
+                ],
+                [
+                  "`dart pub remove http`",
+                  "La toglie"
+                ],
+                [
+                  "`dart pub get`",
+                  "Installa rispettando il lockfile"
+                ],
+                [
+                  "`dart pub get --enforce-lockfile`",
+                  "Come sopra, ma fallisce se il lockfile andrebbe cambiato"
+                ],
+                [
+                  "`dart pub upgrade`",
+                  "Sale alle versioni più recenti ammesse dai vincoli"
+                ],
+                [
+                  "`dart pub upgrade --major-versions`",
+                  "Alza anche i vincoli nel pubspec"
+                ],
+                [
+                  "`dart pub outdated`",
+                  "Mostra che cosa è rimasto indietro, e chi lo trattiene"
+                ]
+              ]
+            },
+            {
+              "type": "details",
+              "title": "E i programmi pubblicati su pub.dev?",
+              "text": "Hai due modi: `dart run nome@` ne esegue uno una volta sola, `dart install nome` lo compila e lo lascia a disposizione nel terminale."
+            }
+          ],
+          "question": {
+            "question": "In CI vuoi le versioni esatte del lockfile, o un errore. Quale comando usi?",
+            "options": [
+              "`dart pub upgrade`",
+              "`dart pub get --enforce-lockfile`",
+              "`dart pub outdated`"
+            ],
+            "answer": 1,
+            "explanation": "Se pubspec e lockfile non vanno d'accordo si ferma, invece di cambiare le versioni in silenzio."
+          }
+        },
+        {
+          "title": "Più package, un solo workspace",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Nello stesso repository hai un'app e tre package. Il **workspace** li risolve insieme: un `pubspec.lock` solo, un `pub get` solo, e tra loro usano le copie locali.\n\nLa radice elenca i package, e ognuno dichiara `resolution: workspace`."
+            },
+            {
+              "type": "code",
+              "title": "Un workspace",
+              "language": "yaml",
+              "code": "# pubspec.yaml nella radice\nname: _\npublish_to: none\nenvironment:\n  sdk: ^3.11.0\nworkspace:\n  - packages/*\n---\n# packages/misura/pubspec.yaml\nname: misura\nenvironment:\n  sdk: ^3.11.0\nresolution: workspace\n"
+            }
+          ],
+          "question": {
+            "question": "L'app del workspace usa `misura`, che sta in `packages/`. Come la dichiari?",
+            "options": [
+              "Con `path: ../misura`, altrimenti arriva da pub.dev",
+              "Non serve: si vede da sola",
+              "Tra le dipendenze, con un vincolo come sempre"
+            ],
+            "answer": 2,
+            "explanation": "Pub si accorge che `misura` fa parte del workspace e prende la copia locale: `path` non serve."
+          }
+        },
+        {
+          "title": "Un override zittisce, non risolve",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "`dependency_overrides` impone una versione, contro tutti i vincoli. Comodo, ma stai usando qualcosa che qualcuno ha detto di non supportare.\n\nVale solo nel progetto principale. Aggiungi un commento che dica quando toglierlo."
+            },
+            {
+              "type": "code",
+              "title": "pubspec.yaml",
+              "language": "yaml",
+              "code": "dependency_overrides:\n  misura:\n    path: ../misura             # vince su tutto, solo qui\n"
+            }
+          ],
+          "question": {
+            "question": "Pub non trova una versione di `http` che vada bene a due package. Qual è l'ordine giusto?",
+            "options": [
+              "Aggiornare il package rimasto indietro, e un override solo se non si può",
+              "Subito un override: è più veloce",
+              "Copiare uno dei due package nell'app"
+            ],
+            "answer": 0,
+            "explanation": "Aggiornando risolvi il conflitto. L'override lo nasconde, e a runtime può mancare proprio il metodo che serviva."
+          }
+        }
+      ],
+      "takeaways": [
+        "`^1.4.0` accetta tutto fino a `2.0.0` esclusa. Sotto la `1.0.0` si ferma al secondo numero.",
+        "Test e lint tra le `dev_dependencies`: chi usa il package non le eredita.",
+        "`pubspec.lock` si versiona nelle app, non nei package.",
+        "Più package nello stesso repository: un workspace, un lockfile solo."
+      ],
+      "updates": [
+        {
+          "kind": "changed",
+          "since": "Errata del libro",
+          "text": "Nell'esempio con Git il libro mette `ref` accanto a `git`. Va dentro, insieme a `url`: `git: {url: ..., ref: ...}`.",
+          "url": "https://dart.dev/tools/pub/dependencies"
+        },
+        {
+          "kind": "added",
+          "since": "Dart 3.6",
+          "text": "I workspace: più package nello stesso repository con un solo `pubspec.lock`. I modelli come `packages/*` funzionano da Dart 3.11.",
+          "url": "https://dart.dev/tools/pub/workspaces"
+        },
+        {
+          "kind": "changed",
+          "since": "Dart 3.10",
+          "text": "Per i programmi da terminale il libro usa `dart pub global activate`. `dart install` ne prende il posto e li compila in eseguibili nativi; da Dart 3.12 `dart run nome@` li esegue senza installarli.",
+          "url": "https://dart.dev/tools/dart-install"
+        },
+        {
+          "kind": "added",
+          "since": "Dart 3.9",
+          "text": "Una dipendenza Git può seguire i tag: con `tag_pattern: v{{version}}` e un vincolo in `version`, pub sceglie la versione come farebbe con pub.dev.",
+          "url": "https://dart.dev/tools/pub/dependencies"
+        },
+        {
+          "kind": "added",
+          "since": "Dart 3.4",
+          "text": "`dart pub get` e `dart pub outdated` avvisano se una dipendenza ha una vulnerabilità nota (security advisory), con il link per capire se ti riguarda.",
+          "url": "https://dart.dev/tools/pub/security-advisories"
+        }
+      ],
+      "exercise": {
+        "prompt": "Scrivi `ammette`: dice se `versione` rientra in `^minima`.\n\nIl limite superiore, escluso, è il prossimo primo numero. Se la minima è `0.x`, è il prossimo secondo numero.",
+        "runtime": "dart",
+        "starter": "/// Se [versione] rispetta il vincolo ^[minima].\nbool ammette(String minima, String versione) {\n  throw UnimplementedError();\n}\n\nvoid main() {\n  const casi = [\n    ('1.4.0', '1.4.0', true),\n    ('1.4.0', '1.12.3', true),\n    ('1.4.0', '1.3.9', false),\n    ('1.4.0', '2.0.0', false),\n    ('0.3.1', '0.3.10', true),\n    ('0.3.1', '0.4.0', false),\n  ];\n  for (final (minima, versione, atteso) in casi) {\n    if (ammette(minima, versione) != atteso) {\n      throw StateError('^$minima e $versione: atteso $atteso');\n    }\n  }\n  print('✅ Vincoli rispettati');\n}\n",
+        "solution": "List<int> _numeri(String versione) => [\n  for (final parte in versione.split('.')) int.parse(parte),\n];\n\nint _confronta(List<int> a, List<int> b) {\n  for (var i = 0; i < 3; i++) {\n    if (a[i] != b[i]) return a[i] - b[i];\n  }\n  return 0;\n}\n\n/// Se [versione] rispetta il vincolo ^[minima].\nbool ammette(String minima, String versione) {\n  final inizio = _numeri(minima);\n  final [major, minor, _] = inizio;\n  final fine = major > 0 ? [major + 1, 0, 0] : [0, minor + 1, 0];\n  final v = _numeri(versione);\n  return _confronta(v, inizio) >= 0 && _confronta(v, fine) < 0;\n}\n\nvoid main() {\n  const casi = [\n    ('1.4.0', '1.4.0', true),\n    ('1.4.0', '1.12.3', true),\n    ('1.4.0', '1.3.9', false),\n    ('1.4.0', '2.0.0', false),\n    ('0.3.1', '0.3.10', true),\n    ('0.3.1', '0.4.0', false),\n  ];\n  for (final (minima, versione, atteso) in casi) {\n    if (ammette(minima, versione) != atteso) {\n      throw StateError('^$minima e $versione: atteso $atteso');\n    }\n  }\n  print('✅ Vincoli rispettati');\n}\n"
+      }
+    },
+    {
+      "id": "20-08",
+      "title": "Pubblicare su pub.dev",
+      "goal": "Pubblicare un package, leggere il suo punteggio e rimediare a un errore.",
+      "bookSections": [
+        "20.D1"
+      ],
+      "bookPages": "694-697",
+      "steps": [
+        {
+          "title": "Pubblicare non si annulla",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Pubblicare è un comando, tornare indietro no. **Una versione pubblicata resta per sempre**: altri ci costruiscono sopra, e toglierla romperebbe le loro build.\n\nQuindi si prepara con calma, a partire dal pubspec: pub.dev lo usa per descriverti."
+            },
+            {
+              "type": "code",
+              "title": "pubspec.yaml di un package pubblicabile",
+              "language": "yaml",
+              "code": "name: misura\ndescription: >-\n  Misure con la loro unità: lunghezze, pesi e temperature\n  da convertire senza errori.\nversion: 1.4.1\nrepository: https://github.com/esempio/misura\nissue_tracker: https://github.com/esempio/misura/issues\ntopics:\n  - units\n  - conversion\nscreenshots:\n  - description: Il convertitore di esempio in azione.\n    path: doc/convertitore.webp\n\nenvironment:\n  sdk: ^3.11.0\n"
+            }
+          ],
+          "question": {
+            "question": "Hai pubblicato la `1.4.1`, e nella descrizione c'è un refuso. Come lo correggi?",
+            "options": [
+              "Ripubblichi la `1.4.1`",
+              "Con una `1.4.2`",
+              "Lo modifichi sul sito di pub.dev"
+            ],
+            "answer": 1,
+            "explanation": "Una versione non si sovrascrive: per cambiare anche una virgola ne serve una nuova. Per questo conviene rileggere prima."
+          }
+        },
+        {
+          "title": "Prima una prova a vuoto",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "`--dry-run` controlla tutto e mostra **l'elenco dei file che stai per rendere pubblici**. Leggilo.\n\nRestano fuori solo quelli nascosti e quelli in `.gitignore`. Per regole diverse c'è `.pubignore`."
+            },
+            {
+              "type": "code",
+              "title": "La procedura",
+              "language": "shell",
+              "code": "$ dart pub publish --dry-run   # controlla ed elenca i file\n$ dart pub publish             # chiede conferma e carica\n"
+            },
+            {
+              "type": "details",
+              "title": "Che cos'altro serve?",
+              "text": "Un account Google, una `LICENSE`, e solo dipendenze da pub.dev o dall'SDK."
+            }
+          ],
+          "question": {
+            "question": "`appunti_interni.txt` è nel repository ma non deve essere pubblicato. Che cosa fai?",
+            "options": [
+              "Lo sposti in `lib/src/`, che è privata",
+              "Niente: pub carica solo `lib/`",
+              "Lo aggiungi a `.pubignore` e ricontrolli con `--dry-run`"
+            ],
+            "answer": 2,
+            "explanation": "Pub carica tutto ciò che non è nascosto o ignorato, `lib/src/` compresa. E un vero segreto non dovrebbe stare nemmeno nel repository."
+          }
+        },
+        {
+          "title": "Se sbagli, ritira e vai avanti",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Una versione difettosa si può **ritirare** (retract), entro 7 giorni. Resta scaricabile, ma pub non la sceglie più per chi parte da zero.\n\nSe smetti di mantenere il package lo segni come **discontinued**, e indichi quale usare al suo posto."
+            }
+          ],
+          "question": {
+            "question": "Un'ora fa hai pubblicato la `2.1.0` con un bug grave. Qual è la mossa giusta?",
+            "options": [
+              "Pubblicare la `2.1.1` e ritirare la `2.1.0`",
+              "Segnare il package come discontinued",
+              "Cancellarla e ricaricarla corretta"
+            ],
+            "answer": 0,
+            "explanation": "Ritirarla la toglie dalle nuove installazioni, la `2.1.1` dà a tutti qualcosa a cui aggiornare. Discontinued vuol dire che hai smesso."
+          }
+        },
+        {
+          "title": "I pub points dipendono da te",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "La pagina mostra tre numeri: i **like**, i **download** e i **pub points**. Solo gli ultimi dipendono da te. Li assegna uno strumento, che guarda queste cose."
+            },
+            {
+              "type": "table",
+              "headers": [
+                "Categoria",
+                "Punti",
+                "Che cosa chiede"
+              ],
+              "rows": [
+                [
+                  "Convenzioni sui file",
+                  "30",
+                  "Pubspec, README, CHANGELOG e licenza riconosciuta"
+                ],
+                [
+                  "Documentazione",
+                  "20",
+                  "Un esempio e il 20% dell'API pubblica commentata"
+                ],
+                [
+                  "Piattaforme",
+                  "20",
+                  "Almeno una supportata"
+                ],
+                [
+                  "Analisi statica",
+                  "50",
+                  "Nessun errore, warning o lint `core`, e codice formattato"
+                ],
+                [
+                  "Dipendenze aggiornate",
+                  "40",
+                  "Ultime versioni ammesse, e limiti inferiori veri"
+                ]
+              ]
+            },
+            {
+              "type": "details",
+              "title": "Quando si dimezzano i punti delle piattaforme?",
+              "text": "In due casi: il package per il web non è pronto per WebAssembly, oppure il plugin per iOS o macOS non usa Swift Package Manager."
+            }
+          ],
+          "question": {
+            "question": "Un package ha 160 punti su 160. Che cosa significa?",
+            "options": [
+              "Segue le convenzioni che si controllano in automatico",
+              "Il team di Dart lo ha provato",
+              "È tra i più scaricati"
+            ],
+            "answer": 0,
+            "explanation": "Lo strumento guarda file, documentazione, lint e dipendenze. Non sa se il codice fa la cosa giusta."
+          }
+        },
+        {
+          "title": "Il punteggio, prima di pubblicare",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Lo strumento si chiama `pana`, e puoi lanciarlo da te. Così scopri che cosa manca prima degli altri. Fallo su una copia: può modificare i file che analizza."
+            },
+            {
+              "type": "code",
+              "title": "Il punteggio in anticipo",
+              "language": "shell",
+              "code": "# Su una copia: pana può modificare i file che analizza.\n$ cp -r misura /tmp/misura\n$ dart run pana@ /tmp/misura\n"
+            }
+          ],
+          "question": {
+            "question": "`pana` toglie punti alla documentazione, eppure l'esempio c'è. Che cosa aggiungi?",
+            "options": [
+              "Un README più lungo",
+              "Commenti `///` alla tua API pubblica",
+              "Altri test"
+            ],
+            "answer": 1,
+            "explanation": "Quella categoria chiede un esempio e almeno il 20% dell'API pubblica commentata. Il README conta fra le convenzioni sui file, e i test non danno punti."
+          }
+        },
+        {
+          "title": "Dalla seconda versione, basta un tag",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Nella scheda Admin del package autorizzi un repository. Da quel momento crei un tag, e GitHub pubblica: si autentica da solo, senza password salvate da nessuna parte.\n\nAttento, però: chi può creare un tag può pubblicare. Proteggi i tag nelle impostazioni del repository, o richiedi un'approvazione con un environment."
+            },
+            {
+              "type": "code",
+              "title": ".github/workflows/publish.yml",
+              "language": "yaml",
+              "code": "name: Publish\n\non:\n  push:\n    tags:\n      - 'v[0-9]+.[0-9]+.[0-9]+'\n\njobs:\n  publish:\n    permissions:\n      id-token: write   # il token temporaneo per pub.dev\n    uses: dart-lang/setup-dart/.github/workflows/publish.yml@v1\n"
+            }
+          ],
+          "question": {
+            "question": "Il workflow parte con i tag `v[0-9]+.[0-9]+.[0-9]+`. Quale tag pubblica?",
+            "options": [
+              "`1.5.0`",
+              "`release-1.5`",
+              "`v1.5.0`"
+            ],
+            "answer": 2,
+            "explanation": "Serve la `v` davanti e tre numeri separati da punti. Gli altri tag non fanno partire niente."
+          }
+        }
+      ],
+      "takeaways": [
+        "Pubblicare è definitivo: prima `dart pub publish --dry-run`, e leggi l'elenco dei file.",
+        "Una versione sbagliata si ritira entro 7 giorni, un package abbandonato si segna discontinued.",
+        "I pub points premiano convenzioni, documentazione, piattaforme, analisi e dipendenze aggiornate.",
+        "Dalla seconda versione può bastare un tag Git, grazie a GitHub Actions."
+      ],
+      "updates": [
+        {
+          "kind": "changed",
+          "since": "pub.dev",
+          "text": "Il libro descrive like, popolarità e pub points. La popolarità è stata sostituita dal **numero di download**, e tra i requisiti ora ci sono WebAssembly e, per i plugin iOS e macOS, Swift Package Manager.",
+          "url": "https://pub.dev/help/scoring"
+        },
+        {
+          "kind": "added",
+          "since": "pub.dev",
+          "text": "Il libro pubblica a mano. Oggi un tag Git può far partire la pubblicazione da GitHub Actions, con un token temporaneo al posto delle credenziali.",
+          "url": "https://dart.dev/tools/pub/automated-publishing"
+        },
+        {
+          "kind": "added",
+          "since": "pub.dev",
+          "text": "Due campi del pubspec che il libro non cita: `topics`, fino a cinque argomenti per farsi trovare, e `screenshots`, le immagini mostrate nella pagina.",
+          "url": "https://dart.dev/tools/pub/pubspec"
+        }
+      ],
+      "exercise": {
+        "prompt": "pub.dev rifiuta i `topics` scritti male. Scrivi `valido`. Un topic va bene se:\n\n- ha da 2 a 32 caratteri, solo lettere minuscole, cifre e trattini;\n- comincia con una lettera, finisce con una lettera o una cifra;\n- non ha mai due trattini di fila.",
+        "runtime": "dart",
+        "starter": "bool valido(String topic) {\n  throw UnimplementedError();\n}\n\nvoid main() {\n  final casi = {\n    'units': true,\n    'state-management': true,\n    'i18n': true,\n    'x': false,\n    '3d-models': false,\n    'Units': false,\n    'units-': false,\n    'unit--test': false,\n    'a' * 33: false,\n  };\n  for (final MapEntry(key: topic, value: atteso) in casi.entries) {\n    if (valido(topic) != atteso) {\n      throw StateError('\"$topic\": atteso $atteso');\n    }\n  }\n  print('✅ pub.dev li accetterebbe');\n}\n",
+        "solution": "// Gruppi di lettere e cifre uniti da un solo trattino.\nfinal _forma = RegExp(r'^[a-z][a-z0-9]*(-[a-z0-9]+)*$');\n\nbool valido(String topic) =>\n    topic.length >= 2 &&\n    topic.length <= 32 &&\n    _forma.hasMatch(topic);\n\nvoid main() {\n  final casi = {\n    'units': true,\n    'state-management': true,\n    'i18n': true,\n    'x': false,\n    '3d-models': false,\n    'Units': false,\n    'units-': false,\n    'unit--test': false,\n    'a' * 33: false,\n  };\n  for (final MapEntry(key: topic, value: atteso) in casi.entries) {\n    if (valido(topic) != atteso) {\n      throw StateError('\"$topic\": atteso $atteso');\n    }\n  }\n  print('✅ pub.dev li accetterebbe');\n}\n"
+      }
+    },
+    {
+      "id": "20-09",
+      "title": "Verified publisher e Flutter Favorite",
+      "goal": "Capire che cosa garantiscono i due bollini di pub.dev, e come si ottengono.",
+      "bookSections": [
+        "20.D1.1",
+        "20.D1.2"
+      ],
+      "bookPages": "697-699",
+      "steps": [
+        {
+          "title": "La spunta blu dice chi, non quanto vale",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Accanto ad alcuni package c'è una spunta blu con un dominio. È il **verified publisher**: pub.dev ha verificato che chi pubblica controlla quel dominio.\n\nParla di **identità**, non di qualità. Il codice può essere pessimo, ma sai di chi è."
+            },
+            {
+              "type": "details",
+              "title": "Che cosa ci guadagna chi pubblica?",
+              "text": "Due cose. Il package mostra il dominio e non la tua email personale. E appartiene a un gruppo: se una persona se ne va, gli altri membri possono continuare a pubblicare."
+            }
+          ],
+          "question": {
+            "question": "Un package ha la spunta blu. Che cosa puoi concludere?",
+            "options": [
+              "Ha tutti i pub points",
+              "Il team di Dart ne ha revisionato il codice",
+              "Chi lo pubblica controlla quel dominio"
+            ],
+            "answer": 2,
+            "explanation": "La verifica riguarda il dominio. Esistono package verificati con pochi punti, e ottimi package senza spunta."
+          }
+        },
+        {
+          "title": "Per averla basta un dominio",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Un sito non serve. Dal menu di pub.dev scegli \"Create Publisher\" e scrivi il dominio. Se richiesto, Google Search Console ti chiede di provare che è tuo con un record DNS.\n\nIl dominio si verifica **una volta sola**. Se un giorno lo perdi, mantieni l'accesso."
+            },
+            {
+              "type": "code",
+              "title": "Il record da aggiungere al DNS",
+              "language": "text",
+              "code": "Nome:    esempio.it\nTipo:    TXT\nValore:  google-site-verification=il-codice-che-ti-viene-dato\n"
+            }
+          ],
+          "question": {
+            "question": "Il dominio scade e lo compra qualcun altro. Che cosa succede ai tuoi package?",
+            "options": [
+              "Passano al nuovo proprietario",
+              "Restano tuoi",
+              "Diventano discontinued"
+            ],
+            "answer": 1,
+            "explanation": "Il dominio si controlla solo alla creazione, e chi lo compra non eredita i package. Il publisher si cede solo con un trasferimento fatto da chi lo possiede."
+          }
+        },
+        {
+          "title": "Prima il tuo account, poi il trasferimento",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Un package **nuovo** non si pubblica direttamente a nome del publisher. La prima versione esce con il tuo account. Poi, dalla scheda Admin del package, lo trasferisci.\n\nPensaci bene: il trasferimento non si può annullare."
+            }
+          ],
+          "question": {
+            "question": "Hai già il publisher `esempio.it` e vuoi pubblicare un package nuovo. Da dove cominci?",
+            "options": [
+              "Pubblichi la prima versione con il tuo account",
+              "Crei il package dal menu del publisher",
+              "Aspetti la verifica del package"
+            ],
+            "answer": 0,
+            "explanation": "Il publisher riceve solo package che esistono già. Appena la prima versione è online, lo trasferisci."
+          }
+        },
+        {
+          "title": "Flutter Favorite: una scelta, non una garanzia",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "**Flutter Favorite** è un programma: un comitato, fatto di persone del team Flutter e della community, indica i package da guardare per primi. La pagina ufficiale avverte che non è una garanzia. Puoi segnalarne uno via email, ma decide il comitato."
+            },
+            {
+              "type": "table",
+              "headers": [
+                "Che cosa guarda il comitato",
+                "Come ci si arriva"
+              ],
+              "rows": [
+                [
+                  "Punteggio complessivo su pub.dev",
+                  "I pub points della lezione precedente"
+                ],
+                [
+                  "Licenza permissiva",
+                  "BSD, MIT, Apache o simili"
+                ],
+                [
+                  "Tag Git uguale alla versione pubblicata",
+                  "Pubblicare a partire dal tag"
+                ],
+                [
+                  "Completezza",
+                  "Niente etichette \"beta\" o \"in costruzione\""
+                ],
+                [
+                  "Verified publisher",
+                  "La spunta blu"
+                ],
+                [
+                  "Usabilità",
+                  "Documentazione, esempi e un'API chiara"
+                ],
+                [
+                  "Comportamento a runtime",
+                  "Poca CPU e poca memoria"
+                ],
+                [
+                  "Dipendenze di qualità",
+                  "Poche, e mantenute"
+                ]
+              ]
+            }
+          ],
+          "question": {
+            "question": "Due package fanno quello che ti serve: uno è Flutter Favorite, l'altro no. Come scegli?",
+            "options": [
+              "Prendi quello con più like",
+              "Prendi il Favorite: lo garantisce il team Flutter",
+              "Parti dal Favorite, ma valuti entrambi sul tuo caso"
+            ],
+            "answer": 2,
+            "explanation": "Il programma dice da dove cominciare, e dichiara di non garantire che vada bene per te."
+          }
+        },
+        {
+          "title": "I bollini sono solo l'inizio",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Prima di aggiungere un package guarda anche:\n\n- la data dell'ultima versione;\n- le issue aperte;\n- le piattaforme supportate;\n- quanto codice ti eviterebbe davvero.\n\nOgni dipendenza è qualcosa che dovrai aggiornare."
+            }
+          ],
+          "question": {
+            "question": "Un package con la spunta blu ha una sola funzione di dieci righe, e l'ultima versione è di tre anni fa. Che cosa fai?",
+            "options": [
+              "Aspetti che lo aggiornino",
+              "Scrivi tu quelle dieci righe",
+              "Lo aggiungi: è verificato"
+            ],
+            "answer": 1,
+            "explanation": "Ti eviterebbe pochissimo codice, e ti legherebbe a qualcosa che nessuno segue più. La spunta dice solo di chi è."
+          }
+        }
+      ],
+      "takeaways": [
+        "Verified publisher certifica chi pubblica, tramite un dominio. Non dice niente sul codice.",
+        "Il primo rilascio si fa con l'account personale, poi il package si trasferisce.",
+        "Flutter Favorite è la scelta di un comitato: un punto di partenza, non una garanzia."
+      ],
+      "updates": [
+        {
+          "kind": "changed",
+          "since": "docs.flutter.dev",
+          "text": "Per il libro il bollino dà garanzie su qualità e stabilità. La pagina ufficiale dice il contrario: non è una garanzia, e ognuno deve valutare il package per il proprio caso. Tra i criteri c'è anche il tag Git uguale alla versione pubblicata.",
+          "url": "https://docs.flutter.dev/packages-and-plugins/favorites"
+        }
+      ]
+    }
+  ]
+}
