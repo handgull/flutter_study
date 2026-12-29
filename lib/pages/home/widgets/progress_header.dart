@@ -1,32 +1,29 @@
 import 'package:auto_route/auto_route.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_study/cubits/progress/progress_cubit.dart';
-import 'package:flutter_study/extensions/chapters_extensions.dart';
+import 'package:flutter_study/extensions/book_extensions.dart';
 import 'package:flutter_study/extensions/context_utils.dart';
 import 'package:flutter_study/extensions/text_style_utils.dart';
 import 'package:flutter_study/misc/constants.dart';
-import 'package:flutter_study/models/chapter/chapter.dart';
+import 'package:flutter_study/models/book/book.dart';
 import 'package:flutter_study/models/study_progress/study_progress.dart';
 import 'package:flutter_study/routers/app_router.gr.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// How far the study is, and the two ways on: the next lesson, the review.
 class ProgressHeader extends StatelessWidget {
-  const ProgressHeader({required this.chapters, super.key});
+  const ProgressHeader({required this.book, super.key});
 
-  final List<Chapter> chapters;
+  final Book book;
 
   @override
   Widget build(BuildContext context) =>
       BlocBuilder<ProgressCubit, StudyProgress>(
         builder: (context, progress) {
-          final total = chapters.lessons.length;
-          final done = chapters.fold(
-            0,
-            (sum, chapter) => sum + chapter.completedIn(progress),
-          );
-          final next = chapters.nextIn(progress);
-          final missed = chapters.missedIn(progress).length;
+          final total = book.lessons.length;
+          final done = book.lessons.completedIn(progress);
+          final next = book.nextIn(progress);
+          final missed = book.missedIn(progress).length;
 
           return Card(
             margin: EdgeInsets.zero,
@@ -44,7 +41,7 @@ class ProgressHeader extends StatelessWidget {
                     value: total == 0 ? 0 : done / total,
                     minHeight: 8,
                   ),
-                  Text(context.t?.appIntro ?? 'APP_INTRO'),
+                  Text(book.intro),
                   Wrap(
                     spacing: K.pagesPadding,
                     runSpacing: K.contentPadding,

@@ -1,0 +1,2126 @@
+{
+  "number": 21,
+  "title": "Creare e mantenere un'app Flutter",
+  "summary": "Dalla creazione del progetto ai file da caricare negli store. Vediamo come organizzare le cartelle, adattare il layout, testare l'app e preparare le build di release per ogni piattaforma, web compreso.",
+  "lessons": [
+    {
+      "id": "21-01",
+      "title": "Il progetto e le sue cartelle",
+      "goal": "Creare un progetto con le impostazioni giuste e sapere in quale cartella va ogni file.",
+      "bookSections": [
+        "21.1",
+        "21.1.1"
+      ],
+      "bookPages": "700-703",
+      "steps": [
+        {
+          "title": "L'identificativo si sceglie alla creazione",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Gli store riconoscono un'app dal suo identificativo, per esempio `it.esempio.ricette`, che dopo la pubblicazione **non si può più cambiare**.\n\nPer questo conviene deciderlo già quando crei il progetto. È formato dal valore di `--org` e dal nome del progetto."
+            },
+            {
+              "type": "code",
+              "title": "Creare il progetto",
+              "code": "$ flutter create --org it.esempio --platforms android,ios ricette\n",
+              "language": "shell"
+            },
+            {
+              "type": "note",
+              "text": "`--platforms` crea solo le cartelle delle piattaforme che userai davvero."
+            }
+          ],
+          "question": {
+            "question": "Vuoi l'identificativo `com.rossi.spesa`. Quale comando scrivi?",
+            "options": [
+              "`flutter create com.rossi.spesa`",
+              "`flutter create --org com.rossi spesa`",
+              "`flutter create --org com.rossi.spesa app`"
+            ],
+            "answer": 1,
+            "explanation": "L'identificativo è formato da `--org`, un punto e il nome del progetto. L'ultimo comando darebbe `com.rossi.spesa.app`."
+          }
+        },
+        {
+          "title": "Una piattaforma si aggiunge anche dopo",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Se dopo qualche mese ti serve anche il web, non devi ricominciare da capo. Quando lo esegui su un progetto che esiste già, `flutter create .` aggiunge solo ciò che manca."
+            },
+            {
+              "type": "code",
+              "title": "Aggiungere il web",
+              "code": "$ cd ricette\n$ flutter create . --platforms web\n",
+              "language": "shell"
+            },
+            {
+              "type": "note",
+              "text": "Il punto indica la cartella corrente, quindi esegui il comando nella radice del progetto."
+            }
+          ],
+          "question": {
+            "question": "Hai cancellato la cartella `web/` e ora ti serve. Che cosa fai?",
+            "options": [
+              "Crei un progetto nuovo e ci sposti `lib/`",
+              "Esegui `flutter build web`, che la rigenera",
+              "Esegui `flutter create . --platforms web`"
+            ],
+            "answer": 2,
+            "explanation": "`flutter create` aggiunge di nuovo ciò che manca. `flutter build web` invece termina con un errore, perché senza la cartella il progetto non è configurato per il web."
+          }
+        },
+        {
+          "title": "La cartella test/ rispecchia lib/",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Quando l'app cresce e i file aumentano, una struttura come questa resta ordinata. La scelta più utile è fare in modo che **`test/` rispecchi `lib/`**.\n\nIl test di `lib/pages/home.dart` sta in `test/pages/home_test.dart`, quindi vedi subito quale test manca."
+            },
+            {
+              "type": "code",
+              "title": "Una struttura per un'app che cresce",
+              "language": "text",
+              "code": "ricette/\n  android/ ios/ web/     # il guscio nativo di ogni piattaforma\n  assets/                # immagini, traduzioni, dati\n  fonts/                 # i font inclusi nell'app\n  google_fonts/          # quelli per il package google_fonts\n  integration_test/      # l'app intera, su un dispositivo\n  lib/\n    main.dart            # avvio, e poco altro\n    pages/               # una cartella per schermata\n    widgets/             # i pezzi usati da più schermate\n  packages/              # parti che vivono da sole\n    ricette_api/\n  test/                  # specchio di lib/\n    pages/\n"
+            },
+            {
+              "type": "note",
+              "text": "Le cartelle native contengono la configurazione di icone, permessi e firma. Non sono un prodotto della build, quindi vanno nel repository."
+            }
+          ],
+          "question": {
+            "question": "Cerchi il test di `lib/widgets/voto.dart`. Dove lo trovi?",
+            "options": [
+              "`test/widgets/voto_test.dart`",
+              "`test/voto_test.dart`",
+              "`lib/widgets/voto_test.dart`"
+            ],
+            "answer": 0,
+            "explanation": "Il percorso è lo stesso, ma dentro `test/`, e il nome finisce in `_test.dart`."
+          }
+        },
+        {
+          "title": "Un pezzo autonomo diventa un package",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Quando una parte dell'app non ha bisogno del resto, come il client di un server, i modelli o i componenti grafici, conviene spostarla in `packages/`.\n\nIn questo modo il confine tra le parti viene controllato. Un package che non dipende da Flutter non può importare un widget per sbaglio, e i suoi test sono molto veloci."
+            },
+            {
+              "type": "details",
+              "title": "Ogni package ha il suo lockfile?",
+              "text": "No, se usi un **workspace** di pub. In questo caso l'app e i suoi package condividono un solo lockfile."
+            }
+          ],
+          "question": {
+            "question": "Perché spostare il client HTTP in `packages/ricette_api`?",
+            "options": [
+              "Un package viene compilato in modo più efficiente",
+              "Flutter carica i package solo quando servono",
+              "Il confine è controllato: non può usare ciò che non dichiara"
+            ],
+            "answer": 2,
+            "explanation": "Le dipendenze del package sono dichiarate nel suo pubspec. Se Flutter non c'è, l'import di un widget non compila. L'app finale invece resta la stessa."
+          }
+        },
+        {
+          "title": "Un'app non va su pub.dev",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Nel pubspec appena generato trovi `publish_to: 'none'`. Su pub.dev si pubblicano i package e non le app, quindi questa riga impedisce di caricare il progetto per errore."
+            },
+            {
+              "type": "note",
+              "text": "Accanto c'è `analysis_options.yaml`, con i lint di Flutter. Conviene renderli più severi il primo giorno, quando non c'è ancora codice da correggere."
+            }
+          ],
+          "question": {
+            "question": "Volevi pubblicare un package, ma lanci `dart pub publish` nella cartella dell'app. Che cosa succede?",
+            "options": [
+              "Il comando si ferma: lo blocca `publish_to: 'none'`",
+              "L'app finisce su pub.dev",
+              "L'app va in revisione negli store"
+            ],
+            "answer": 0,
+            "explanation": "Quella riga riguarda solo pub.dev, mentre gli store si gestiscono dalle loro console."
+          }
+        },
+        {
+          "title": "Tutto il team usa la stessa versione",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Flutter viene pubblicato su tre canali, e per le app in produzione si usa `stable`.\n\nQuando si lavora in team è ancora più importante avere tutti **la stessa versione**. Conviene scriverla nel repository, dove può leggerla anche la CI, cioè i controlli eseguiti a ogni push."
+            },
+            {
+              "type": "table",
+              "headers": [
+                "Canale",
+                "Ogni quanto",
+                "Per chi"
+              ],
+              "rows": [
+                [
+                  "`stable`",
+                  "circa ogni tre mesi",
+                  "Le app in produzione"
+                ],
+                [
+                  "`beta`",
+                  "circa ogni mese",
+                  "Provare in anticipo la prossima versione"
+                ],
+                [
+                  "`main`",
+                  "a ogni modifica",
+                  "Chi contribuisce a Flutter"
+                ]
+              ]
+            },
+            {
+              "type": "details",
+              "title": "Come si cambia canale?",
+              "text": "`flutter channel` mostra il canale in uso. Per passare alla beta, esegui `flutter channel beta` e poi `flutter upgrade`."
+            }
+          ],
+          "question": {
+            "question": "Vuoi sapere oggi se la tua app funzionerà con la prossima versione stabile. Dove la provi?",
+            "options": [
+              "Su `stable`",
+              "Su `beta`",
+              "Su `main`"
+            ],
+            "answer": 1,
+            "explanation": "La beta anticipa la prossima versione stabile. `main` invece cambia a ogni modifica ed è pensato per chi contribuisce a Flutter."
+          }
+        }
+      ],
+      "takeaways": [
+        "L'identificativo negli store è formato da `--org` e dal nome del progetto, e dopo la pubblicazione è definitivo.",
+        "`flutter create .` aggiunge una piattaforma a un progetto che esiste già.",
+        "`test/` rispecchia `lib/`, e le parti autonome diventano package in `packages/`.",
+        "In produzione si usa `stable`, con la stessa versione per tutto il team."
+      ],
+      "updates": [
+        {
+          "kind": "changed",
+          "since": "Errata del libro",
+          "text": "Nel libro si passa al canale `dev`, che al momento della pubblicazione era già stato sostituito da `beta`. Oggi i canali sono `stable`, `beta` e `main`, il nuovo nome di `master`.",
+          "url": "https://docs.flutter.dev/install/upgrade"
+        },
+        {
+          "kind": "changed",
+          "since": "Flutter 3.50",
+          "text": "Un progetto nuovo dipende dal package `material_ui`. Le librerie Material e Cupertino dentro `package:flutter`, usate nel libro, sono deprecate.",
+          "url": "https://docs.flutter.dev/release/breaking-changes/material-ui-and-cupertino-ui"
+        }
+      ],
+      "exercise": {
+        "prompt": "Scrivi `percorsoTest`, che riceve il percorso di un file in `lib/` e restituisce quello del suo test.\n\nLa prima cartella diventa `test/` e il nome finisce in `_test.dart`, mentre il resto non cambia.",
+        "runtime": "dart",
+        "starter": "String percorsoTest(String percorso) {\n  throw UnimplementedError();\n}\n\nvoid main() {\n  const attesi = {\n    'lib/prezzi.dart': 'test/prezzi_test.dart',\n    'lib/pages/home.dart': 'test/pages/home_test.dart',\n    'lib/widgets/lib/voto.dart': 'test/widgets/lib/voto_test.dart',\n  };\n  for (final MapEntry(key: file, value: atteso) in attesi.entries) {\n    final trovato = percorsoTest(file);\n    if (trovato != atteso) {\n      throw StateError('$file: atteso $atteso, non $trovato');\n    }\n  }\n  print('✅ Ogni file ha il suo test');\n}\n",
+        "solution": "String percorsoTest(String percorso) {\n  final interno = percorso.substring(\n    'lib/'.length,\n    percorso.length - '.dart'.length,\n  );\n  return 'test/${interno}_test.dart';\n}\n\nvoid main() {\n  const attesi = {\n    'lib/prezzi.dart': 'test/prezzi_test.dart',\n    'lib/pages/home.dart': 'test/pages/home_test.dart',\n    'lib/widgets/lib/voto.dart': 'test/widgets/lib/voto_test.dart',\n  };\n  for (final MapEntry(key: file, value: atteso) in attesi.entries) {\n    final trovato = percorsoTest(file);\n    if (trovato != atteso) {\n      throw StateError('$file: atteso $atteso, non $trovato');\n    }\n  }\n  print('✅ Ogni file ha il suo test');\n}\n"
+      }
+    },
+    {
+      "id": "21-02",
+      "title": "Un'app che si adatta",
+      "goal": "Far funzionare la stessa app su un telefono, in una finestra ridimensionabile e con la tastiera.",
+      "bookSections": [
+        "21.1.2"
+      ],
+      "bookPages": "703-706",
+      "steps": [
+        {
+          "title": "Il layout dipende dallo spazio disponibile",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Su un tablet con due app affiancate hai la larghezza di un telefono, e su un pieghevole o in una finestra lo spazio cambia durante l'uso.\n\nQuindi il layout dipende dallo **spazio disponibile**, non dal tipo di dispositivo. Una soglia comune è **600 pixel**: sotto, la navigazione sta in basso, vicino al pollice, e sopra sta di lato."
+            },
+            {
+              "type": "code",
+              "title": "Barra in basso o di lato",
+              "code": "import 'package:material_ui/material_ui.dart';\n\nvoid main() => runApp(const MaterialApp(home: Guscio()));\n\n/// Le misure ripetute hanno un nome, e un posto solo.\nabstract final class Spazi {\n  static const pagina = EdgeInsets.all(24);\n}\n\nconst _sezioni = [\n  (Icons.menu_book, 'Ricette'),\n  (Icons.shopping_cart, 'Spesa'),\n];\n\nclass Guscio extends StatefulWidget {\n  const Guscio({super.key});\n\n  @override\n  State<Guscio> createState() => _GuscioState();\n}\n\nclass _GuscioState extends State<Guscio> {\n  int _scelta = 0;\n\n  void _vai(int indice) => setState(() => _scelta = indice);\n\n  @override\n  Widget build(BuildContext context) {\n    final pagina = Padding(\n      padding: Spazi.pagina,\n      // Il testo si può selezionare e copiare, come sul web.\n      child: SelectionArea(child: Text(_sezioni[_scelta].$2)),\n    );\n    final largo = MediaQuery.sizeOf(context).width >= 600;\n\n    return Scaffold(\n      body: largo\n          ? Row(\n              children: [\n                BarraDiLato(_scelta, _vai),\n                Expanded(child: pagina),\n              ],\n            )\n          : SafeArea(child: pagina),\n      bottomNavigationBar: largo ? null : BarraInBasso(_scelta, _vai),\n    );\n  }\n}\n\nclass BarraDiLato extends StatelessWidget {\n  const BarraDiLato(this.scelta, this.vai, {super.key});\n\n  final int scelta;\n  final ValueChanged<int> vai;\n\n  @override\n  Widget build(BuildContext context) => NavigationRail(\n    selectedIndex: scelta,\n    onDestinationSelected: vai,\n    labelType: NavigationRailLabelType.all,\n    destinations: [\n      for (final (icona, nome) in _sezioni)\n        NavigationRailDestination(\n          icon: Icon(icona),\n          label: Text(nome),\n        ),\n    ],\n  );\n}\n\nclass BarraInBasso extends StatelessWidget {\n  const BarraInBasso(this.scelta, this.vai, {super.key});\n\n  final int scelta;\n  final ValueChanged<int> vai;\n\n  @override\n  Widget build(BuildContext context) => NavigationBar(\n    selectedIndex: scelta,\n    onDestinationSelected: vai,\n    destinations: [\n      for (final (icona, nome) in _sezioni)\n        NavigationDestination(icon: Icon(icona), label: nome),\n    ],\n  );\n}\n",
+              "runtime": "flutter",
+              "focus": "    final largo = MediaQuery.sizeOf(context).width >= 600;\n\n    return Scaffold(\n      body: largo\n          ? Row(\n              children: [\n                BarraDiLato(_scelta, _vai),\n                Expanded(child: pagina),\n              ],\n            )\n          : SafeArea(child: pagina),\n      bottomNavigationBar: largo ? null : BarraInBasso(_scelta, _vai),\n    );"
+            },
+            {
+              "type": "note",
+              "text": "Premi **Prova** e ridimensiona la finestra."
+            }
+          ],
+          "question": {
+            "question": "Su un tablet l'app è prima a schermo intero, poi divide lo spazio con un'altra. Che cosa stampa?",
+            "options": [
+              "`di lato / in basso`",
+              "`di lato / di lato`",
+              "`in basso / di lato`"
+            ],
+            "answer": 0,
+            "explanation": "Il dispositivo è lo stesso, ma lo spazio cambia. Se avessimo controllato solo che si tratta di un tablet, il secondo risultato sarebbe sbagliato.",
+            "code": "String barra(double larghezza) =>\n    larghezza >= 600 ? 'di lato' : 'in basso';\n\nvoid main() {\n  print(barra(1200));\n  print(barra(590));\n}\n"
+          }
+        },
+        {
+          "title": "MediaQuery misura la finestra, LayoutBuilder lo spazio ricevuto",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Per sapere quanto spazio c'è possiamo usare:\n\n- `MediaQuery.sizeOf(context)`, che misura **la finestra** e va bene per la struttura della pagina.\n- `LayoutBuilder`, che misura **lo spazio dato a un widget** dal suo genitore e va bene per un widget che può stare ovunque."
+            }
+          ],
+          "question": {
+            "question": "Questa scheda appare a tutta pagina e anche in una colonna stretta. L'immagine va di lato solo se c'è posto. Che cosa va nel buco?",
+            "options": [
+              "`MediaQuery.sizeOf(context).width`",
+              "`vincoli.maxWidth`",
+              "`vincoli.minWidth`"
+            ],
+            "answer": 1,
+            "explanation": "In una colonna stretta di una finestra larga, `MediaQuery` restituirebbe la larghezza della finestra e l'immagine andrebbe di lato anche se non c'è posto. Solo i vincoli del genitore dicono quanto spazio ha la scheda.",
+            "code": "Widget scheda(Widget foto, Widget testo) => LayoutBuilder(\n  builder: (context, vincoli) {\n    final diLato = ___ >= 400;\n    return Flex(\n      direction: diLato ? Axis.horizontal : Axis.vertical,\n      children: [foto, testo],\n    );\n  },\n);\n"
+          }
+        },
+        {
+          "title": "Evita misure fisse attorno al testo",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Molte persone ingrandiscono il carattere dalle impostazioni, ma un riquadro alto 40 pixel resta alto 40.\n\nConviene quindi che sia il contenuto a determinare le dimensioni. Per ottenerlo usa padding, `Expanded`, `Flexible` e altezze **minime**."
+            }
+          ],
+          "question": {
+            "question": "Un utente raddoppia la dimensione del testo. Quale riquadro si rompe?",
+            "options": [
+              "Il primo: il testo cresce e il riquadro no",
+              "Il secondo: il padding schiaccia il testo",
+              "Nessuno dei due"
+            ],
+            "answer": 0,
+            "explanation": "Nel secondo il padding si aggiunge attorno al testo, quindi il riquadro cresce insieme a lui. Il primo resta alto 40 pixel.",
+            "code": "final primo = SizedBox(\n  height: 40,\n  child: Text('Aggiungi al carrello'),\n);\n\nfinal secondo = Padding(\n  padding: EdgeInsets.all(12),\n  child: Text('Aggiungi al carrello'),\n);\n"
+          }
+        },
+        {
+          "title": "Alcune abitudini conviene prenderle subito",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Queste abitudini costano poco se le adotti dal primo giorno, molto di più se le aggiungi dopo un anno."
+            },
+            {
+              "type": "table",
+              "headers": [
+                "Abitudine",
+                "Perché"
+              ],
+              "rows": [
+                [
+                  "Traduzioni, anche con una lingua sola",
+                  "Cercare le stringhe sparse in cento file costa molto di più"
+                ],
+                [
+                  "Costanti con un nome per margini, raggi e durate",
+                  "Le cambi in un posto solo, meglio ancora se è il tema"
+                ],
+                [
+                  "Testo selezionabile, dove ha senso",
+                  "`SelectionArea` vale per tutto ciò che contiene, `SelectableText` per un testo solo"
+                ],
+                [
+                  "Orientamento libero",
+                  "Chi usa un tablet lo tiene in orizzontale"
+                ]
+              ]
+            }
+          ],
+          "question": {
+            "question": "Una pagina mostra una ricetta in dieci testi. Vuoi che si possa copiare tutta. Che cosa fai?",
+            "options": [
+              "Sostituisci ogni `Text` con un `SelectableText`",
+              "Metti un pulsante \"Copia\" accanto a ogni testo",
+              "Avvolgi la pagina in una `SelectionArea`"
+            ],
+            "answer": 2,
+            "explanation": "`SelectionArea` attiva la selezione per tutto ciò che contiene. Con dieci `SelectableText` avresti dieci selezioni separate."
+          }
+        },
+        {
+          "title": "Ogni comando deve funzionare anche da tastiera",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Su desktop e web c'è un mouse, quindi serve uno stato di hover. C'è anche una tastiera, perciò ogni comando deve essere raggiungibile con Tab.\n\nI pulsanti di Material gestiscono già entrambi i casi. `GestureDetector` invece riconosce solo i gesti, come il tocco."
+            },
+            {
+              "type": "details",
+              "title": "Come si comportano le barre di scorrimento?",
+              "text": "Su desktop appaiono da sole. Se vuoi che siano sempre visibili, usa uno `Scrollbar` esplicito con `thumbVisibility: true`."
+            }
+          ],
+          "question": {
+            "question": "Usi un `GestureDetector` come pulsante, e su desktop hai solo la tastiera. Che cosa succede?",
+            "options": [
+              "Funziona: Invio diventa un tocco",
+              "Prende il focus, ma senza evidenziarlo",
+              "Non ci arrivi: non prende il focus e ignora Invio"
+            ],
+            "answer": 2,
+            "explanation": "Riconosce solo i gesti del puntatore. Per gestire focus e tasti serve `FocusableActionDetector`, oppure un pulsante vero."
+          }
+        },
+        {
+          "title": "Un controllo su misura risponde agli intent",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "`FocusableActionDetector` gestisce insieme focus, hover, cursore e scorciatoie. I tasti vengono tradotti in **intent**, cioè in ciò che l'utente vuole fare.\n\nSpazio e Invio corrispondono ad `ActivateIntent`. Nel browser però Invio corrisponde a `ButtonActivateIntent`, quindi vanno gestiti entrambi."
+            },
+            {
+              "type": "code",
+              "title": "Una stella da accendere",
+              "code": "import 'package:material_ui/material_ui.dart';\n\nvoid main() => runApp(\n  const MaterialApp(\n    home: Scaffold(body: Center(child: Stella())),\n  ),\n);\n\nclass Stella extends StatefulWidget {\n  const Stella({super.key});\n\n  @override\n  State<Stella> createState() => _StellaState();\n}\n\nclass _StellaState extends State<Stella> {\n  bool _accesa = false;\n  bool _aFuoco = false;\n\n  void _premi() => setState(() => _accesa = !_accesa);\n\n  @override\n  Widget build(BuildContext context) => FocusableActionDetector(\n    mouseCursor: SystemMouseCursors.click,\n    onShowFocusHighlight: (si) => setState(() => _aFuoco = si),\n    actions: {\n      ActivateIntent: CallbackAction<ActivateIntent>(\n        onInvoke: (_) => _premi(),\n      ),\n    },\n    child: GestureDetector(\n      onTap: _premi,\n      child: Icon(\n        _accesa ? Icons.star : Icons.star_border,\n        size: 96,\n        color: _aFuoco ? Colors.blue : Colors.grey,\n      ),\n    ),\n  );\n}\n",
+              "runtime": "flutter",
+              "focus": "  Widget build(BuildContext context) => FocusableActionDetector(\n    mouseCursor: SystemMouseCursors.click,\n    onShowFocusHighlight: (si) => setState(() => _aFuoco = si),\n    actions: {\n      ActivateIntent: CallbackAction<ActivateIntent>(\n        onInvoke: (_) => _premi(),\n      ),\n    },"
+            },
+            {
+              "type": "note",
+              "text": "Premi **Prova**, clicca accanto alla stella e poi premi Tab. Spazio accende la stella, Invio no."
+            }
+          ],
+          "question": {
+            "question": "Che cosa manca perché nel browser funzioni anche Invio?",
+            "options": [
+              "`GestureDetector`",
+              "`ButtonActivateIntent`",
+              "`KeyEvent`"
+            ],
+            "answer": 1,
+            "explanation": "Nel browser Invio genera un intent diverso. Senza la seconda riga il controllo risponderebbe a Spazio ma non a Invio.",
+            "code": "Widget stella(VoidCallback premi) => FocusableActionDetector(\n  actions: {\n    ActivateIntent: CallbackAction<Intent>(\n      onInvoke: (_) => premi(),\n    ),\n    ___: CallbackAction<Intent>(\n      onInvoke: (_) => premi(),\n    ),\n  },\n  child: const Icon(Icons.star),\n);\n"
+          }
+        },
+        {
+          "title": "La piattaforma serve solo per le convenzioni",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "A volte dobbiamo davvero sapere su quale sistema gira l'app, per esempio per scegliere tra Cmd e Ctrl in una scorciatoia o per decidere l'ordine dei pulsanti.\n\nA questo serve `defaultTargetPlatform`. Non usarlo per decidere quante colonne mostrare, perché quello dipende dallo spazio."
+            },
+            {
+              "type": "code",
+              "title": "Siamo su desktop?",
+              "code": "import 'package:flutter/foundation.dart';\n\n/// Per le convenzioni del sistema, non per il layout.\nbool get suDesktop => switch (defaultTargetPlatform) {\n  TargetPlatform.linux ||\n  TargetPlatform.macOS ||\n  TargetPlatform.windows => true,\n  _ => false,\n};\n"
+            }
+          ],
+          "question": {
+            "question": "Un iPhone apre la tua app web con Safari. Quanto vale `defaultTargetPlatform`?",
+            "options": [
+              "Un valore apposta per il web",
+              "`TargetPlatform.iOS`",
+              "`TargetPlatform.android`, il predefinito"
+            ],
+            "answer": 1,
+            "explanation": "Nel browser indica il sistema operativo su cui gira l'app. In `TargetPlatform` non esiste un valore \"web\"."
+          }
+        }
+      ],
+      "takeaways": [
+        "Il layout dipende dallo spazio disponibile, non dal tipo di dispositivo.",
+        "`MediaQuery.sizeOf` misura la finestra, `LayoutBuilder` lo spazio dato a un widget.",
+        "Ogni comando deve funzionare con tocco, mouse e tastiera. Per i controlli su misura usa `FocusableActionDetector`.",
+        "Traduzioni, costanti e testo ridimensionabile costano poco all'inizio e molto dopo."
+      ],
+      "updates": [
+        {
+          "kind": "changed",
+          "since": "Errata del libro",
+          "text": "Il getter `isDesktop` del libro combina con `||` due valori di `TargetPlatform`, che non sono booleani, quindi non compila. Bisogna confrontare `defaultTargetPlatform`, per esempio con uno `switch`.",
+          "url": "https://api.flutter.dev/flutter/foundation/defaultTargetPlatform.html"
+        },
+        {
+          "kind": "changed",
+          "since": "Flutter 3.44",
+          "text": "Bloccare l'orientamento non è più affidabile. Per le app che puntano ad Android 17, la richiesta viene ignorata sugli schermi larghi almeno 600 dp.",
+          "url": "https://docs.flutter.dev/release/breaking-changes/android-large-screens-restrictions-ignored"
+        },
+        {
+          "kind": "changed",
+          "since": "Flutter 3.32",
+          "text": "Le traduzioni generate finiscono in una cartella del progetto e si importano da lì, invece che dal package fittizio `flutter_gen`.",
+          "url": "https://docs.flutter.dev/release/breaking-changes/flutter-generate-i10n-source"
+        }
+      ],
+      "exercise": {
+        "prompt": "Il riquadro dei voti risponde solo al tocco. Fallo funzionare anche da tastiera con `FocusableActionDetector`:\n\n- con Tab il bordo diventa blu;\n- con il riquadro a fuoco, Invio e Spazio aggiungono un voto, anche nel browser;\n- il tocco funziona ancora.",
+        "runtime": "flutter",
+        "starter": "import 'package:material_ui/material_ui.dart';\n\nvoid main() => runApp(\n  MaterialApp(\n    home: Scaffold(\n      body: Center(\n        child: Row(\n          mainAxisSize: MainAxisSize.min,\n          spacing: 24,\n          children: [\n            TextButton(onPressed: () {}, child: const Text('Prima')),\n            const Voto(),\n          ],\n        ),\n      ),\n    ),\n  ),\n);\n\nclass Voto extends StatefulWidget {\n  const Voto({super.key});\n\n  @override\n  State<Voto> createState() => _VotoState();\n}\n\nclass _VotoState extends State<Voto> {\n  int _voti = 0;\n\n  void _aggiungi() => setState(() => _voti++);\n\n  @override\n  Widget build(BuildContext context) {\n    // Qui serve FocusableActionDetector.\n    return GestureDetector(\n      onTap: _aggiungi,\n      child: Container(\n        padding: const EdgeInsets.all(16),\n        decoration: BoxDecoration(\n          borderRadius: BorderRadius.circular(12),\n          border: Border.all(width: 3, color: Colors.grey),\n        ),\n        child: Text('Voti: $_voti'),\n      ),\n    );\n  }\n}\n",
+        "solution": "import 'package:material_ui/material_ui.dart';\n\nvoid main() => runApp(\n  MaterialApp(\n    home: Scaffold(\n      body: Center(\n        child: Row(\n          mainAxisSize: MainAxisSize.min,\n          spacing: 24,\n          children: [\n            TextButton(onPressed: () {}, child: const Text('Prima')),\n            const Voto(),\n          ],\n        ),\n      ),\n    ),\n  ),\n);\n\nclass Voto extends StatefulWidget {\n  const Voto({super.key});\n\n  @override\n  State<Voto> createState() => _VotoState();\n}\n\nclass _VotoState extends State<Voto> {\n  int _voti = 0;\n  bool _aFuoco = false;\n\n  void _aggiungi() => setState(() => _voti++);\n\n  @override\n  Widget build(BuildContext context) {\n    return FocusableActionDetector(\n      mouseCursor: SystemMouseCursors.click,\n      onShowFocusHighlight: (valore) =>\n          setState(() => _aFuoco = valore),\n      actions: {\n        ActivateIntent: CallbackAction<ActivateIntent>(\n          onInvoke: (_) => _aggiungi(),\n        ),\n        // Nel browser è questo l'intent del tasto Invio.\n        ButtonActivateIntent: CallbackAction<ButtonActivateIntent>(\n          onInvoke: (_) => _aggiungi(),\n        ),\n      },\n      child: GestureDetector(\n        onTap: _aggiungi,\n        child: Container(\n          padding: const EdgeInsets.all(16),\n          decoration: BoxDecoration(\n            borderRadius: BorderRadius.circular(12),\n            border: Border.all(\n              width: 3,\n              color: _aFuoco ? Colors.blue : Colors.grey,\n            ),\n          ),\n          child: Text('Voti: $_voti'),\n        ),\n      ),\n    );\n  }\n}\n"
+      }
+    },
+    {
+      "id": "21-03",
+      "title": "Test, coverage e CI di un'app",
+      "goal": "Scegliere il tipo di test adatto, leggere la coverage ed eseguire i controlli su GitHub.",
+      "bookSections": [
+        "21.2",
+        "21.2.1",
+        "21.2.2"
+      ],
+      "bookPages": "707-711",
+      "steps": [
+        {
+          "title": "Ogni tipo di test ha un costo diverso",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "In un'app che vive per anni cambiano le dipendenze, le versioni di Flutter e le persone che ci lavorano. I test permettono di aggiornarla senza il timore di romperla.\n\nConviene usarne di tipi diversi, perché non proteggono dagli stessi problemi e non costano allo stesso modo."
+            },
+            {
+              "type": "table",
+              "headers": [
+                "Tipo",
+                "Che cosa prova",
+                "Costo"
+              ],
+              "rows": [
+                [
+                  "Unit",
+                  "Una funzione o una classe, senza interfaccia",
+                  "Millisecondi"
+                ],
+                [
+                  "Widget",
+                  "Una schermata finta: tocchi, testo, stati",
+                  "Decine di millisecondi"
+                ],
+                [
+                  "Golden",
+                  "L'aspetto, confrontato con un'immagine salvata",
+                  "Come sopra, ma fragile"
+                ],
+                [
+                  "Integration",
+                  "L'app vera su un dispositivo",
+                  "Minuti"
+                ]
+              ]
+            }
+          ],
+          "question": {
+            "question": "Vuoi verificare che, toccando il cestino, la riga sparisca. Qual è il test più economico che basta?",
+            "options": [
+              "Unit",
+              "Widget",
+              "Integration"
+            ],
+            "answer": 1,
+            "explanation": "Servono un tocco e una schermata, quindi un unit test non basta. Un test su un dispositivo vero funzionerebbe, ma è molto più di quanto ti serve."
+          }
+        },
+        {
+          "title": "Nei test il ridisegno non è automatico",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Un widget test costruisce la schermata, simula un tocco e controlla il testo. Dopo il tocco però lo schermo **non** si ridisegna da solo, quindi devi chiederlo tu con `pump`."
+            },
+            {
+              "type": "code",
+              "title": "test/conta_porzioni_test.dart",
+              "code": "import 'package:flutter_test/flutter_test.dart';\nimport 'package:material_ui/material_ui.dart';\n\nclass ContaPorzioni extends StatefulWidget {\n  const ContaPorzioni({super.key});\n\n  @override\n  State<ContaPorzioni> createState() => _ContaPorzioniState();\n}\n\nclass _ContaPorzioniState extends State<ContaPorzioni> {\n  int _porzioni = 2;\n\n  @override\n  Widget build(BuildContext context) => Scaffold(\n    body: Center(child: Text('$_porzioni porzioni')),\n    floatingActionButton: FloatingActionButton(\n      tooltip: 'Aggiungi',\n      onPressed: () => setState(() => _porzioni++),\n      child: const Icon(Icons.add),\n    ),\n  );\n}\n\nvoid main() {\n  const app = MaterialApp(home: ContaPorzioni());\n\n  testWidgets('aggiunge una porzione', (tester) async {\n    await tester.pumpWidget(app);\n    expect(find.text('2 porzioni'), findsOneWidget);\n\n    await tester.tap(find.byTooltip('Aggiungi'));\n    await tester.pump();\n    expect(find.text('3 porzioni'), findsOneWidget);\n  });\n\n  testWidgets('ha sempre lo stesso aspetto', (tester) async {\n    await tester.pumpWidget(app);\n    await expectLater(\n      find.byType(ContaPorzioni),\n      matchesGoldenFile('goldens/conta_porzioni.png'),\n    );\n  });\n}\n",
+              "focus": "  testWidgets('aggiunge una porzione', (tester) async {\n    await tester.pumpWidget(app);\n    expect(find.text('2 porzioni'), findsOneWidget);\n\n    await tester.tap(find.byTooltip('Aggiungi'));\n    await tester.pump();\n    expect(find.text('3 porzioni'), findsOneWidget);\n  });"
+            },
+            {
+              "type": "note",
+              "text": "Il minimo per ogni schermata è uno **smoke test**, che la costruisce e verifica che non ci siano errori."
+            }
+          ],
+          "question": {
+            "question": "Il test non trova il testo atteso. Che cosa va nel buco?",
+            "options": [
+              "`setState(() {})`",
+              "`tester.tap(find.text('3 porzioni'))`",
+              "`tester.pump()`"
+            ],
+            "answer": 2,
+            "explanation": "Il tocco chiama `setState`, ma il nuovo fotogramma viene disegnato solo con `pump`. Un secondo `pumpWidget` funzionerebbe per caso, e chi legge il test non capirebbe che cosa volevi fare.",
+            "code": "import 'package:flutter_test/flutter_test.dart';\n\nFuture<void> prova(WidgetTester tester) async {\n  await tester.tap(find.byTooltip('Aggiungi'));\n  await ___;\n  expect(find.text('3 porzioni'), findsOneWidget);\n}\n"
+          }
+        },
+        {
+          "title": "I golden confrontano l'aspetto pixel per pixel",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Un golden è un'immagine salvata del widget, che si crea con `flutter test --update-goldens`. Nelle esecuzioni successive il test confronta il widget con l'immagine, e fallisce se qualcosa è cambiato.\n\nLe immagini stanno in una cartella `goldens/`. Cambiano un po' da un sistema operativo all'altro, quindi vanno generate e controllate **sempre sullo stesso**."
+            },
+            {
+              "type": "code",
+              "title": "Un golden nello stesso file",
+              "code": "import 'package:flutter_test/flutter_test.dart';\nimport 'package:material_ui/material_ui.dart';\n\nclass ContaPorzioni extends StatefulWidget {\n  const ContaPorzioni({super.key});\n\n  @override\n  State<ContaPorzioni> createState() => _ContaPorzioniState();\n}\n\nclass _ContaPorzioniState extends State<ContaPorzioni> {\n  int _porzioni = 2;\n\n  @override\n  Widget build(BuildContext context) => Scaffold(\n    body: Center(child: Text('$_porzioni porzioni')),\n    floatingActionButton: FloatingActionButton(\n      tooltip: 'Aggiungi',\n      onPressed: () => setState(() => _porzioni++),\n      child: const Icon(Icons.add),\n    ),\n  );\n}\n\nvoid main() {\n  const app = MaterialApp(home: ContaPorzioni());\n\n  testWidgets('aggiunge una porzione', (tester) async {\n    await tester.pumpWidget(app);\n    expect(find.text('2 porzioni'), findsOneWidget);\n\n    await tester.tap(find.byTooltip('Aggiungi'));\n    await tester.pump();\n    expect(find.text('3 porzioni'), findsOneWidget);\n  });\n\n  testWidgets('ha sempre lo stesso aspetto', (tester) async {\n    await tester.pumpWidget(app);\n    await expectLater(\n      find.byType(ContaPorzioni),\n      matchesGoldenFile('goldens/conta_porzioni.png'),\n    );\n  });\n}\n",
+              "focus": "  testWidgets('ha sempre lo stesso aspetto', (tester) async {\n    await tester.pumpWidget(app);\n    await expectLater(\n      find.byType(ContaPorzioni),\n      matchesGoldenFile('goldens/conta_porzioni.png'),\n    );\n  });"
+            }
+          ],
+          "question": {
+            "question": "Un golden passa sul tuo Mac e fallisce in CI, su Linux. Il codice è lo stesso. Perché?",
+            "options": [
+              "I due sistemi disegnano il testo in modo un po' diverso",
+              "In CI i golden vengono ignorati e segnati come falliti",
+              "La CI usa la modalità release"
+            ],
+            "answer": 0,
+            "explanation": "Il confronto è tra pixel, e testo e ombre cambiano da un sistema all'altro. Per questo se ne usa uno solo, di solito quello della CI."
+          }
+        },
+        {
+          "title": "flutter test da solo esegue i test veloci",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Senza opzioni, `flutter test` esegue solo i test veloci. Per fare altro si aggiunge un'opzione o la cartella dei test di integrazione."
+            },
+            {
+              "type": "code",
+              "title": "I comandi",
+              "language": "shell",
+              "code": "$ flutter test                          # unit, widget e golden\n$ flutter test --update-goldens         # rigenera le immagini\n$ flutter test --coverage               # scrive coverage/lcov.info\n$ flutter test integration_test         # su un dispositivo\n"
+            }
+          ],
+          "question": {
+            "question": "Hai cambiato apposta il colore di un pulsante, e ora un golden fallisce. Che cosa lanci?",
+            "options": [
+              "`flutter test --coverage`",
+              "`flutter test --update-goldens`",
+              "`flutter test integration_test`"
+            ],
+            "answer": 1,
+            "explanation": "Il nuovo aspetto è quello giusto, quindi rigeneri le immagini. Ricorda di guardarle prima di salvarle nel repository."
+          }
+        },
+        {
+          "title": "La coverage dice quali righe vengono eseguite",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "La coverage permette di scoprire quali righe di codice non sono mai state eseguite da nessun test. `flutter test --coverage` scrive questi dati in `coverage/lcov.info`, un file di testo."
+            },
+            {
+              "type": "code",
+              "title": "Un pezzo di lcov.info",
+              "code": "SF:lib/prezzi.dart\nDA:12,3\nDA:13,0\n",
+              "language": "text"
+            },
+            {
+              "type": "note",
+              "text": "`SF:` apre la sezione di un file sorgente. `DA:12,3` significa che la riga 12 è stata eseguita 3 volte, `DA:13,0` che la 13 non è mai stata eseguita."
+            },
+            {
+              "type": "details",
+              "title": "Chi legge questo file?",
+              "text": "Servizi come Codecov trasformano il file in un grafico e commentano le pull request.\n\nSe usi generatori di codice, escludi i file generati, perché alterano la percentuale senza dire niente sul codice che hai scritto tu."
+            }
+          ],
+          "question": {
+            "question": "Che cosa stampa?",
+            "options": [
+              "`1 su 3`",
+              "`3 su 3`",
+              "`2 su 3`"
+            ],
+            "answer": 2,
+            "explanation": "La riga 4 non è mai stata eseguita. Per le altre basta una sola esecuzione, quindi il numero di volte non conta. Il file inoltre non contiene informazioni sugli `expect`.",
+            "code": "void main() {\n  const righe = ['DA:3,12', 'DA:4,0', 'DA:7,1'];\n\n  final coperte = righe.where(\n    (riga) => int.parse(riga.split(',').last) > 0,\n  );\n  print('${coperte.length} su ${righe.length}');\n}\n"
+          }
+        },
+        {
+          "title": "La CI controlla ogni pull request",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "La **CI** è un computer che ripete i controlli a ogni modifica, al posto tuo. Per un'app bisogna installare Flutter, perché Dart da solo non basta. Il lockfile sta nel repository, e `--enforce-lockfile` obbliga a rispettarlo."
+            },
+            {
+              "type": "code",
+              "title": ".github/workflows/ci.yml",
+              "code": "name: ci\n\non:\n  pull_request:\n  push:\n    branches: [main]\n\njobs:\n  verifica:\n    runs-on: ubuntu-latest\n    steps:\n      - uses: actions/checkout@v7\n      - uses: subosito/flutter-action@v2\n        with:\n          channel: stable\n          flutter-version: 3.50.4\n          cache: true\n\n      - run: flutter pub get --enforce-lockfile\n      - run: dart format --output=none --set-exit-if-changed .\n      - run: flutter analyze\n      - run: flutter test --coverage\n",
+              "language": "yaml",
+              "focus": "      - uses: actions/checkout@v7\n      - uses: subosito/flutter-action@v2\n        with:\n          channel: stable\n          flutter-version: 3.50.4\n          cache: true\n\n      - run: flutter pub get --enforce-lockfile\n      - run: dart format --output=none --set-exit-if-changed .\n      - run: flutter analyze\n      - run: flutter test --coverage"
+            },
+            {
+              "type": "note",
+              "text": "Senza `flutter-version` la CI passerebbe da sola a ogni nuova versione stabile, e i controlli potrebbero fallire senza che tu abbia cambiato il codice. Aggiornala quando decidi tu."
+            }
+          ],
+          "question": {
+            "question": "Un collega cambia una dipendenza nel pubspec, ma dimentica `pubspec.lock` nel commit. Quale riga lo ferma?",
+            "options": [
+              "`flutter pub get --enforce-lockfile`",
+              "`flutter analyze`",
+              "`dart format --output=none --set-exit-if-changed .`"
+            ],
+            "answer": 0,
+            "explanation": "Pubspec e lockfile non corrispondono più. Con quell'opzione `pub get` fallisce, invece di aggiornare il lockfile da solo."
+          }
+        },
+        {
+          "title": "I test di integrazione vanno a parte",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "I test di integrazione sono lenti e hanno bisogno di una macchina con uno schermo. Tienili in un job separato, in modo che gli altri controlli non debbano aspettarli."
+            },
+            {
+              "type": "code",
+              "title": "Un secondo job nello stesso file",
+              "code": "jobs:\n  integrazione:\n    runs-on: macos-latest\n    steps:\n      - uses: actions/checkout@v7\n      - uses: subosito/flutter-action@v2\n        with:\n          channel: stable\n          flutter-version: 3.50.4\n      - run: flutter test integration_test -d macos\n",
+              "language": "yaml"
+            },
+            {
+              "type": "details",
+              "title": "Che cosa serve nel resto del repository?",
+              "text": "Le stesse cose che servono in quello di un package: un README con le istruzioni per avviare l'app, e i template per issue e pull request."
+            }
+          ],
+          "question": {
+            "question": "I test di integrazione durano venti minuti, e ogni pull request resta in attesa. Che cosa fai?",
+            "options": [
+              "Li trasformi tutti in golden",
+              "Li fai girare solo su `main`",
+              "Togli `flutter test` dal primo job"
+            ],
+            "answer": 1,
+            "explanation": "Le pull request restano veloci grazie ai test unit e widget. Quelli lenti vengono eseguiti dopo, su `main`, e segnalano comunque i problemi."
+          }
+        }
+      ],
+      "takeaways": [
+        "Scrivi molti test unit e widget, che sono veloci, e pochi di integrazione, che sono lenti ma provano l'app vera.",
+        "I golden si generano e si confrontano sullo stesso sistema operativo.",
+        "`flutter test --coverage` scrive in `coverage/lcov.info` quante volte è stata eseguita ogni riga.",
+        "La CI fa rispettare il lockfile ed esegue `format`, `analyze` e `test` con una versione di Flutter fissata."
+      ],
+      "updates": [
+        {
+          "kind": "removed",
+          "since": "pub.dev",
+          "text": "Anche qui il workflow del libro si può accorciare, perché `dart_code_metrics` è dismesso e i suoi controlli si fanno con `flutter analyze`.",
+          "url": "https://pub.dev/packages/dart_code_metrics"
+        }
+      ],
+      "exercise": {
+        "prompt": "Scrivi `copertura`, che legge il contenuto di un `lcov.info` e restituisce la percentuale di righe eseguite almeno una volta.\n\nContano solo le righe `DA:numero,volte`, di tutti i file insieme. Un report senza righe vale 0.",
+        "runtime": "dart",
+        "starter": "double copertura(String lcov) {\n  throw UnimplementedError();\n}\n\nvoid main() {\n  const report = \"\"\"\nSF:lib/prezzi.dart\nDA:3,12\nDA:4,12\nDA:7,0\nend_of_record\nSF:lib/pages/home.dart\nDA:10,1\nend_of_record\n\"\"\";\n\n  final trovata = copertura(report);\n  if (trovata != 75) {\n    throw StateError('3 righe su 4 fanno 75, non $trovata');\n  }\n  if (copertura('') != 0) {\n    throw StateError('Un report vuoto vale 0');\n  }\n  print('✅ Coperto il $trovata%');\n}\n",
+        "solution": "double copertura(String lcov) {\n  final volte = [\n    for (final riga in lcov.split('\\n'))\n      if (riga.trim().startsWith('DA:'))\n        int.parse(riga.trim().split(',').last),\n  ];\n  if (volte.isEmpty) return 0;\n  return volte.where((n) => n > 0).length / volte.length * 100;\n}\n\nvoid main() {\n  const report = \"\"\"\nSF:lib/prezzi.dart\nDA:3,12\nDA:4,12\nDA:7,0\nend_of_record\nSF:lib/pages/home.dart\nDA:10,1\nend_of_record\n\"\"\";\n\n  final trovata = copertura(report);\n  if (trovata != 75) {\n    throw StateError('3 righe su 4 fanno 75, non $trovata');\n  }\n  if (copertura('') != 0) {\n    throw StateError('Un report vuoto vale 0');\n  }\n  print('✅ Coperto il $trovata%');\n}\n"
+      }
+    },
+    {
+      "id": "21-04",
+      "title": "Consegnare per Android",
+      "goal": "Preparare, firmare e compilare un'app per il Play Store.",
+      "bookSections": [
+        "21.3",
+        "21.3.1"
+      ],
+      "bookPages": "711-714",
+      "steps": [
+        {
+          "title": "In release serve il permesso per la rete",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "La versione release viene compilata in anticipo e non ha né hot reload né controlli di debug, quindi provala con `flutter run --release` prima di consegnarla.\n\nLa prima cosa che smette di funzionare è la rete. Il permesso INTERNET serve agli strumenti di sviluppo, perciò si trova solo nei manifest di debug e profile. Se l'app scarica dati, aggiungilo a quello principale."
+            },
+            {
+              "type": "code",
+              "title": "android/app/src/main/AndroidManifest.xml",
+              "language": "xml",
+              "code": "<manifest xmlns:android=\"http://schemas.android.com/apk/res/android\">\n    <uses-permission android:name=\"android.permission.INTERNET\"/>\n\n    <application\n        android:label=\"@string/app_name\"\n        android:icon=\"@mipmap/ic_launcher\">\n        <!-- ... -->\n    </application>\n</manifest>\n",
+              "focus": "<manifest xmlns:android=\"http://schemas.android.com/apk/res/android\">\n    <uses-permission android:name=\"android.permission.INTERNET\"/>"
+            }
+          ],
+          "question": {
+            "question": "L'app scarica i dati in debug, ma non quando è installata dal Play Store. Che cosa controlli per primo?",
+            "options": [
+              "Che `--obfuscate` non abbia rinominato gli URL",
+              "Che il permesso INTERNET sia nel manifest principale",
+              "Che la chiave di firma sia quella giusta"
+            ],
+            "answer": 1,
+            "explanation": "In debug il permesso c'è già, in release no. L'offuscamento non modifica le stringhe, e con una firma sbagliata lo store avrebbe rifiutato il file."
+          }
+        },
+        {
+          "title": "Nome, icona e avvio si configurano in android/",
+          "blocks": [
+            {
+              "type": "table",
+              "headers": [
+                "Che cosa",
+                "Dove"
+              ],
+              "rows": [
+                [
+                  "Il nome sotto l'icona",
+                  "`android:label`, nel manifest"
+                ],
+                [
+                  "Il nome tradotto",
+                  "`strings.xml` in `res/values/`, e un altro in `res/values-it/`"
+                ],
+                [
+                  "Le icone",
+                  "cartelle `mipmap-*`, una per densità dello schermo"
+                ],
+                [
+                  "La schermata mentre Flutter si avvia",
+                  "`drawable/launch_background.xml`: bastano un colore e un logo"
+                ]
+              ]
+            },
+            {
+              "type": "text",
+              "text": "Per tradurre il nome, `android:label` deve puntare a una stringa: `@string/app_name`."
+            },
+            {
+              "type": "note",
+              "text": "L'`applicationId` identifica l'app in modo definitivo, quindi controllalo prima del primo caricamento. Se lo sbagli, devi creare una scheda nuova nello store e ripartire da zero utenti."
+            }
+          ],
+          "question": {
+            "question": "Sui telefoni in italiano l'app si deve chiamare \"Ricette\". Dove scrivi quel nome?",
+            "options": [
+              "In `res/values-it/strings.xml`",
+              "In `name:`, nel pubspec",
+              "In `applicationId`"
+            ],
+            "answer": 0,
+            "explanation": "Android sceglie il file in base alla lingua del telefono. Il manifest contiene solo il riferimento alla stringa."
+          }
+        },
+        {
+          "title": "Le chiavi sono due, una custodita da Google",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Lo store deve sapere che un aggiornamento arriva da te, e per questo controlla la **firma**. Accetta solo i file firmati con la tua chiave di **caricamento** (upload key), che crei una volta e conservi.\n\nLa chiave con cui l'app raggiunge gli utenti è un'altra, e la custodisce Google con Play App Signing."
+            },
+            {
+              "type": "code",
+              "title": "Creare la chiave",
+              "language": "shell",
+              "code": "$ keytool -genkey -v -keystore ~/upload-keystore.jks \\\n    -storetype JKS -keyalg RSA -keysize 2048 \\\n    -validity 10000 -alias upload\n"
+            }
+          ],
+          "question": {
+            "question": "Un utente installa l'app dal Play Store. Con quale chiave è firmata?",
+            "options": [
+              "Con la tua chiave di caricamento",
+              "Con la chiave di debug",
+              "Con quella che Google custodisce"
+            ],
+            "answer": 2,
+            "explanation": "La tua chiave serve solo a dimostrare allo store che il file arriva da te. Google firma poi con la propria chiave l'app che arriva agli utenti."
+          }
+        },
+        {
+          "title": "Le password restano fuori dal repository",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Le password si scrivono in `android/key.properties`, un file che non va nel repository:\n\n- `storePassword=...`\n- `keyPassword=...`\n- `keyAlias=upload`\n- `storeFile=/home/ada/upload-keystore.jks`\n\nGradle le legge da qui."
+            },
+            {
+              "type": "code",
+              "title": "android/app/build.gradle.kts",
+              "language": "kotlin",
+              "code": "import java.util.Properties\n\nval chiavi = Properties().apply {\n    val file = rootProject.file(\"key.properties\")\n    if (file.exists()) file.inputStream().use { load(it) }\n}\n\nandroid {\n    signingConfigs {\n        create(\"release\") {\n            keyAlias = chiavi.getProperty(\"keyAlias\")\n            keyPassword = chiavi.getProperty(\"keyPassword\")\n            storePassword = chiavi.getProperty(\"storePassword\")\n            storeFile = chiavi.getProperty(\"storeFile\")\n                ?.let { file(it) }\n        }\n    }\n    buildTypes {\n        release {\n            // Il progetto generato usa la chiave di debug.\n            signingConfig = signingConfigs.getByName(\"release\")\n        }\n    }\n}\n",
+              "focus": "    signingConfigs {\n        create(\"release\") {\n            keyAlias = chiavi.getProperty(\"keyAlias\")\n            keyPassword = chiavi.getProperty(\"keyPassword\")\n            storePassword = chiavi.getProperty(\"storePassword\")\n            storeFile = chiavi.getProperty(\"storeFile\")\n                ?.let { file(it) }\n        }\n    }\n    buildTypes {\n        release {\n            // Il progetto generato usa la chiave di debug.\n            signingConfig = signingConfigs.getByName(\"release\")\n        }\n    }"
+            },
+            {
+              "type": "note",
+              "text": "Il progetto generato firma la release con la chiave di debug. La riga `signingConfig` imposta la chiave giusta."
+            }
+          ],
+          "question": {
+            "question": "Hai configurato la firma e vuoi fare il commit. Che cosa metti nel repository?",
+            "options": [
+              "`key.properties` e il file `.jks`: servono ai colleghi",
+              "Solo `build.gradle.kts`",
+              "Solo `key.properties`, il file `.jks` no"
+            ],
+            "answer": 1,
+            "explanation": "Il file Gradle indica solo dove cercare. La chiave e le password restano fuori, con una copia al sicuro, perché chi le ha può firmare aggiornamenti al posto tuo."
+          }
+        },
+        {
+          "title": "Il numero dopo il + cresce sempre",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "La versione si scrive una volta sola, nel pubspec: `version: 1.4.0+27`.\n\n- `1.4.0` è quella che vede l'utente;\n- `27` è il `versionCode`, che deve **crescere a ogni caricamento**."
+            }
+          ],
+          "question": {
+            "question": "Il Play Store rifiuta il caricamento: la versione esiste già. Che cosa cambi?",
+            "options": [
+              "L'`applicationId` in `build.gradle.kts`",
+              "La chiave di firma",
+              "Il numero dopo il `+` in `version`"
+            ],
+            "answer": 2,
+            "explanation": "Il numero deve aumentare anche se il nome della versione resta uguale. Cambiare l'`applicationId` creerebbe un'altra app."
+          }
+        },
+        {
+          "title": "Per lo store si usa un App Bundle",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Per lo store si crea un **App Bundle**, da cui il Play Store ricava gli APK giusti per ogni telefono.\n\nSe invece distribuisci l'app da solo, devi creare tu gli APK, uno per ogni tipo di processore, che Android chiama **ABI**."
+            },
+            {
+              "type": "code",
+              "title": "Compilare",
+              "code": "# Per il Play Store: un bundle, da cui lo store ricava gli APK.\n$ flutter build appbundle\n\n# Per distribuirla da te: un APK per ogni architettura.\n$ flutter build apk --split-per-abi\n",
+              "language": "shell"
+            }
+          ],
+          "question": {
+            "question": "Metti l'app sul tuo sito, senza passare dallo store. Quale comando usi?",
+            "options": [
+              "`flutter build apk --split-per-abi`",
+              "`flutter build appbundle`",
+              "`flutter run --release`"
+            ],
+            "answer": 0,
+            "explanation": "Un telefono può installare un APK, ma non un bundle. Gli APK divisi per ABI pesano meno, perché ognuno contiene il codice di un solo processore."
+          }
+        },
+        {
+          "title": "Senza simboli, gli errori sono illeggibili",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "`--obfuscate` sostituisce i nomi di classi e metodi con sigle, anche negli errori che ti arrivano dagli utenti.\n\nPer rileggerli serve la cartella dei **simboli**, scritta da `--split-debug-info`. Ricorda di conservarla per ogni versione."
+            },
+            {
+              "type": "code",
+              "title": "Offuscare, e rileggere un errore",
+              "code": "# Nomi offuscati, e i simboli per rileggere gli errori.\n$ flutter build appbundle --obfuscate \\\n    --split-debug-info=simboli/1.4.0\n$ flutter symbolize -i errore.txt \\\n    -d simboli/1.4.0/app.android-arm64.symbols\n",
+              "language": "shell"
+            }
+          ],
+          "question": {
+            "question": "Hai compilato con `--obfuscate` e perso la cartella dei simboli. Che cosa non puoi più fare?",
+            "options": [
+              "Pubblicare un aggiornamento",
+              "Leggere gli stack trace di quella versione",
+              "Avviare quella versione in debug"
+            ],
+            "answer": 1,
+            "explanation": "Una build nuova produce simboli nuovi, che non corrispondono. Un aggiornamento invece si può sempre pubblicare, perché conta solo la firma."
+          }
+        },
+        {
+          "title": "L'offuscamento non nasconde i segreti",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "L'offuscamento rende il codice difficile da leggere, ma **non nasconde i segreti**: una chiave API scritta nell'app si trova comunque.\n\nInoltre cambia i nomi delle classi, quindi `runtimeType.toString()` restituisce un testo diverso da una build all'altra."
+            },
+            {
+              "type": "details",
+              "title": "Che cosa succede al codice Java e Kotlin?",
+              "text": "In ogni build di release, quello inutilizzato viene eliminato automaticamente.\n\nA volte però una libreria lo usa per **riflessione**, cioè cercandolo per nome a runtime. In questo caso il codice sembra inutilizzato anche se serve, e le regole per conservarlo vanno in `android/app/proguard-rules.pro`."
+            }
+          ],
+          "question": {
+            "question": "Questo codice funziona in debug. Che cosa può succedere nella release offuscata?",
+            "options": [
+              "Restituisce `false` anche per un `Errore`: il nome è un altro",
+              "Niente: i nomi delle classi restano",
+              "Non si avvia"
+            ],
+            "answer": 0,
+            "explanation": "La classe ha un nome diverso, quindi il confronto con la stringa fallisce. Conviene scrivere `stato is Errore`, che controlla il tipo e non il nome.",
+            "code": "sealed class Stato {}\n\nclass Errore extends Stato {}\n\nbool haErrore(Stato stato) =>\n    stato.runtimeType.toString() == 'Errore';\n"
+          }
+        }
+      ],
+      "takeaways": [
+        "Prova sempre l'app con `flutter run --release`, perché alcuni problemi, come quello della rete, si vedono solo lì.",
+        "La chiave di firma e `key.properties` restano fuori dal repository, con una copia al sicuro.",
+        "Per lo store si usa un App Bundle. Gli APK divisi per ABI servono per distribuire l'app da soli.",
+        "`--obfuscate` cambia i nomi ma non protegge i segreti. Conserva i simboli di ogni versione."
+      ],
+      "updates": [
+        {
+          "kind": "changed",
+          "since": "Flutter 3.29",
+          "text": "I file Gradle del libro sono in Groovy (`build.gradle`). Oggi Flutter genera `build.gradle.kts`, in Kotlin, ma quelli vecchi restano validi.",
+          "url": "https://docs.flutter.dev/release/release-notes/release-notes-3.29.0"
+        },
+        {
+          "kind": "changed",
+          "since": "Flutter 3.50",
+          "text": "Le versioni minime degli strumenti sono Android Gradle Plugin 9.1.1, Gradle 9.3.1, Kotlin Gradle Plugin 2.4.10 e Java 17. `flutter upgrade` non aggiorna i progetti esistenti, quindi devi farlo a mano.",
+          "url": "https://docs.flutter.dev/release/breaking-changes/android-build-tool-minimum-versions"
+        },
+        {
+          "kind": "changed",
+          "since": "Flutter 3.44",
+          "text": "Android Gradle Plugin 9 ha Kotlin integrato, e un'app che applica ancora il plugin `kotlin-android` va adattata. Per dare il tempo di farlo, Flutter scrive `android.builtInKotlin=false` in `gradle.properties` e il vecchio plugin continua a funzionare. È però un ripiego che una versione futura toglierà.",
+          "url": "https://docs.flutter.dev/release/breaking-changes/migrate-to-built-in-kotlin"
+        },
+        {
+          "kind": "removed",
+          "since": "Flutter 3.22",
+          "text": "Il limite di 64k metodi di cui parla il libro non riguarda più Flutter. Da Android 5 (API 21) il multidex è già nel sistema, e le versioni precedenti non sono più supportate. Oggi il minimo è Android 7 (API 24).",
+          "url": "https://flutter.dev/blog/whats-new-in-flutter-3-22"
+        },
+        {
+          "kind": "changed",
+          "since": "Errata del libro",
+          "text": "Il libro disattiva R8 con `--no-shrink`. Il comando accetta l'opzione, che però non aveva effetto già allora, perché in release il codice inutilizzato viene sempre eliminato.",
+          "url": "https://docs.flutter.dev/deployment/android"
+        },
+        {
+          "kind": "changed",
+          "since": "Flutter 3.38",
+          "text": "Dal 1° novembre 2025 Google Play richiede che le app per Android 15 e successivi funzionino con pagine di memoria da 16 KB. Flutter 3.38 usa di default l'NDK r28, che prepara il codice nativo nel modo giusto. Se nel progetto hai fissato un `ndkVersion` più vecchio, aggiornalo.",
+          "url": "https://flutter.dev/blog/whats-new-in-flutter-3-38"
+        }
+      ],
+      "exercise": {
+        "prompt": "Con `--split-per-abi` ogni APK ha un `versionCode` diverso: **codice dell'architettura × 1000 + numero di build**.\n\nScrivi `versioneAndroid`, che ricava nome e codice dalla versione del pubspec. Senza `abi`, il codice è il numero di build.",
+        "runtime": "dart",
+        "starter": "const codiciAbi = {'armeabi-v7a': 1, 'arm64-v8a': 2, 'x86_64': 4};\n\ntypedef Versione = ({String nome, int codice});\n\nVersione versioneAndroid(String versione, {String? abi}) {\n  throw UnimplementedError();\n}\n\nvoid main() {\n  void prova(String versione, String? abi, Versione attesa) {\n    final trovata = versioneAndroid(versione, abi: abi);\n    if (trovata != attesa) {\n      throw StateError('$versione, $abi: attesa $attesa, '\n          'non $trovata');\n    }\n  }\n\n  prova('1.4.0+27', null, (nome: '1.4.0', codice: 27));\n  prova('1.4.0+27', 'armeabi-v7a', (nome: '1.4.0', codice: 1027));\n  prova('1.4.0+27', 'arm64-v8a', (nome: '1.4.0', codice: 2027));\n  prova('2.0.1+103', 'x86_64', (nome: '2.0.1', codice: 4103));\n  print('✅ Ogni APK ha il suo codice');\n}\n",
+        "solution": "const codiciAbi = {'armeabi-v7a': 1, 'arm64-v8a': 2, 'x86_64': 4};\n\ntypedef Versione = ({String nome, int codice});\n\nVersione versioneAndroid(String versione, {String? abi}) {\n  final [nome, build] = versione.split('+');\n  final base = (codiciAbi[abi] ?? 0) * 1000;\n  return (nome: nome, codice: base + int.parse(build));\n}\n\nvoid main() {\n  void prova(String versione, String? abi, Versione attesa) {\n    final trovata = versioneAndroid(versione, abi: abi);\n    if (trovata != attesa) {\n      throw StateError('$versione, $abi: attesa $attesa, '\n          'non $trovata');\n    }\n  }\n\n  prova('1.4.0+27', null, (nome: '1.4.0', codice: 27));\n  prova('1.4.0+27', 'armeabi-v7a', (nome: '1.4.0', codice: 1027));\n  prova('1.4.0+27', 'arm64-v8a', (nome: '1.4.0', codice: 2027));\n  prova('2.0.1+103', 'x86_64', (nome: '2.0.1', codice: 4103));\n  print('✅ Ogni APK ha il suo codice');\n}\n"
+      }
+    },
+    {
+      "id": "21-05",
+      "title": "Consegnare per iOS e macOS",
+      "goal": "Configurare il progetto Xcode e produrre i file da caricare sugli store di Apple.",
+      "bookSections": [
+        "21.3.2"
+      ],
+      "bookPages": "715-717",
+      "steps": [
+        {
+          "title": "Servono un Mac, Xcode e un account",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Flutter compila l'app, ma identità, firma e caricamento si gestiscono con gli strumenti di Apple. Con un account Apple Developer:\n\n- registri un **Bundle ID**, l'identificativo dell'app;\n- crei l'app su **App Store Connect**;\n- apri `ios/Runner.xcworkspace` in Xcode e scegli il tuo team in \"Signing & Capabilities\".\n\nPer la maggior parte delle app basta lasciare che Xcode gestisca i certificati."
+            }
+          ],
+          "question": {
+            "question": "Vuoi scegliere il team in Xcode. Che cosa apri?",
+            "options": [
+              "`ios/Runner.xcodeproj`",
+              "`ios/Runner.xcworkspace`",
+              "`ios/Runner/Info.plist`"
+            ],
+            "answer": 1,
+            "explanation": "I due nomi si somigliano, quindi è facile sbagliare. Il workspace contiene il progetto e le librerie native che gli servono, che potrebbero mancare se apri solo il progetto."
+          }
+        },
+        {
+          "title": "Nome e icone si cambiano nel progetto nativo",
+          "blocks": [
+            {
+              "type": "table",
+              "headers": [
+                "Che cosa",
+                "iOS",
+                "macOS"
+              ],
+              "rows": [
+                [
+                  "Nome visibile",
+                  "`CFBundleDisplayName` in `Info.plist`",
+                  "`PRODUCT_NAME` in `AppInfo.xcconfig`"
+                ],
+                [
+                  "Identificativo",
+                  "Bundle Identifier, in Xcode",
+                  "`PRODUCT_BUNDLE_IDENTIFIER` in `AppInfo.xcconfig`"
+                ],
+                [
+                  "Icone",
+                  "`AppIcon` in `Assets.xcassets`",
+                  "`AppIcon` in `Assets.xcassets`"
+                ],
+                [
+                  "Schermata di avvio",
+                  "`LaunchImage` e `LaunchScreen.storyboard`",
+                  "Non prevista"
+                ],
+                [
+                  "Versione",
+                  "`version` nel pubspec",
+                  "`version` nel pubspec"
+                ]
+              ]
+            },
+            {
+              "type": "note",
+              "text": "La schermata di avvio di iOS è statica, quindi non può contenere animazioni o testo che cambia. Conviene farla somigliare alla prima schermata dell'app, in modo che il passaggio non si noti."
+            },
+            {
+              "type": "details",
+              "title": "Nome tradotto e icone in tre varianti",
+              "text": "Per tradurre il nome, aggiungi da Xcode un file `InfoPlist.strings` per ogni lingua, con la chiave `CFBundleDisplayName`.\n\nLe icone di iOS si possono fornire in tre varianti: chiara, scura e \"tinted\", che il sistema colora."
+            }
+          ],
+          "question": {
+            "question": "Devi cambiare il nome dell'app su macOS. Quale file apri?",
+            "options": [
+              "`Info.plist`",
+              "`pubspec.yaml`",
+              "`AppInfo.xcconfig`"
+            ],
+            "answer": 2,
+            "explanation": "Su macOS il nome è `PRODUCT_NAME`, che si trova insieme al Bundle Identifier. `CFBundleDisplayName` in `Info.plist` si usa invece per iOS."
+          }
+        },
+        {
+          "title": "Su macOS la rete richiede un entitlement",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Un'app per il Mac App Store viene eseguita in una **sandbox**, dove è vietato tutto ciò che non dichiari, rete compresa. I permessi si dichiarano negli **entitlement**, che stanno in **due** file: `DebugProfile.entitlements` e `Release.entitlements`.\n\nLa riga per la rete serve in entrambi. Se la metti solo nel primo, l'app funziona in debug ma non quando la consegni."
+            },
+            {
+              "type": "code",
+              "title": "macos/Runner/Release.entitlements",
+              "language": "xml",
+              "code": "<dict>\n    <key>com.apple.security.app-sandbox</key>\n    <true/>\n    <!-- Per le richieste HTTP. Anche in DebugProfile! -->\n    <key>com.apple.security.network.client</key>\n    <true/>\n</dict>\n"
+            },
+            {
+              "type": "details",
+              "title": "È come il permesso INTERNET di Android?",
+              "text": "Sì, con una differenza: il progetto generato per macOS non concede la rete nemmeno in debug."
+            }
+          ],
+          "question": {
+            "question": "L'app macOS scarica i dati in debug, la versione per lo store no. Qual è la causa più probabile?",
+            "options": [
+              "Manca il permesso INTERNET in `Info.plist`",
+              "`com.apple.security.network.client` è solo in `DebugProfile.entitlements`",
+              "Manca l'opzione `--release` nel comando di build"
+            ],
+            "answer": 1,
+            "explanation": "Debug e release leggono due file diversi, e la sandbox vieta la rete se non è dichiarata. INTERNET invece è un permesso di Android."
+          }
+        },
+        {
+          "title": "Un comando per iOS, Xcode per macOS",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Per iOS basta un comando, che crea l'archivio e il file `.ipa` in `build/ios/ipa`. Per macOS Flutter compila l'app, ma l'archivio va creato in Xcode."
+            },
+            {
+              "type": "code",
+              "title": "Compilare",
+              "code": "# iOS: crea l'archivio e il file .ipa in build/ios/ipa\n$ flutter build ipa\n\n# Per provarla su dispositivi scelti, fuori dallo store:\n$ flutter build ipa --export-method ad-hoc\n\n# macOS: compila, poi in Xcode Product > Archive\n$ flutter build macos\n$ open macos/Runner.xcworkspace\n",
+              "language": "shell"
+            }
+          ],
+          "question": {
+            "question": "Vuoi far provare l'app iOS a pochi iPhone scelti, fuori dallo store. Quale comando usi?",
+            "options": [
+              "`flutter build ipa --export-method ad-hoc`",
+              "`flutter build ipa`",
+              "`flutter build macos`"
+            ],
+            "answer": 0,
+            "explanation": "Il metodo di esportazione stabilisce a chi è destinato il file. Se non lo indichi, il file è per App Store Connect."
+          }
+        },
+        {
+          "title": "Il file si carica con Transporter",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Trascina il file `.ipa` nell'app **Transporter**. Dopo qualche minuto appare su App Store Connect, da cui puoi mandarlo ai tester con **TestFlight** oppure in revisione.\n\nOgni caricamento richiede un numero di build nuovo, cioè quello dopo il `+` nel pubspec."
+            },
+            {
+              "type": "details",
+              "title": "Come si carica dalla CI?",
+              "text": "Al posto di Transporter puoi usare `xcrun altool` dal terminale."
+            }
+          ],
+          "question": {
+            "question": "App Store Connect rifiuta il file: quel numero di build è già stato usato. Che cosa cambi?",
+            "options": [
+              "Il Bundle Identifier in Xcode",
+              "Il metodo di esportazione",
+              "Il numero dopo il `+` in `version`"
+            ],
+            "answer": 2,
+            "explanation": "Il numero di build deve essere unico, anche a parità di versione. Cambiare il Bundle Identifier creerebbe un'altra app."
+          }
+        },
+        {
+          "title": "I plugin usano Swift Package Manager",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Molti plugin contengono codice nativo, che viene aggiunto al progetto da **Swift Package Manager**. È già incluso in Xcode, quindi non devi installare niente.\n\nSe un plugin non lo supporta ancora, Flutter usa CocoaPods, il vecchio gestore, e nel progetto compare di nuovo un `Podfile`."
+            }
+          ],
+          "question": {
+            "question": "Il progetto non aveva un `Podfile`. Aggiungi un plugin e ne compare uno. Perché?",
+            "options": [
+              "Il progetto si è rotto e va ricreato",
+              "Quel plugin non supporta ancora Swift Package Manager",
+              "CocoaPods è obbligatorio dal secondo plugin in poi"
+            ],
+            "answer": 1,
+            "explanation": "Flutter usa CocoaPods solo per i plugin che ne hanno ancora bisogno. Puoi cercare una versione più recente del plugin, o un'alternativa."
+          }
+        },
+        {
+          "title": "Processo e finestra hanno due delegate diversi",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Se non hai mai modificato `AppDelegate.swift`, Flutter si occupa di tutto. Altrimenti tieni presente che iOS ha diviso i compiti:\n\n- l'`AppDelegate` risponde agli eventi del **processo**;\n- lo `SceneDelegate` a quelli che riguardano la **finestra**.\n\nI plugin si registrano quando l'engine è pronto, nel metodo qui sotto."
+            },
+            {
+              "type": "code",
+              "title": "ios/Runner/AppDelegate.swift: i plugin",
+              "language": "swift",
+              "code": "@main\n@objc class AppDelegate: FlutterAppDelegate,\n  FlutterImplicitEngineDelegate\n{\n  func didInitializeImplicitFlutterEngine(\n    _ engineBridge: FlutterImplicitEngineBridge\n  ) {\n    GeneratedPluginRegistrant.register(\n      with: engineBridge.pluginRegistry\n    )\n  }\n}\n",
+              "focus": "  func didInitializeImplicitFlutterEngine(\n    _ engineBridge: FlutterImplicitEngineBridge\n  ) {\n    GeneratedPluginRegistrant.register(\n      with: engineBridge.pluginRegistry\n    )\n  }"
+            }
+          ],
+          "question": {
+            "question": "Devi reagire quando la finestra passa in secondo piano. Dove scrivi il codice Swift?",
+            "options": [
+              "Nello `SceneDelegate`",
+              "Nell'`AppDelegate`",
+              "In `didInitializeImplicitFlutterEngine`"
+            ],
+            "answer": 0,
+            "explanation": "L'evento riguarda la finestra e non il processo. L'ultimo metodo serve solo a registrare i plugin."
+          }
+        }
+      ],
+      "takeaways": [
+        "Apri `Runner.xcworkspace` in Xcode per scegliere team, Bundle ID e icone.",
+        "`flutter build ipa` produce il file per App Store Connect. Per macOS l'archivio si crea da Xcode.",
+        "Su macOS la rete va dichiarata negli entitlement, sia di debug sia di release.",
+        "I plugin usano Swift Package Manager, e gli eventi della finestra si gestiscono nello `SceneDelegate`."
+      ],
+      "updates": [
+        {
+          "kind": "changed",
+          "since": "Flutter 3.44",
+          "text": "Quando è uscito il libro i plugin usavano CocoaPods, mentre ora il default è Swift Package Manager. CocoaPods resta come ripiego, e il suo archivio è in sola lettura dal 2 dicembre 2026.",
+          "url": "https://docs.flutter.dev/packages-and-plugins/swift-package-manager/for-app-developers"
+        },
+        {
+          "kind": "changed",
+          "since": "Flutter 3.41",
+          "text": "Il ciclo di vita `UIScene` è il default e con Xcode 27 è obbligatorio, quindi un'app che non lo adotta non si avvia. Flutter migra automaticamente i progetti con un `AppDelegate` non modificato, mentre gli altri vanno adattati a mano.",
+          "url": "https://docs.flutter.dev/release/breaking-changes/uiscenedelegate"
+        },
+        {
+          "kind": "changed",
+          "since": "Flutter 3.47",
+          "text": "Le versioni minime sono salite a iOS 15 e macOS 12.",
+          "url": "https://flutter.dev/blog/whats-new-in-flutter-3-47"
+        }
+      ]
+    },
+    {
+      "id": "21-06",
+      "title": "Consegnare per Windows e Linux",
+      "goal": "Dare nome e icona a un'app desktop e impacchettarla con tutto ciò che le serve.",
+      "bookSections": [
+        "21.3.3"
+      ],
+      "bookPages": "718-719",
+      "steps": [
+        {
+          "title": "Nome e icona stanno nel codice nativo",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Su desktop il titolo, il nome e l'icona non sono nel pubspec, ma nella cartella di ogni piattaforma. Sono poche righe, che di solito si cambiano una volta sola.\n\nDei pacchetti citati nella tabella parliamo più avanti."
+            },
+            {
+              "type": "table",
+              "headers": [
+                "Che cosa",
+                "Windows",
+                "Linux"
+              ],
+              "rows": [
+                [
+                  "Titolo della finestra",
+                  "`windows/runner/main.cpp`",
+                  "`linux/runner/my_application.cc`"
+                ],
+                [
+                  "Nome dell'eseguibile",
+                  "`BINARY_NAME` in `windows/CMakeLists.txt`",
+                  "`BINARY_NAME` in `linux/CMakeLists.txt`"
+                ],
+                [
+                  "Identificativo",
+                  "Nel pacchetto MSIX",
+                  "`APPLICATION_ID` in `linux/CMakeLists.txt`"
+                ],
+                [
+                  "Icona",
+                  "`windows/runner/resources/app_icon.ico`",
+                  "Nel pacchetto, con il file `.desktop`"
+                ],
+                [
+                  "Azienda e copyright",
+                  "`windows/runner/Runner.rc`",
+                  "Nel pacchetto"
+                ]
+              ]
+            }
+          ],
+          "question": {
+            "question": "L'eseguibile per Windows si chiama `my_app.exe`, ma lo vuoi chiamare `ricette.exe`. Che cosa cambi?",
+            "options": [
+              "`BINARY_NAME`, in `windows/CMakeLists.txt`",
+              "Il titolo, in `windows/runner/main.cpp`",
+              "`APPLICATION_ID`, in `linux/CMakeLists.txt`"
+            ],
+            "answer": 0,
+            "explanation": "Il nome del file e il titolo della finestra sono due cose diverse. `APPLICATION_ID` è invece l'identificativo, e riguarda Linux."
+          }
+        },
+        {
+          "title": "Il titolo si imposta nella finestra nativa",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "La barra del titolo viene disegnata dal sistema operativo e non da Flutter. Per questo il testo va cambiato dove viene creata la finestra, in un file diverso per ogni sistema."
+            },
+            {
+              "type": "code",
+              "title": "Il titolo su Windows e su Linux",
+              "code": "// windows/runner/main.cpp\nWin32Window::Point origin(10, 10);\nWin32Window::Size size(1280, 720);\nif (!window.Create(L\"Le mie ricette\", origin, size)) {\n  return EXIT_FAILURE;\n}\n\n// linux/runner/my_application.cc\ngtk_window_set_default_size(window, 1280, 720);\ngtk_window_set_title(window, \"Le mie ricette\");\n",
+              "language": "cpp"
+            }
+          ],
+          "question": {
+            "question": "Dove cambi il testo nella barra del titolo su Windows?",
+            "options": [
+              "In `BINARY_NAME`, dentro `CMakeLists.txt`",
+              "In `MaterialApp(title: ...)`",
+              "Nella chiamata a `window.Create`, in `main.cpp`"
+            ],
+            "answer": 2,
+            "explanation": "Il `title` di `MaterialApp` descrive l'app al sistema, ma su Windows la barra mostra quello passato alla finestra nativa."
+          }
+        },
+        {
+          "title": "Distribuisci tutta la cartella, non solo l'eseguibile",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Un errore tipico è copiare solo `ricette.exe` su un altro computer, dove poi l'app non si avvia.\n\nL'engine, i plugin, gli asset e il codice Dart si trovano infatti nei file accanto all'eseguibile. Devi quindi distribuire **la cartella intera**."
+            },
+            {
+              "type": "code",
+              "title": "Che cosa produce la build",
+              "language": "shell",
+              "code": "> flutter build windows\n\nbuild/windows/x64/runner/Release/\n  ricette.exe\n  flutter_windows.dll     # l'engine di Flutter\n  *.dll                   # i plugin\n  data/                   # asset e codice Dart compilato\n\n$ flutter build linux\n\nbuild/linux/x64/release/bundle/\n  ricette\n  lib/                    # engine, plugin e codice Dart\n  data/                   # asset\n"
+            }
+          ],
+          "question": {
+            "question": "Mandi solo `ricette.exe` a un amico e non si avvia. Qual è la causa più probabile?",
+            "options": [
+              "L'eseguibile funziona solo sul computer che lo ha compilato",
+              "Mancano `flutter_windows.dll` e la cartella `data`",
+              "Deve installare Flutter"
+            ],
+            "answer": 1,
+            "explanation": "Sono i file che stavano accanto all'eseguibile. L'utente non ha bisogno dell'SDK."
+          }
+        },
+        {
+          "title": "Su Windows servono tre file in più",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Anche se distribuisci la cartella intera, su un altro computer possono mancare tre librerie di Visual C++:\n\n- `msvcp140.dll`\n- `vcruntime140.dll`\n- `vcruntime140_1.dll`\n\nTu le hai già, perché hai Visual Studio. Se prepari uno zip a mano, mettile accanto all'eseguibile."
+            }
+          ],
+          "question": {
+            "question": "Su un Windows appena installato manca `vcruntime140.dll`. Perché sul tuo computer l'app funziona?",
+            "options": [
+              "Perché quella libreria arriva con Visual Studio, che tu hai",
+              "Perché la tua build è in debug",
+              "Perché `flutter build` la installa in `System32`"
+            ],
+            "answer": 0,
+            "explanation": "Un computer di sviluppo contiene librerie che gli altri non hanno. Metti quella che manca accanto all'eseguibile, oppure usa un pacchetto."
+          }
+        },
+        {
+          "title": "Un pacchetto include anche le dipendenze",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Un pacchetto contiene le dipendenze e permette di pubblicare l'app negli store:\n\n- su Windows si usa **MSIX**, che serve per il Microsoft Store. Il package `msix` lo crea a partire dal pubspec.\n- su Linux si può usare **Snap**, che si pubblica sullo Snap Store."
+            },
+            {
+              "type": "code",
+              "title": "snap/snapcraft.yaml",
+              "language": "yaml",
+              "code": "name: le-mie-ricette\nversion: 1.4.0\nsummary: Le ricette di casa\ndescription: Un quaderno di ricette che funziona anche offline.\nbase: core22\nconfinement: strict\ngrade: stable\n\napps:\n  le-mie-ricette:\n    command: ricette\n    extensions: [gnome]     # le librerie che servono a Flutter\n    plugs: [network]        # i permessi\n\nparts:\n  le-mie-ricette:\n    source: .\n    plugin: flutter\n    flutter-target: lib/main.dart\n",
+              "focus": "base: core22\nconfinement: strict\ngrade: stable\n\napps:\n  le-mie-ricette:\n    command: ricette\n    extensions: [gnome]     # le librerie che servono a Flutter\n    plugs: [network]        # i permessi"
+            }
+          ],
+          "question": {
+            "question": "L'app Snap si apre, ma non riesce a scaricare niente. Quale riga manca?",
+            "options": [
+              "`extensions: [gnome]`",
+              "`plugs: [network]`",
+              "`grade: stable`"
+            ],
+            "answer": 1,
+            "explanation": "`plugs` elenca i permessi. `extensions` aggiunge le librerie che servono a Flutter, e senza quella riga avresti problemi già all'avvio."
+          }
+        },
+        {
+          "title": "Ogni versione si compila sul suo sistema",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "La versione per Windows si compila su Windows, quella per Linux su Linux. Se non hai entrambe le macchine puoi usare la CI, con un job per ogni sistema: `runs-on: windows-latest` e `runs-on: ubuntu-latest`."
+            }
+          ],
+          "question": {
+            "question": "Hai solo un Mac, e un cliente vuole l'app per Windows. Che cosa fai?",
+            "options": [
+              "`flutter build windows` sul Mac",
+              "Mandi la build macOS con estensione `.exe`",
+              "Un job di CI con `runs-on: windows-latest`"
+            ],
+            "answer": 2,
+            "explanation": "Da un Mac puoi compilare solo per le piattaforme Apple, Android e il web. La CI mette a disposizione una macchina Windows per i minuti che servono."
+          }
+        }
+      ],
+      "takeaways": [
+        "Il titolo si cambia in `main.cpp` e `my_application.cc`, il nome dell'eseguibile in `BINARY_NAME`.",
+        "Si distribuisce la cartella intera, con l'eseguibile, le librerie e `data/`.",
+        "MSIX per Windows e Snap per Linux includono le dipendenze e permettono di pubblicare negli store."
+      ],
+      "updates": [
+        {
+          "kind": "changed",
+          "since": "Flutter 3.16",
+          "text": "Su Windows il percorso della build contiene l'architettura: ora è `build/windows/x64/runner/Release` al posto di `build/windows/runner/Release`. Gli script che usano il vecchio percorso vanno corretti.",
+          "url": "https://docs.flutter.dev/release/breaking-changes/windows-build-architecture"
+        },
+        {
+          "kind": "changed",
+          "since": "Flutter 3.13",
+          "text": "Nei progetti Windows creati con Flutter 3.7 o 3.10, la versione del libro, la finestra poteva non comparire. Si aggiornano da soli se non hai modificato `flutter_window.cpp`, altrimenti devi aggiungere una chiamata a `ForceRedraw()`.",
+          "url": "https://docs.flutter.dev/release/breaking-changes/windows-show-window-migration"
+        },
+        {
+          "kind": "added",
+          "since": "Flutter 3.47",
+          "text": "Anche Windows e Linux supportano i flavor, che permettono di compilare varianti della stessa app, e disegnano con Impeller.",
+          "url": "https://flutter.dev/blog/whats-new-in-flutter-3-47"
+        }
+      ]
+    },
+    {
+      "id": "21-07",
+      "title": "Consegnare per il web",
+      "goal": "Compilare per il web, mostrare qualcosa durante l'attesa iniziale ed evitare di servire file vecchi.",
+      "bookSections": [
+        "21.3.4"
+      ],
+      "bookPages": "719-722",
+      "steps": [
+        {
+          "title": "La build è una cartella di file statici",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "`flutter build web` crea dei file statici in `build/web`. Qualunque server può servirli, anche se non ha Dart e Flutter installati.\n\nPrima di pubblicare dobbiamo occuparci di tre cose:\n\n- che cosa vede l'utente mentre aspetta;\n- da quale indirizzo parte l'app;\n- che cosa il browser conserva nella cache."
+            }
+          ],
+          "question": {
+            "question": "Hai un vecchio server che sa solo servire file. Puoi pubblicarci l'app?",
+            "options": [
+              "No, serve almeno Dart installato",
+              "Sì: copi il contenuto di `build/web`",
+              "Sì, ma solo in modalità debug"
+            ],
+            "answer": 1,
+            "explanation": "L'app viene eseguita nel browser dell'utente, quindi il server deve solo inviare i file."
+          }
+        },
+        {
+          "title": "Durante l'attesa mostra un po' di HTML",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Prima di avviare l'app il browser deve scaricarla, e nel frattempo l'utente vede una pagina bianca.\n\n`web/index.html` è una normale pagina HTML, in cui puoi mettere titolo, descrizione, icona e un messaggio di attesa. Una sola riga riguarda Flutter, quella di `flutter_bootstrap.js`, che scarica l'engine e avvia l'app."
+            },
+            {
+              "type": "code",
+              "title": "web/index.html, con un messaggio di attesa",
+              "language": "html",
+              "code": "<!DOCTYPE html>\n<html lang=\"it\">\n<head>\n  <base href=\"$FLUTTER_BASE_HREF\">\n  <meta charset=\"UTF-8\">\n  <title>Le mie ricette</title>\n  <link rel=\"manifest\" href=\"manifest.json\">\n  <style>\n    #attesa { display: grid; place-items: center; height: 90vh; }\n  </style>\n</head>\n<body>\n  <div id=\"attesa\">Apparecchio la tavola...</div>\n  <script src=\"flutter_bootstrap.js\" async></script>\n</body>\n</html>\n",
+              "focus": "<body>\n  <div id=\"attesa\">Apparecchio la tavola...</div>\n  <script src=\"flutter_bootstrap.js\" async></script>\n</body>"
+            }
+          ],
+          "question": {
+            "question": "Quando appare \"Apparecchio la tavola...\"?",
+            "options": [
+              "Quando l'engine è pronto",
+              "Subito, mentre engine e app si scaricano",
+              "Solo se l'avvio fallisce"
+            ],
+            "answer": 1,
+            "explanation": "Il messaggio è HTML, quindi il browser lo mostra senza aspettare Flutter. Lo script ha l'attributo `async` e non blocca la pagina."
+          }
+        },
+        {
+          "title": "L'avvio si può personalizzare",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Quando l'app è partita, il messaggio va tolto. Di solito lo script di avvio viene generato dalla build, ma se ne scrivi uno in `web/flutter_bootstrap.js` Flutter usa il tuo, e puoi decidere che cosa succede a ogni passo.\n\nLa build sostituisce `{{flutter_js}}` con il caricatore e `{{flutter_build_config}}` con i propri dati."
+            },
+            {
+              "type": "code",
+              "title": "web/flutter_bootstrap.js",
+              "language": "javascript",
+              "code": "{{flutter_js}}\n{{flutter_build_config}}\n\n_flutter.loader.load({\n  onEntrypointLoaded: async (engineInitializer) => {\n    const app = await engineInitializer.initializeEngine();\n    await app.runApp();\n    document.querySelector('#attesa')?.remove();\n  },\n});\n"
+            }
+          ],
+          "question": {
+            "question": "In questo script, quando sparisce il messaggio di attesa?",
+            "options": [
+              "Dopo che l'app è partita",
+              "Appena lo script è scaricato",
+              "Quando l'engine è pronto, prima dell'app"
+            ],
+            "answer": 0,
+            "explanation": "`remove` viene chiamato dopo `await app.runApp()`. Se lo spostassi più in alto, per un attimo si vedrebbe di nuovo la pagina bianca."
+          }
+        },
+        {
+          "title": "Per una sottocartella usa --base-href",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Flutter presume che l'app si trovi nella radice del sito. Se la pubblichi in `esempio.it/ricette/`, devi indicarlo con `--base-href`."
+            },
+            {
+              "type": "code",
+              "title": "Le opzioni che servono più spesso",
+              "language": "shell",
+              "code": "$ flutter build web\n\n# Il sito non sta nella radice: esempio.it/ricette/\n$ flutter build web --base-href /ricette/\n\n# Nomi di file che cambiano quando cambia il contenuto\n$ flutter build web --web-content-hash\n\n# Nessun codice generato al volo: per una CSP severa\n$ flutter build web --csp\n\n# Engine e font dal tuo server, non da un CDN di Google\n$ flutter build web --no-web-resources-cdn\n"
+            },
+            {
+              "type": "note",
+              "text": "`--csp` serve se il sito ha una **CSP** severa, cioè una regola che vieta il codice generato al volo."
+            }
+          ],
+          "question": {
+            "question": "Pubblichi l'app in `esempio.it/ricette/` e trovi una pagina bianca e molti errori 404. Che cosa hai dimenticato?",
+            "options": [
+              "`--csp`",
+              "Il file `manifest.json`",
+              "`--base-href /ricette/`"
+            ],
+            "answer": 2,
+            "explanation": "Senza questa opzione il browser cerca i file in `esempio.it/`. `--csp` riguarda la sicurezza degli script, e senza manifest il sito si apre lo stesso."
+          }
+        },
+        {
+          "title": "L'impronta nel nome evita i file vecchi",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Se il browser conserva `main.dart.js` per un mese, l'utente vede la versione nuova solo dopo un mese.\n\nCon `--web-content-hash` il nome contiene un'impronta del contenuto, come `main.dart.f215ce97.js`, e cambia ogni volta che cambia il contenuto. Un file di questo tipo si può conservare per sempre. Quelli con un nome fisso vanno invece ricontrollati ogni volta, con `no-cache`."
+            },
+            {
+              "type": "table",
+              "headers": [
+                "File",
+                "`Cache-Control`"
+              ],
+              "rows": [
+                [
+                  "Con l'impronta nel nome",
+                  "`public, max-age=31536000, immutable`"
+                ],
+                [
+                  "`index.html`, `flutter_bootstrap.js`, `manifest.json`, icone",
+                  "`no-cache`"
+                ]
+              ]
+            }
+          ],
+          "question": {
+            "question": "Usi `--web-content-hash`, ma fai conservare per un anno anche `index.html`. Che cosa succede al prossimo rilascio?",
+            "options": [
+              "Niente: anche `index.html` ha l'impronta nel nome",
+              "Chi è già passato vede ancora la versione vecchia",
+              "Il browser se ne accorge dal nuovo `main.dart`"
+            ],
+            "answer": 1,
+            "explanation": "`index.html` non può cambiare nome, ed è il file che indica quelli nuovi. Se resta in cache, per un anno indica quelli vecchi."
+          }
+        },
+        {
+          "title": "index.html si carica per ultimo",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Mentre pubblichi, qualcuno potrebbe usare il sito. Per questo motivo carica **prima i file nuovi**, e per ultimi `index.html` e `flutter_bootstrap.js`.\n\nConserva per un po' anche i file vecchi, perché chi ha la pagina aperta li sta ancora usando."
+            }
+          ],
+          "question": {
+            "question": "Carichi per primo `index.html`, poi il resto. Che cosa rischia chi arriva in quel momento?",
+            "options": [
+              "Vede la versione vecchia",
+              "Niente: il browser aspetta il resto",
+              "La pagina cerca file che sul server non ci sono ancora"
+            ],
+            "answer": 2,
+            "explanation": "La pagina nuova contiene già i nomi nuovi. Se carichi prima gli altri file, quando arriva la pagina sono già sul server."
+          }
+        },
+        {
+          "title": "Un sito installabile non funziona per forza offline",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "`manifest.json`, con le icone in `web/icons/`, permette di **installare** il sito come un'app, con un nome, dei colori e un'icona sulla schermata principale.\n\nPer funzionare **senza rete** serve invece un **service worker**, cioè uno script che risponde al posto del server. Flutter non lo genera."
+            },
+            {
+              "type": "details",
+              "title": "Come posso far funzionare l'app offline?",
+              "text": "Devi scrivere tu il service worker, di solito con Workbox, e decidere che cosa conservare."
+            }
+          ],
+          "question": {
+            "question": "La tua app deve aprirsi senza rete. Basta `manifest.json`?",
+            "options": [
+              "No, serve un service worker, che aggiungi tu",
+              "Sì, un sito installabile è anche offline",
+              "Sì, purché si compili con `--web-content-hash`"
+            ],
+            "answer": 0,
+            "explanation": "Il manifest descrive solo come installare il sito. Quando manca la rete, è il service worker che risponde alle richieste."
+          }
+        }
+      ],
+      "takeaways": [
+        "`build/web` è un sito statico, quindi va bene qualunque server.",
+        "Un po' di HTML in `index.html` copre l'attesa, e puoi personalizzare l'avvio con `flutter_bootstrap.js`.",
+        "Usa `--base-href` se il sito è in una sottocartella e `--csp` se la policy di sicurezza è severa.",
+        "I file con l'impronta si conservano in cache per sempre, quelli con un nome fisso usano `no-cache`."
+      ],
+      "updates": [
+        {
+          "kind": "changed",
+          "since": "Flutter 3.22",
+          "text": "Il libro avvia l'app con `_flutter.loader.loadEntrypoint`, oggi deprecato. Al suo posto si usa `flutter_bootstrap.js`, con `_flutter.loader.load`.",
+          "url": "https://docs.flutter.dev/platform-integration/web/initialization"
+        },
+        {
+          "kind": "removed",
+          "since": "Flutter 3.41",
+          "text": "Il service worker automatico, che ai tempi del libro rendeva l'app disponibile offline, non viene più generato. Resta solo un file che rimuove quello delle vecchie versioni.",
+          "url": "https://docs.flutter.dev/platform-integration/web/faq"
+        },
+        {
+          "kind": "added",
+          "since": "Flutter 3.50",
+          "text": "`--web-content-hash` aggiunge un'impronta ai nomi dei file, in modo che la cache non serva più versioni vecchie.",
+          "url": "https://docs.flutter.dev/deployment/web"
+        }
+      ],
+      "exercise": {
+        "prompt": "Scrivi `cacheControl`, che riceve il percorso di un file in `build/web` e restituisce l'intestazione da usare.\n\n- Con l'impronta: `public, max-age=31536000, immutable`.\n- Senza: `no-cache`.\n\nL'impronta è formata da otto cifre esadecimali minuscole dopo un punto. Poi c'è un altro punto, oppure il nome finisce.",
+        "runtime": "dart",
+        "starter": "String cacheControl(String file) {\n  throw UnimplementedError();\n}\n\nvoid main() {\n  const perSempre = 'public, max-age=31536000, immutable';\n  const attesi = {\n    'main.dart.f215ce97.js': perSempre,\n    'assets/assets/logo.0a1b2c3d.png': perSempre,\n    'assets/NOTICES.9e8d7c6b': perSempre,\n    'index.html': 'no-cache',\n    'flutter_bootstrap.js': 'no-cache',\n    'manifest.json': 'no-cache',\n    'icons/Icon-192.png': 'no-cache',\n  };\n  for (final MapEntry(key: file, value: atteso) in attesi.entries) {\n    final trovato = cacheControl(file);\n    if (trovato != atteso) {\n      throw StateError('$file: atteso \"$atteso\", non \"$trovato\"');\n    }\n  }\n  print('✅ Veloce, e sempre aggiornato');\n}\n",
+        "solution": "final _impronta = RegExp(r'\\.[0-9a-f]{8}(\\.|$)');\n\nString cacheControl(String file) => _impronta.hasMatch(file)\n    ? 'public, max-age=31536000, immutable'\n    : 'no-cache';\n\nvoid main() {\n  const perSempre = 'public, max-age=31536000, immutable';\n  const attesi = {\n    'main.dart.f215ce97.js': perSempre,\n    'assets/assets/logo.0a1b2c3d.png': perSempre,\n    'assets/NOTICES.9e8d7c6b': perSempre,\n    'index.html': 'no-cache',\n    'flutter_bootstrap.js': 'no-cache',\n    'manifest.json': 'no-cache',\n    'icons/Icon-192.png': 'no-cache',\n  };\n  for (final MapEntry(key: file, value: atteso) in attesi.entries) {\n    final trovato = cacheControl(file);\n    if (trovato != atteso) {\n      throw StateError('$file: atteso \"$atteso\", non \"$trovato\"');\n    }\n  }\n  print('✅ Veloce, e sempre aggiornato');\n}\n"
+      }
+    },
+    {
+      "id": "21-08",
+      "title": "Renderer, WebAssembly e immagini",
+      "goal": "Sapere come Flutter disegna nel browser e perché alcune immagini non si vedono.",
+      "bookSections": [
+        "21.3.4.1",
+        "21.3.4.2"
+      ],
+      "bookPages": "722-724",
+      "steps": [
+        {
+          "title": "Nel browser Flutter disegna su un canvas",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Flutter non crea un elemento HTML per ogni widget, ma disegna tutto su un **canvas**, cioè su un'unica superficie, come su Android e iOS. Per questo l'app è identica ovunque.\n\nIl motore che disegna viene scaricato all'avvio ed è compilato in **WebAssembly**, un formato binario che il browser può eseguire."
+            }
+          ],
+          "question": {
+            "question": "Apri gli strumenti del browser e cerchi il tuo `FilledButton` nella pagina. Che cosa trovi?",
+            "options": [
+              "Un `<button>` con il tuo testo",
+              "Un `<div>` per ogni widget",
+              "Un canvas, con il pulsante disegnato sopra"
+            ],
+            "answer": 2,
+            "explanation": "Per il browser il pulsante è solo un insieme di pixel. L'aspetto è identico ovunque, ma in cambio bisogna scaricare un motore."
+          }
+        },
+        {
+          "title": "Con --wasm la build contiene due versioni",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Il motore è sempre in WebAssembly. Il **tuo** codice Dart invece viene compilato in JavaScript e, se lo chiedi con `--wasm`, anche in WebAssembly."
+            },
+            {
+              "type": "table",
+              "headers": [
+                "",
+                "`flutter build web`",
+                "`flutter build web --wasm`"
+              ],
+              "rows": [
+                [
+                  "Il codice Dart diventa",
+                  "JavaScript",
+                  "WebAssembly, più una copia in JavaScript"
+                ],
+                [
+                  "Renderer",
+                  "CanvasKit",
+                  "Skwasm, anche su un thread a parte"
+                ],
+                [
+                  "Se il browser non lo supporta",
+                  "Funziona ovunque",
+                  "Usa da solo la copia JavaScript"
+                ]
+              ]
+            }
+          ],
+          "question": {
+            "question": "Compili con `--wasm`, e un utente apre l'app con un browser vecchio. Che cosa vede?",
+            "options": [
+              "L'app, eseguita dalla copia in JavaScript",
+              "Una pagina che chiede di aggiornare il browser",
+              "L'app, ma senza immagini"
+            ],
+            "answer": 0,
+            "explanation": "La build contiene entrambe le versioni, e lo script di avvio sceglie quella adatta. Occupa più spazio sul server, ma ogni utente ne scarica una sola."
+          }
+        },
+        {
+          "title": "Con --wasm anche i package devono essere compatibili",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "La build con `--wasm` può fallire anche se il tuo codice è corretto. Basta un package che importa `dart:html` o `package:js`, perché in WebAssembly non compila.\n\nPer trovare i package adatti, usa il filtro `is:wasm-ready` su pub.dev."
+            },
+            {
+              "type": "details",
+              "title": "Quali browser usano WebAssembly?",
+              "text": "Chrome, Edge e gli altri browser basati su Chromium lo usano automaticamente, dalla versione 137. Per Safari e Firefox recenti va attivato nella configurazione, con `wasmAllowList`."
+            },
+            {
+              "type": "details",
+              "title": "Devo configurare il server?",
+              "text": "Solo se vuoi disegnare su un **thread separato**. Servono due intestazioni HTTP, `Cross-Origin-Opener-Policy` e `Cross-Origin-Embedder-Policy`. Se mancano, l'app funziona lo stesso, ma su un thread solo."
+            }
+          ],
+          "question": {
+            "question": "Un package che usi importa `dart:html`. Che effetto ha?",
+            "options": [
+              "Nessuno: `dart:html` vale per entrambi i compilatori",
+              "Finché lo usi non puoi compilare con `--wasm`",
+              "Il package viene caricato da un CDN"
+            ],
+            "answer": 1,
+            "explanation": "`dart:html` esiste solo per il compilatore JavaScript. Cerca una versione del package che usi `package:web`, o un'alternativa \"wasm-ready\"."
+          }
+        },
+        {
+          "title": "In JavaScript c'è un solo tipo di numero",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Un test può passare sulla VM e fallire nel browser. Spesso la causa sono i numeri, perché in JavaScript interi e decimali sono **lo stesso tipo**."
+            },
+            {
+              "type": "code",
+              "title": "Il numero 1.0 nel browser e sulla VM",
+              "runtime": "dart",
+              "code": "const compilatoInWasm = bool.fromEnvironment(\n  'dart.tool.dart2wasm',\n);\nconst nelBrowser = bool.fromEnvironment(\n  'dart.library.js_interop',\n);\n\nvoid main() {\n  print(switch ((nelBrowser, compilatoInWasm)) {\n    (_, true) => 'WebAssembly',\n    (true, _) => 'JavaScript',\n    _ => 'Codice nativo o VM',\n  });\n\n  // In JavaScript esiste un solo tipo di numero.\n  const Object uno = 1.0;\n  print('1.0 è un int? ${uno is int}');\n  print('1.0 si scrive $uno');\n}\n",
+              "focus": "  // In JavaScript esiste un solo tipo di numero.\n  const Object uno = 1.0;\n  print('1.0 è un int? ${uno is int}');\n  print('1.0 si scrive $uno');"
+            },
+            {
+              "type": "note",
+              "text": "Premi **Prova**. Nel browser `1.0` è anche un `int` e si scrive `1`, mentre sulla VM e in WebAssembly no."
+            },
+            {
+              "type": "details",
+              "title": "Come scopro in che cosa è compilata l'app?",
+              "text": "Puoi usare due costanti: `bool.fromEnvironment('dart.tool.dart2wasm')` è vera solo in WebAssembly, `bool.fromEnvironment('dart.library.js_interop')` in tutto il web. Le trovi in cima all'esempio intero."
+            }
+          ],
+          "question": {
+            "question": "Nel tuo test c'è `expect('${2.0}', '2.0')`, che sulla VM passa. Che cosa succede quando è compilato in JavaScript?",
+            "options": [
+              "Passa: Dart è uguale ovunque",
+              "Non compila",
+              "Fallisce: lì `2.0` si scrive `2`"
+            ],
+            "answer": 2,
+            "explanation": "Quando il testo di un numero è importante, conviene scegliere il formato. Per esempio, `2.0.toStringAsFixed(1)` restituisce `2.0` ovunque."
+          }
+        },
+        {
+          "title": "Le immagini di altri siti richiedono CORS",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Può capitare che una foto si veda su Android ma non nel browser, anche se il codice è giusto.\n\nPer disegnarla sul canvas, Flutter deve leggerne i byte. Se la foto sta su un altro sito, il browser lo permette solo quando quel sito lo autorizza. Questa regola si chiama **CORS**."
+            }
+          ],
+          "question": {
+            "question": "La foto è su `foto.it`, la tua app su `ricette.it`. Che cosa serve perché il browser lasci leggere i byte?",
+            "options": [
+              "Che `foto.it` autorizzi gli altri siti",
+              "Un permesso INTERNET in `web/manifest.json`",
+              "Una foto in un formato adatto al web"
+            ],
+            "answer": 0,
+            "explanation": "L'autorizzazione dipende da chi possiede la foto, non dalla tua app. È una regola dei browser che non riguarda le app native, e nel manifest web non esiste un permesso per la rete."
+          }
+        },
+        {
+          "title": "Le soluzioni per CORS, dalla migliore",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "- Usa un asset, byte in memoria o un'immagine sul tuo stesso dominio, che non hanno nessun limite.\n- Configura il server o il CDN perché risponda con `Access-Control-Allow-Origin`.\n- Usa un **proxy**, cioè un tuo server che scarica le immagini e le invia all'app.\n- Mostra le immagini in un vero elemento `<img>`, che non ha questo limite. Lo vediamo nel prossimo passo."
+            }
+          ],
+          "question": {
+            "question": "Hai una galleria con centinaia di foto su un tuo CDN, e nel browser non si vedono. Che cosa conviene?",
+            "options": [
+              "Passare le foto da un proxy",
+              "Aggiungere `Access-Control-Allow-Origin` al CDN",
+              "Mostrarle tutte con un `<img>`"
+            ],
+            "answer": 1,
+            "explanation": "Il CDN è tuo, quindi basta una riga di configurazione. Un proxy sarebbe un server in più, e mostrare tanti `<img>` è lento."
+          }
+        },
+        {
+          "title": "Senza CORS puoi usare un elemento img",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Se il server non è tuo, `WebHtmlElementStrategy.fallback` mostra la foto in un `<img>`. Succede solo sul web, e solo quando i byte non si possono leggere."
+            },
+            {
+              "type": "code",
+              "title": "Ripiegare su un elemento <img>",
+              "code": "import 'package:material_ui/material_ui.dart';\n\nclass FotoRicetta extends StatelessWidget {\n  const FotoRicetta(this.url, {super.key});\n\n  final String url;\n\n  @override\n  Widget build(BuildContext context) {\n    return Image.network(\n      url,\n      // Solo sul web, e solo se i byte non sono leggibili.\n      webHtmlElementStrategy: WebHtmlElementStrategy.fallback,\n      errorBuilder: (context, errore, _) =>\n          const Icon(Icons.broken_image),\n    );\n  }\n}\n",
+              "focus": "    return Image.network(\n      url,\n      // Solo sul web, e solo se i byte non sono leggibili.\n      webHtmlElementStrategy: WebHtmlElementStrategy.fallback,\n      errorBuilder: (context, errore, _) =>\n          const Icon(Icons.broken_image),\n    );"
+            },
+            {
+              "type": "note",
+              "text": "Questa soluzione ha dei limiti: è più lenta, ignora opacità, sfocature e fusione dei colori, non accetta `headers` e la foto non appare negli screenshot fatti da Flutter."
+            }
+          ],
+          "question": {
+            "question": "La foto viene mostrata con un `<img>`, e l'hai racchiusa in `Opacity(opacity: 0.5)`. Che cosa vedi?",
+            "options": [
+              "La foto al 50%",
+              "La foto piena, come se `Opacity` non ci fosse",
+              "Un errore di CORS"
+            ],
+            "answer": 1,
+            "explanation": "L'elemento `<img>` non viene disegnato sul canvas, quindi gli effetti di Flutter non si applicano. Se ti servono, risolvi CORS sul server."
+          }
+        }
+      ],
+      "takeaways": [
+        "Sul web Flutter disegna su un canvas, con CanvasKit se il codice è in JavaScript e con Skwasm se è in WebAssembly.",
+        "`--wasm` include anche la versione JavaScript, che viene usata automaticamente dove serve.",
+        "Le immagini di altri siti richiedono CORS, perché Flutter deve leggerne i byte.",
+        "`WebHtmlElementStrategy.fallback` usa un `<img>` quando CORS non c'è, con qualche limite."
+      ],
+      "updates": [
+        {
+          "kind": "removed",
+          "since": "Flutter 3.29",
+          "text": "Il renderer HTML del libro non esiste più, e nemmeno l'opzione `--web-renderer`. Oggi si sceglie solo se compilare anche in WebAssembly.",
+          "url": "https://flutter.dev/blog/whats-new-in-flutter-3-29"
+        },
+        {
+          "kind": "added",
+          "since": "Flutter 3.22",
+          "text": "La compilazione in WebAssembly è stabile: `flutter build web --wasm`, con il renderer Skwasm.",
+          "url": "https://flutter.dev/blog/whats-new-in-flutter-3-22"
+        },
+        {
+          "kind": "changed",
+          "since": "Flutter 3.50",
+          "text": "Anche Safari 26.2 e Firefox 147, e i successivi, possono usare la versione WebAssembly. Si attivano con `wasmAllowList` in `flutter_bootstrap.js`, e in una versione futura saranno attivi di default.",
+          "url": "https://flutter.dev/blog/whats-new-in-flutter-3-50"
+        },
+        {
+          "kind": "added",
+          "since": "Flutter 3.29",
+          "text": "Il renderer HTML mostrava anche le immagini senza CORS. Oggi questo comportamento si attiva con `webHtmlElementStrategy`, che di default è spento.",
+          "url": "https://flutter.dev/blog/whats-new-in-flutter-3-29"
+        }
+      ]
+    },
+    {
+      "id": "21-09",
+      "title": "Flutter dentro una pagina HTML",
+      "goal": "Inserire un'app Flutter in un sito esistente e farla comunicare con JavaScript.",
+      "bookSections": [
+        "21.D1"
+      ],
+      "bookPages": "724-729",
+      "steps": [
+        {
+          "title": "Un iframe isola, un elemento della pagina comunica",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Se hai già un sito, puoi realizzare in Flutter solo una parte, come un configuratore, un grafico o un carrello. La puoi inserire in un `iframe` o in un elemento della pagina. La scelta dipende da **quanto le due parti devono comunicare**."
+            },
+            {
+              "type": "table",
+              "headers": [
+                "",
+                "`iframe`",
+                "Elemento della pagina"
+              ],
+              "rows": [
+                [
+                  "Isolamento",
+                  "Totale: altro documento, altro JavaScript",
+                  "Nessuno: stessa pagina"
+                ],
+                [
+                  "Comunicazione",
+                  "A messaggi, con `postMessage`",
+                  "Chiamate dirette"
+                ],
+                [
+                  "Più istanze",
+                  "Un engine per ognuna",
+                  "Può bastare un engine per tutte"
+                ],
+                [
+                  "Adatto a",
+                  "Contenuti di terzi, pezzi indipendenti",
+                  "Componenti del tuo sito"
+                ]
+              ]
+            }
+          ],
+          "question": {
+            "question": "Devi mostrare un widget di un fornitore di cui non ti fidi. Che cosa scegli?",
+            "options": [
+              "Un elemento della pagina, perché è più veloce",
+              "Un elemento della pagina, perché il browser isola ogni `<div>`",
+              "Un `iframe`, perché ha un documento e un JavaScript separati"
+            ],
+            "answer": 2,
+            "explanation": "Solo l'`iframe` separa davvero le due parti. Nell'altro caso il codice viene eseguito nella tua pagina, e può leggere e cambiare tutto."
+          }
+        },
+        {
+          "title": "Il contenitore deve avere un'altezza",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Per usare un elemento della pagina prepari un `<div>`, in cui Flutter disegna l'app. Ricorda di dargli un'altezza, perché un `<div>` vuoto è alto **zero**. Flutter disegnerebbe in zero pixel, di solito senza segnalare un errore."
+            },
+            {
+              "type": "code",
+              "title": "La pagina",
+              "language": "html",
+              "code": "<style>\n  #carrello-flutter {\n    width: 360px;\n    height: 480px;\n    position: relative;\n    overflow: hidden;\n  }\n</style>\n\n<button id=\"aggiungi\">Aggiungi al carrello</button>\n<div id=\"carrello-flutter\"></div>\n<script src=\"flutter_bootstrap.js\" async></script>\n"
+            }
+          ],
+          "question": {
+            "question": "Nessun errore in console, ma il riquadro Flutter non si vede. Che cosa controlli per primo?",
+            "options": [
+              "Che il contenitore abbia un'altezza",
+              "Che l'app sia compilata con `--wasm`",
+              "Che la pagina abbia un `iframe`"
+            ],
+            "answer": 0,
+            "explanation": "Flutter si adatta al contenitore. Se è alto zero, l'app c'è ma non occupa spazio. Il compilatore usato non c'entra."
+          }
+        },
+        {
+          "title": "hostElement dice a Flutter dove disegnare",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Il `<div>` si passa come `hostElement`. Se manca, Flutter occupa tutta la pagina.\n\nIn fondo allo script il pulsante HTML chiama un metodo di `window.carrello`, un oggetto che creeremo in Dart nel prossimo passo."
+            },
+            {
+              "type": "code",
+              "title": "web/flutter_bootstrap.js",
+              "language": "javascript",
+              "code": "{{flutter_js}}\n{{flutter_build_config}}\n\n_flutter.loader.load({\n  config: {\n    hostElement: document.querySelector('#carrello-flutter'),\n  },\n});\n\ndocument.querySelector('#aggiungi').addEventListener('click', () => {\n  // Lo pubblica Dart: prima dell'avvio non c'è ancora.\n  window.carrello?.aggiungi();\n});\n"
+            }
+          ],
+          "question": {
+            "question": "Clicchi sul pulsante appena si apre la pagina, e `window.carrello` è `undefined`. Qual è la spiegazione più semplice?",
+            "options": [
+              "Il pulsante è fuori dal riquadro di Flutter",
+              "L'app sta ancora caricando: `main` non è partito",
+              "Manca `package:js` nel pubspec"
+            ],
+            "answer": 1,
+            "explanation": "L'oggetto viene creato in `main`, dopo il download, e per questo motivo lo script usa `?.`. In un sito vero conviene tenere il pulsante disabilitato fino all'avvio. `package:js` è la vecchia soluzione."
+          }
+        },
+        {
+          "title": "Con @JSExport JavaScript può chiamare Dart",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Con `@JSExport` scegli quali membri di una classe Dart sono visibili a JavaScript. `createJSInteropWrapper` crea l'oggetto JavaScript che li chiama, e noi lo aggiungiamo a `window`.\n\nIl pulsante HTML può così cambiare lo stato, e Flutter si ridisegna come sempre."
+            },
+            {
+              "type": "code",
+              "title": "lib/main.dart",
+              "code": "import 'dart:js_interop';\nimport 'dart:js_interop_unsafe';\n\nimport 'package:material_ui/material_ui.dart';\n\n/// Ciò che la pagina può leggere e chiedere.\nclass PonteCarrello {\n  PonteCarrello(this._pezzi);\n\n  final ValueNotifier<int> _pezzi;\n\n  @JSExport()\n  int get pezzi => _pezzi.value;\n\n  @JSExport()\n  void aggiungi() => _pezzi.value++;\n}\n\nvoid main() {\n  final pezzi = ValueNotifier(0);\n  globalContext['carrello'] = createJSInteropWrapper(\n    PonteCarrello(pezzi),\n  );\n  runApp(MaterialApp(home: Carrello(pezzi)));\n}\n\nclass Carrello extends StatelessWidget {\n  const Carrello(this.pezzi, {super.key});\n\n  final ValueNotifier<int> pezzi;\n\n  @override\n  Widget build(BuildContext context) => Scaffold(\n    body: Center(\n      child: ValueListenableBuilder(\n        valueListenable: pezzi,\n        builder: (context, valore, _) =>\n            Text('Nel carrello: $valore'),\n      ),\n    ),\n  );\n}\n",
+              "focus": "  @JSExport()\n  int get pezzi => _pezzi.value;\n\n  @JSExport()\n  void aggiungi() => _pezzi.value++;\n}\n\nvoid main() {\n  final pezzi = ValueNotifier(0);\n  globalContext['carrello'] = createJSInteropWrapper(\n    PonteCarrello(pezzi),\n  );\n  runApp(MaterialApp(home: Carrello(pezzi)));\n}"
+            },
+            {
+              "type": "note",
+              "text": "Ciò che aggiungi a `window` è pubblico. Esponi pochi metodi dai nomi chiari e controlla i valori ricevuti, che il compilatore Dart non verifica."
+            }
+          ],
+          "question": {
+            "question": "JavaScript deve poter chiamare `svuota`. Che cosa va nel buco?",
+            "options": [
+              "`@override`",
+              "`@JSExport()`",
+              "`@visibleForTesting`"
+            ],
+            "answer": 1,
+            "explanation": "Senza questa annotazione il metodo si può chiamare solo da Dart. La pagina vede quindi soltanto i membri che hai scelto.",
+            "code": "import 'dart:js_interop';\n\nclass PonteCarrello {\n  PonteCarrello(this._pezzi);\n\n  final ValueNotifier<int> _pezzi;\n\n  ___\n  void svuota() => _pezzi.value = 0;\n}\n"
+          }
+        },
+        {
+          "title": "Con il multi-view basta un solo engine",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Se i riquadri sono tre, o se appaiono e spariscono, avviare un engine per ognuno sarebbe pesante.\n\nCon il **multi-view** ne avvii uno solo, impostando `multiViewEnabled: true`. Sarà poi la pagina ad aggiungere e togliere le **viste**."
+            },
+            {
+              "type": "code",
+              "title": "Più viste, un solo engine",
+              "language": "javascript",
+              "code": "_flutter.loader.load({\n  onEntrypointLoaded: async (engineInitializer) => {\n    const engine = await engineInitializer.initializeEngine({\n      multiViewEnabled: true,\n    });\n    const app = await engine.runApp();\n\n    const vista = app.addView({\n      hostElement: document.querySelector('#carrello-flutter'),\n      initialData: { utente: 'ada' },\n    });\n\n    // Quando non serve più:\n    app.removeView(vista);\n  },\n});\n"
+            }
+          ],
+          "question": {
+            "question": "L'utente chiude il pannello del carrello, ma il resto della pagina resta. Che cosa chiama JavaScript?",
+            "options": [
+              "`engine.runApp()`",
+              "`app.addView(...)`",
+              "`app.removeView(vista)`"
+            ],
+            "answer": 2,
+            "explanation": "`addView` restituisce la vista, che ti serve per toglierla. L'engine resta attivo per gli altri riquadri."
+          }
+        },
+        {
+          "title": "Con più viste serve runWidget",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "`runApp` presume che ci sia già una vista. Nel multi-view invece non ce n'è nessuna, finché la pagina non la aggiunge.\n\nAl suo posto si usa `runWidget`, con un widget `View` per ogni vista. Quando una vista viene aggiunta o tolta, Flutter chiama `didChangeMetrics`."
+            },
+            {
+              "type": "code",
+              "title": "main per il multi-view",
+              "code": "import 'package:flutter/widgets.dart';\n\nvoid main() => runWidget(const Viste());\n\n/// Un [View] per ogni vista aggiunta dalla pagina.\nclass Viste extends StatefulWidget {\n  const Viste({super.key});\n\n  @override\n  State<Viste> createState() => _VisteState();\n}\n\nclass _VisteState extends State<Viste> with WidgetsBindingObserver {\n  @override\n  void initState() {\n    super.initState();\n    WidgetsBinding.instance.addObserver(this);\n  }\n\n  @override\n  void dispose() {\n    WidgetsBinding.instance.removeObserver(this);\n    super.dispose();\n  }\n\n  // Arriva anche quando la pagina aggiunge o toglie una vista.\n  @override\n  void didChangeMetrics() => setState(() {});\n\n  @override\n  Widget build(BuildContext context) => ViewCollection(\n    views: [\n      for (final vista\n          in WidgetsBinding.instance.platformDispatcher.views)\n        View(\n          key: ValueKey(vista.viewId),\n          view: vista,\n          child: Directionality(\n            textDirection: TextDirection.ltr,\n            child: Text('Vista ${vista.viewId}'),\n          ),\n        ),\n    ],\n  );\n}\n",
+              "focus": "  @override\n  Widget build(BuildContext context) => ViewCollection(\n    views: [\n      for (final vista\n          in WidgetsBinding.instance.platformDispatcher.views)\n        View(\n          key: ValueKey(vista.viewId),\n          view: vista,\n          child: Directionality(\n            textDirection: TextDirection.ltr,\n            child: Text('Vista ${vista.viewId}'),\n          ),\n        ),\n    ],\n  );"
+            }
+          ],
+          "question": {
+            "question": "La pagina ha avviato Flutter con `multiViewEnabled: true`. Che cosa va nel buco?",
+            "options": [
+              "`runWidget`",
+              "`runApp`",
+              "`View`"
+            ],
+            "answer": 0,
+            "explanation": "`runApp` cercherebbe una vista che non c'è. `runWidget` funziona anche con zero viste, che puoi aggiungere dopo.",
+            "code": "void main() => ___(\n  const ViewCollection(views: []),\n);\n"
+          }
+        }
+      ],
+      "takeaways": [
+        "Usa un `iframe` per isolare l'app e `hostElement` per integrarla nella pagina.",
+        "Il contenitore deve avere larghezza e altezza: un `<div>` vuoto è alto zero.",
+        "`@JSExport` e `createJSInteropWrapper` rendono visibili a JavaScript i membri Dart che scegli.",
+        "Per mostrare più riquadri con un solo engine usa il multi-view, con `runWidget` al posto di `runApp`."
+      ],
+      "updates": [
+        {
+          "kind": "changed",
+          "since": "Dart 3.7",
+          "text": "Il libro usa `package:js` e `createDartExport` da `dart:js_util`, oggi deprecati e incompatibili con WebAssembly. Al loro posto ci sono `dart:js_interop` e `createJSInteropWrapper`.",
+          "url": "https://dart.dev/interop/js-interop"
+        },
+        {
+          "kind": "changed",
+          "since": "Flutter 3.22",
+          "text": "Il libro chiama `loadEntrypoint`, oggi deprecato, e passa l'elemento ospite a `initializeEngine`. Ora basta `_flutter.loader.load`, con `hostElement` dentro `config`.",
+          "url": "https://docs.flutter.dev/platform-integration/web/embedding-flutter-web"
+        },
+        {
+          "kind": "added",
+          "since": "Flutter 3.24",
+          "text": "Il multi-view permette di avere più riquadri Flutter nella stessa pagina con un solo engine, aggiunti e tolti da JavaScript.",
+          "url": "https://docs.flutter.dev/platform-integration/web/embedding-flutter-web"
+        }
+      ]
+    }
+  ]
+}

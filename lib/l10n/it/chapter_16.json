@@ -1,0 +1,1529 @@
+{
+  "number": 16,
+  "title": "Asset e immagini",
+  "summary": "Come includere un file nell'app e usarlo: asset, varianti per ogni schermo, font, icona e splash screen. Poi le immagini, dalla rete agli SVG, e come non sprecare memoria.",
+  "lessons": [
+    {
+      "id": "16-01",
+      "title": "Mettere un file nell'app e leggerlo",
+      "goal": "Includere file nell'app e leggerli in un modo facile da testare.",
+      "bookSections": [
+        "16.1"
+      ],
+      "bookPages": "556-558",
+      "steps": [
+        {
+          "title": "Un file entra nell'app solo se lo dichiari",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Un **asset** è un file che viene distribuito insieme all'app, come un logo, un JSON o un font.\n\nMetterlo nella cartella del progetto non basta, perché Flutter copia nel pacchetto solo i file elencati nel `pubspec.yaml`. Se dimentichi di elencarlo, l'app compila lo stesso e l'errore arriva quando prova a leggerlo."
+            },
+            {
+              "type": "code",
+              "title": "pubspec.yaml",
+              "language": "yaml",
+              "code": "flutter:\n  uses-material-design: true\n  assets:\n    - assets/dati/orari.json   # un file\n    - assets/icone/            # i file di questa cartella\n    - assets/icone/meteo/      # le sottocartelle vanno ripetute\n"
+            }
+          ],
+          "question": {
+            "question": "Consideriamo il caso contrario: elenchi `assets/logo.png`, ma il file non esiste. Quando te ne accorgi?",
+            "options": [
+              "Quando l'app prova a mostrarlo",
+              "Subito: la build si ferma",
+              "Mai: vedi uno spazio vuoto"
+            ],
+            "answer": 1,
+            "explanation": "Durante la build Flutter copia tutti i file elencati, e quando non ne trova uno si ferma. L'errore a runtime arriva invece quando il file c'è ma non è dichiarato."
+          }
+        },
+        {
+          "title": "Una cartella non include le sottocartelle",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Un percorso con la barra finale, come `- assets/icone/`, include solo i file che stanno **direttamente** in quella cartella. Le sottocartelle vanno elencate una per una."
+            },
+            {
+              "type": "details",
+              "title": "La cartella deve chiamarsi assets?",
+              "text": "No, è solo una convenzione. Puoi scegliere il nome che preferisci, purché il percorso parta dalla cartella del `pubspec.yaml`.\n\nLa regola delle sottocartelle ha un'eccezione: le varianti di un'immagine, come `2.0x`. Le vedremo nella prossima lezione."
+            }
+          ],
+          "question": {
+            "question": "Nel pubspec c'è solo `- assets/`. Il file `assets/foto/mare.png` è incluso?",
+            "options": [
+              "Sì: una cartella include tutto il contenuto",
+              "Sì, ma solo in debug",
+              "No: serve anche `- assets/foto/`"
+            ],
+            "answer": 2,
+            "explanation": "La barra finale include solo i file di quella cartella. `foto` è una sottocartella, quindi va dichiarata in una riga a parte."
+          }
+        },
+        {
+          "title": "Leggere un asset è asincrono",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "I file copiati formano l'**asset bundle**, che si legge con un `AssetBundle`. Questi metodi restituiscono tutti un `Future`:\n\n- `loadString` legge il testo\n- `load` legge i byte\n- `loadStructuredData` legge il testo e lo trasforma in un oggetto"
+            },
+            {
+              "type": "code",
+              "title": "Leggere un avviso",
+              "runtime": "flutter",
+              "code": "import 'dart:convert';\n\nimport 'package:flutter/services.dart';\nimport 'package:material_ui/material_ui.dart';\n\nvoid main() {\n  runApp(\n    // In un'app vera questo widget non serve: i file ci sono già.\n    DefaultAssetBundle(\n      bundle: BundleInMemoria(),\n      child: const MaterialApp(home: Avvisi()),\n    ),\n  );\n}\n\nclass BundleInMemoria extends CachingAssetBundle {\n  static const _file = {\n    'assets/dati/avviso.txt': 'La piscina chiude alle 21.',\n  };\n\n  @override\n  Future<ByteData> load(String key) async {\n    final testo = _file[key];\n    if (testo == null) throw FlutterError('Asset mancante: $key');\n    return ByteData.sublistView(utf8.encode(testo));\n  }\n}\n\nclass Avvisi extends StatefulWidget {\n  const Avvisi({super.key});\n\n  @override\n  State<Avvisi> createState() => _AvvisiState();\n}\n\nclass _AvvisiState extends State<Avvisi> {\n  Future<String>? _avviso;\n\n  @override\n  void didChangeDependencies() {\n    super.didChangeDependencies();\n    // Prova a cambiare il percorso per vedere l'errore.\n    _avviso ??= DefaultAssetBundle.of(\n      context,\n    ).loadString('assets/dati/avviso.txt');\n  }\n\n  @override\n  Widget build(BuildContext context) {\n    return Scaffold(\n      body: Center(\n        child: FutureBuilder<String>(\n          future: _avviso,\n          builder: (context, snapshot) => Text(\n            snapshot.data ?? snapshot.error?.toString() ?? 'Leggo...',\n          ),\n        ),\n      ),\n    );\n  }\n}\n",
+              "focus": "  @override\n  void didChangeDependencies() {\n    super.didChangeDependencies();\n    // Prova a cambiare il percorso per vedere l'errore.\n    _avviso ??= DefaultAssetBundle.of(\n      context,\n    ).loadString('assets/dati/avviso.txt');\n  }"
+            },
+            {
+              "type": "note",
+              "text": "Premi **Prova**, poi cambia il percorso per vedere l'errore. Nel playground non ci sono file veri, quindi usiamo un bundle finto, in memoria."
+            }
+          ],
+          "question": {
+            "question": "Il file si chiama `assets/dati/avviso.txt`, ma in questo codice manca una \"v\". Che cosa succede?",
+            "options": [
+              "Non compila: il percorso viene controllato",
+              "Il `Future` termina con un errore",
+              "Ricevi una stringa vuota"
+            ],
+            "answer": 1,
+            "explanation": "Per il compilatore il percorso è una stringa come le altre. L'errore arriva dal `Future`, e con un `FutureBuilder` lo trovi in `snapshot.error`.",
+            "code": "Future<String> leggi(AssetBundle bundle) =>\n    bundle.loadString('assets/dati/aviso.txt');\n"
+          }
+        },
+        {
+          "title": "Prendi il bundle dal context",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "`DefaultAssetBundle.of(context)` cerca il bundle nell'albero dei widget. È la scelta da preferire, perché in un test puoi mettere un bundle finto più in alto, come abbiamo fatto nell'esempio.\n\n`rootBundle` è una variabile globale che contiene gli stessi asset. Non si può sostituire, ma funziona anche dove non c'è un `context`."
+            }
+          ],
+          "question": {
+            "question": "In `main`, prima di `runApp`, ti serve un file di configurazione. Che cosa va nel buco?",
+            "options": [
+              "`rootBundle`",
+              "`DefaultAssetBundle.of(context)`",
+              "`CachingAssetBundle()`"
+            ],
+            "answer": 0,
+            "explanation": "Prima di `runApp` l'albero non esiste ancora, e nemmeno un `context`. All'interno di un widget sarebbe stato meglio usare `DefaultAssetBundle.of(context)`.",
+            "code": "Future<void> main() async {\n  WidgetsFlutterBinding.ensureInitialized();\n  final testo = await ___.loadString('assets/config.json');\n  runApp(MaterialApp(home: Text(testo)));\n}\n"
+          }
+        },
+        {
+          "title": "loadString usa la cache, load no",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "`loadString` conserva il testo in memoria, quindi la seconda volta non deve rileggere il file. `load` invece non conserva nulla.\n\nSe devi leggere un file enorme una volta sola, passa `cache: false`."
+            },
+            {
+              "type": "details",
+              "title": "Un file di testo grande blocca l'app?",
+              "text": "Se il file supera i 50 KB, `loadString` decodifica il testo in un isolate, per non bloccare l'interfaccia. Questo non avviene sul web, perché lì gli isolate non ci sono."
+            },
+            {
+              "type": "details",
+              "title": "Come ottengo l'elenco degli asset?",
+              "text": "Chiama `listAssets()` sul risultato di `await AssetManifest.loadFromAssetBundle(rootBundle)`. In questo modo non devi mantenere a mano una lista di nomi."
+            }
+          ],
+          "question": {
+            "question": "Quante volte viene letto davvero il file?",
+            "options": [
+              "Tre",
+              "Due",
+              "Una"
+            ],
+            "answer": 1,
+            "explanation": "Il primo `loadString` legge il file e ne conserva il testo, che viene riusato dal secondo. `load` non consulta la cache e legge il file di nuovo.",
+            "code": "Future<void> apri() async {\n  await rootBundle.loadString('assets/menu.json');\n  await rootBundle.loadString('assets/menu.json');\n  await rootBundle.load('assets/menu.json');\n}\n"
+          }
+        }
+      ],
+      "takeaways": [
+        "Un file entra nell'app solo se il `pubspec.yaml` lo elenca, da solo o con la sua cartella.",
+        "`- assets/icone/` include i file di quella cartella, non quelli delle sottocartelle.",
+        "Leggi gli asset con `DefaultAssetBundle.of(context)`, che nei test puoi sostituire. Usa `rootBundle` dove manca un contesto.",
+        "`loadString` conserva il testo in cache, `load` non conserva nulla."
+      ],
+      "updates": [
+        {
+          "kind": "added",
+          "since": "Flutter 3.22",
+          "text": "Una voce di `assets` può avere `flavors`: quei file vengono inclusi solo nelle build dei flavor indicati. Prima finivano tutti in ogni versione dell'app.",
+          "url": "https://flutter.dev/blog/whats-new-in-flutter-3-22"
+        },
+        {
+          "kind": "added",
+          "since": "Flutter 3.22",
+          "text": "Con `transformers` un asset viene modificato da un package Dart durante la build, per esempio per comprimere un'immagine o compilare un SVG.",
+          "url": "https://docs.flutter.dev/ui/assets/asset-transformation"
+        },
+        {
+          "kind": "added",
+          "since": "Flutter 3.41",
+          "text": "Con `platforms` un asset viene incluso solo nelle piattaforme elencate. Per esempio, i suoni usati solo su desktop non appesantiscono l'app mobile.",
+          "url": "https://docs.flutter.dev/ui/assets/assets-and-images"
+        },
+        {
+          "kind": "removed",
+          "since": "Flutter 3.38",
+          "text": "Il file `AssetManifest.json`, che molto codice leggeva per elencare gli asset, non viene più generato per impostazione predefinita. Al suo posto si usa la classe `AssetManifest`.",
+          "url": "https://flutter.dev/blog/whats-new-in-flutter-3-38"
+        }
+      ],
+      "exercise": {
+        "prompt": "Il file `assets/menu.json` contiene i piatti con il loro prezzo. Mostrali in una lista, con il nome a sinistra e il prezzo a destra.\n\nLeggi il file in `didChangeDependencies`, con `loadStructuredData` da `DefaultAssetBundle.of(context)`. Il metodo riceve il percorso e una funzione asincrona che trasforma il testo in un oggetto. Il bundle finto è già pronto.",
+        "runtime": "flutter",
+        "starter": "import 'dart:convert';\n\nimport 'package:flutter/services.dart';\nimport 'package:material_ui/material_ui.dart';\n\nvoid main() {\n  runApp(\n    DefaultAssetBundle(\n      bundle: BundleInMemoria(),\n      child: const MaterialApp(home: Scaffold(body: Menu())),\n    ),\n  );\n}\n\nclass BundleInMemoria extends CachingAssetBundle {\n  @override\n  Future<ByteData> load(String key) async {\n    if (key != 'assets/menu.json') {\n      throw FlutterError('Asset mancante: $key');\n    }\n    const testo = '{\"Trofie\": 11, \"Farinata\": 6, \"Canestrelli\": 4}';\n    return ByteData.sublistView(utf8.encode(testo));\n  }\n}\n\nclass Menu extends StatefulWidget {\n  const Menu({super.key});\n\n  @override\n  State<Menu> createState() => _MenuState();\n}\n\nclass _MenuState extends State<Menu> {\n  Future<Map<String, Object?>>? _piatti;\n\n  // Assegna _piatti in didChangeDependencies.\n\n  @override\n  Widget build(BuildContext context) {\n    return FutureBuilder(\n      future: _piatti,\n      builder: (context, snapshot) => ListView(\n        children: const [ListTile(title: Text('Da completare'))],\n      ),\n    );\n  }\n}\n",
+        "solution": "import 'dart:convert';\n\nimport 'package:flutter/services.dart';\nimport 'package:material_ui/material_ui.dart';\n\nvoid main() {\n  runApp(\n    DefaultAssetBundle(\n      bundle: BundleInMemoria(),\n      child: const MaterialApp(home: Scaffold(body: Menu())),\n    ),\n  );\n}\n\nclass BundleInMemoria extends CachingAssetBundle {\n  @override\n  Future<ByteData> load(String key) async {\n    if (key != 'assets/menu.json') {\n      throw FlutterError('Asset mancante: $key');\n    }\n    const testo = '{\"Trofie\": 11, \"Farinata\": 6, \"Canestrelli\": 4}';\n    return ByteData.sublistView(utf8.encode(testo));\n  }\n}\n\nclass Menu extends StatefulWidget {\n  const Menu({super.key});\n\n  @override\n  State<Menu> createState() => _MenuState();\n}\n\nclass _MenuState extends State<Menu> {\n  Future<Map<String, Object?>>? _piatti;\n\n  @override\n  void didChangeDependencies() {\n    super.didChangeDependencies();\n    _piatti ??= DefaultAssetBundle.of(context).loadStructuredData(\n      'assets/menu.json',\n      (testo) async => jsonDecode(testo) as Map<String, Object?>,\n    );\n  }\n\n  @override\n  Widget build(BuildContext context) {\n    return FutureBuilder(\n      future: _piatti,\n      builder: (context, snapshot) {\n        if (snapshot.hasError) {\n          return Center(child: Text('${snapshot.error}'));\n        }\n        final piatti = snapshot.data ?? const {};\n        return ListView(\n          children: [\n            for (final MapEntry(key: nome, value: prezzo)\n                in piatti.entries)\n              ListTile(\n                title: Text(nome),\n                trailing: Text('$prezzo €'),\n              ),\n          ],\n        );\n      },\n    );\n  }\n}\n"
+      }
+    },
+    {
+      "id": "16-02",
+      "title": "Immagini nitide su ogni schermo",
+      "goal": "Fornire immagini nitide su ogni schermo e sapere quale variante sceglie Flutter.",
+      "bookSections": [
+        "16.1.1"
+      ],
+      "bookPages": "558-559",
+      "steps": [
+        {
+          "title": "Un pixel logico copre più pixel fisici",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "In Flutter le misure sono in pixel **logici**. Se la densità dello schermo (device pixel ratio) è 3, ognuno copre 3x3 pixel fisici.\n\nUn'icona larga 48 occupa quindi 144 pixel fisici. Se il file è largo 48, Flutter deve inventare quelli che mancano, e per questo un'icona nitida sul portatile può apparire sfocata sul telefono."
+            }
+          ],
+          "question": {
+            "question": "Un'icona è larga 40 su uno schermo con densità 2. Quanto deve essere largo il file per essere nitido?",
+            "options": [
+              "20 pixel",
+              "40 pixel",
+              "80 pixel"
+            ],
+            "answer": 2,
+            "explanation": "Ogni pixel logico ne copre due fisici per lato, quindi servono 40 x 2 = 80 pixel. Se il file ne ha 40, gli altri vengono inventati da Flutter."
+          }
+        },
+        {
+          "title": "Le varianti stanno in cartelle 2.0x e 3.0x",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Prepara lo stesso disegno a più densità. Accanto al file principale crei cartelle con un nome fisso, come `2.0x` e `3.0x`, e in ognuna metti un file con lo **stesso nome**.\n\nIl numero indica quante volte il file è più grande, per lato."
+            },
+            {
+              "type": "code",
+              "title": "La cartella, per un'icona da 48 pixel logici",
+              "language": "text",
+              "code": "assets/icone/sole.png        48 x 48    (1x)\nassets/icone/2.0x/sole.png   96 x 96\nassets/icone/3.0x/sole.png   144 x 144\n"
+            },
+            {
+              "type": "note",
+              "text": "Parti dal disegno più grande, o da uno vettoriale, ed esporta quelli piccoli, perché ingrandire un file da 48 non aggiunge dettaglio."
+            }
+          ],
+          "question": {
+            "question": "L'icona principale è 32x32. Quanto è grande il file nella cartella `3.0x`?",
+            "options": [
+              "96x96",
+              "128x128",
+              "32x32: ci pensa Flutter a ingrandirla"
+            ],
+            "answer": 0,
+            "explanation": "Il nome della cartella è il moltiplicatore: 32 x 3 = 96. Se copiassi lì il file da 32, non avresti nessun dettaglio in più."
+          }
+        },
+        {
+          "title": "Nel codice indichi solo il file principale",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Flutter trova le varianti da solo, quindi nel `pubspec.yaml` e nel codice devi indicare sempre il file principale. La variante adatta allo schermo viene scelta al momento del caricamento."
+            },
+            {
+              "type": "code",
+              "title": "pubspec.yaml: basta il file principale",
+              "language": "yaml",
+              "code": "flutter:\n  assets:\n    - assets/icone/sole.png\n"
+            }
+          ],
+          "question": {
+            "question": "Vuoi il sole nitido su ogni schermo. Che cosa va nel buco?",
+            "options": [
+              "`'assets/icone/3.0x/sole.png'`",
+              "`'assets/icone/sole.png'`",
+              "`'assets/icone/sole.png', scale: 3`"
+            ],
+            "answer": 1,
+            "explanation": "Con il percorso di una variante useresti quella su tutti gli schermi. Con `scale` dichiari la densità del file, invece di lasciarla scegliere a Flutter.",
+            "code": "final sole = Image.asset(___);\n"
+          }
+        },
+        {
+          "title": "Come Flutter sceglie la variante",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Se la densità dello schermo coincide con quella di una variante, Flutter usa quella. Negli altri casi segue le regole di questa tabella."
+            },
+            {
+              "type": "table",
+              "headers": [
+                "Densità dello schermo",
+                "Variante scelta"
+              ],
+              "rows": [
+                [
+                  "uguale a una disponibile",
+                  "quella"
+                ],
+                [
+                  "sotto la più bassa o sopra la più alta",
+                  "la più bassa, o la più alta"
+                ],
+                [
+                  "tra due varianti, sotto 2.0",
+                  "la più alta delle due, perché su questi schermi lo sgranato si nota"
+                ],
+                [
+                  "tra due varianti, da 2.0 in su",
+                  "la più vicina; se sono a pari distanza, la più bassa"
+                ]
+              ]
+            }
+          ],
+          "question": {
+            "question": "Hai `1x`, `2.0x` e `3.0x`. Lo schermo ha densità 2.25. Quale file viene caricato?",
+            "options": [
+              "Quello `3.0x`: meglio avere più pixel",
+              "Quello `1x`",
+              "Quello `2.0x`"
+            ],
+            "answer": 2,
+            "explanation": "Da 2.0 in su viene scelta la variante più vicina. \"La più alta delle due\" vale solo sotto 2.0, dove lo sgranato si nota."
+          }
+        },
+        {
+          "title": "Una variante non cambia lo spazio occupato",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Le varianti cambiano il dettaglio dell'immagine, ma non lo spazio che occupa.\n\nSe non indichi `width` e `height`, l'immagine è grande quanto il file **principale**. Nel nostro esempio sono 48 pixel logici, sia con il file da 48 sia con quello da 144."
+            }
+          ],
+          "question": {
+            "question": "Un'immagine 100x100 ha anche le varianti `2.0x` e `3.0x`. Lo schermo ha densità 3 e non indichi nessuna misura. Quanto spazio occupa?",
+            "options": [
+              "300x300 pixel logici",
+              "100x100 pixel logici",
+              "Tutto lo spazio disponibile"
+            ],
+            "answer": 1,
+            "explanation": "Viene caricato il file da 300, che copre 100 pixel logici con 300 fisici. Nel layout conta la misura del file principale."
+          }
+        },
+        {
+          "title": "Ogni variante aumenta il peso dell'app",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Ogni variante occupa spazio nel pacchetto, quindi comprimi i file e prepara solo quelle che servono:\n\n- per icone e loghi di solito bastano `2.0x` e `3.0x`\n- per le foto spesso basta un file grande, da ridurre al caricamento\n- per le forme semplici un SVG le sostituisce tutte\n\nVedremo gli ultimi due casi più avanti nel capitolo."
+            }
+          ],
+          "question": {
+            "question": "Hai solo un logo da 48 pixel. Lo ingrandisci a 144 e lo salvi in `3.0x`. Che cosa ottieni?",
+            "options": [
+              "Un file più pesante, e un logo sfocato come prima",
+              "Un logo nitido sugli schermi a densità 3",
+              "Un errore di build"
+            ],
+            "answer": 0,
+            "explanation": "Ingrandire un'immagine non crea dettaglio: i pixel mancanti vengono inventati dal programma di grafica invece che da Flutter. Serve il disegno originale, grande o vettoriale."
+          }
+        }
+      ],
+      "takeaways": [
+        "Le varianti stanno in cartelle `2.0x` e `3.0x` accanto al file principale, con lo stesso nome.",
+        "Nel pubspec e nel codice indichi solo il file principale, e la variante viene scelta in automatico.",
+        "La variante cambia la nitidezza dell'immagine, ma non la sua misura nel layout."
+      ],
+      "updates": [],
+      "exercise": {
+        "prompt": "Scrivi la funzione `scegliVariante`, che riceve le densità disponibili, in ordine crescente, e quella dello schermo. Deve restituire la variante che userebbe Flutter:\n\n- densità uguale a una disponibile: quella\n- fuori dai limiti: la più bassa o la più alta\n- tra due varianti, sotto 2.0: la più alta delle due\n- tra due varianti, da 2.0 in su: la più vicina, e a pari distanza la più bassa",
+        "runtime": "dart",
+        "starter": "double scegliVariante(List<double> varianti, double schermo) {\n  throw UnimplementedError();\n}\n\nvoid main() {\n  const tutte = [1.0, 2.0, 3.0, 4.0];\n  verifica(tutte, 2, 2);\n  verifica(tutte, 0.75, 1);\n  verifica(tutte, 5, 4);\n  verifica(tutte, 1.25, 2);\n  verifica(tutte, 2.25, 2);\n  verifica(tutte, 2.75, 3);\n  verifica(tutte, 3.5, 3);\n  verifica([1.0, 3.0], 1.5, 3);\n  print('✅ Scegli come Flutter');\n}\n\nvoid verifica(List<double> varianti, double schermo, double attesa) {\n  final scelta = scegliVariante(varianti, schermo);\n  if (scelta != attesa) {\n    throw StateError(\n      'Varianti $varianti, schermo $schermo: '\n      'atteso $attesa, trovato $scelta',\n    );\n  }\n}\n",
+        "solution": "double scegliVariante(List<double> varianti, double schermo) {\n  if (schermo <= varianti.first) return varianti.first;\n  if (schermo >= varianti.last) return varianti.last;\n\n  final sopra = varianti.firstWhere((v) => v >= schermo);\n  if (sopra == schermo) return sopra;\n  final sotto = varianti.lastWhere((v) => v < schermo);\n\n  if (schermo < 2) return sopra;\n  return schermo > (sotto + sopra) / 2 ? sopra : sotto;\n}\n\nvoid main() {\n  const tutte = [1.0, 2.0, 3.0, 4.0];\n  verifica(tutte, 2, 2);\n  verifica(tutte, 0.75, 1);\n  verifica(tutte, 5, 4);\n  verifica(tutte, 1.25, 2);\n  verifica(tutte, 2.25, 2);\n  verifica(tutte, 2.75, 3);\n  verifica(tutte, 3.5, 3);\n  verifica([1.0, 3.0], 1.5, 3);\n  print('✅ Scegli come Flutter');\n}\n\nvoid verifica(List<double> varianti, double schermo, double attesa) {\n  final scelta = scegliVariante(varianti, schermo);\n  if (scelta != attesa) {\n    throw StateError(\n      'Varianti $varianti, schermo $schermo: '\n      'atteso $attesa, trovato $scelta',\n    );\n  }\n}\n"
+      }
+    },
+    {
+      "id": "16-03",
+      "title": "Usare un font personalizzato",
+      "goal": "Aggiungere un font, dichiararne pesi e stili, e usarlo in tutta l'app.",
+      "bookSections": [
+        "16.1.2"
+      ],
+      "bookPages": "559-561",
+      "steps": [
+        {
+          "title": "Una famiglia raccoglie i file del font",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Se non indichi nulla, il testo usa il font della piattaforma. Per usarne uno tuo, metti i file nel progetto e dichiarali sotto `fonts`, una **famiglia** alla volta.\n\nIl nome in `family` lo scegli tu, ed è quello che userai nel codice."
+            },
+            {
+              "type": "code",
+              "title": "pubspec.yaml",
+              "language": "yaml",
+              "code": "flutter:\n  fonts:\n    - family: Lora\n      fonts:\n        - asset: assets/fonts/Lora-Regular.ttf\n        - asset: assets/fonts/Lora-Bold.ttf\n          weight: 700\n        - asset: assets/fonts/Lora-Italic.ttf\n          style: italic\n"
+            },
+            {
+              "type": "details",
+              "title": "Quali formati posso usare, e qual è il font predefinito?",
+              "text": "Puoi usare i formati `.ttf`, `.otf` e `.ttc`. I formati del web, `.woff` e `.woff2`, non funzionano su desktop.\n\nIl font della piattaforma è Roboto su Android, San Francisco su iOS e macOS, Segoe UI su Windows."
+            }
+          ],
+          "question": {
+            "question": "Dichiari il font con `family: Titoli`, e il file è `Lora-Regular.ttf`. Quale nome usi nel codice?",
+            "options": [
+              "`'Lora'`",
+              "`'Titoli'`",
+              "`'Lora-Regular'`"
+            ],
+            "answer": 1,
+            "explanation": "Conta il nome scritto in `family`, non quello del file.",
+            "code": "const titolo = Text(\n  'Capitolo primo',\n  style: TextStyle(fontFamily: ___),\n);\n"
+          }
+        },
+        {
+          "title": "weight descrive il file, non lo cambia",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Flutter non deduce dal nome `Lora-Bold.ttf` che il file contiene un grassetto. Devi indicarlo tu, con `weight` e `style`, per ogni file che non sia quello normale.\n\nQuesti valori sono **etichette** che descrivono il contenuto del file e non ne cambiano l'aspetto."
+            }
+          ],
+          "question": {
+            "question": "Vuoi un titolo ancora più nero. Per `Lora-Bold.ttf` cambi `weight: 700` in `weight: 900`. Che cosa ottieni?",
+            "options": [
+              "Un titolo più nero",
+              "Un errore di build",
+              "Lo stesso grassetto di prima"
+            ],
+            "answer": 2,
+            "explanation": "I tratti sono quelli disegnati nel file, e cambiare l'etichetta non li ingrossa. Per un 900 vero serve il file di quel peso, o un font variabile."
+          }
+        },
+        {
+          "title": "Il tema applica il font a tutta l'app",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Per usare il font in tutta l'app, impostalo nel tema. Per un solo testo scrivi invece `fontFamily` nel suo `TextStyle`, e aggiungi `fontWeight` se vuoi il grassetto.\n\nIn un'app Cupertino il font si imposta nel `textTheme`."
+            },
+            {
+              "type": "code",
+              "title": "Il font per tutta l'app",
+              "runtime": "none",
+              "code": "import 'package:cupertino_ui/cupertino_ui.dart';\nimport 'package:material_ui/material_ui.dart';\n\n// Tutta l'app Material.\nfinal tema = ThemeData(fontFamily: 'Lora');\n\n// Tutta l'app Cupertino.\nconst temaIos = CupertinoThemeData(\n  textTheme: CupertinoTextThemeData(\n    textStyle: TextStyle(fontFamily: 'Lora', fontSize: 17),\n  ),\n);\n\n// Un testo solo: serve il file con weight 700.\nconst titolo = Text(\n  'Capitolo primo',\n  style: TextStyle(\n    fontFamily: 'Lora',\n    fontWeight: FontWeight.w700,\n  ),\n);\n",
+              "focus": "// Tutta l'app Material.\nfinal tema = ThemeData(fontFamily: 'Lora');\n\n// Tutta l'app Cupertino.\nconst temaIos = CupertinoThemeData(\n  textTheme: CupertinoTextThemeData(\n    textStyle: TextStyle(fontFamily: 'Lora', fontSize: 17),\n  ),\n);"
+            }
+          ],
+          "question": {
+            "question": "Tutta l'app Material deve usare Lora. Che cosa va nel buco?",
+            "options": [
+              "`fontFamily`",
+              "`textTheme`",
+              "`family`"
+            ],
+            "answer": 0,
+            "explanation": "Tutti i widget Material leggono il tema, quindi basta una riga. Ripetere il font in ogni `Text` è fragile, perché è facile dimenticarne uno. `family` è il nome della voce nel pubspec, non nel codice.",
+            "code": "final app = MaterialApp(\n  theme: ThemeData(___: 'Lora'),\n  home: const Scaffold(body: Text('Capitolo primo')),\n);\n"
+          }
+        },
+        {
+          "title": "Se un peso manca, viene simulato",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Se chiedi un grassetto che la famiglia non ha, non ricevi nessun errore. Flutter parte dal file più vicino e ingrossa i tratti, oppure li inclina per il corsivo. Il risultato è peggiore del disegno originale.\n\nAnche un nome di famiglia sbagliato non produce errori, e il testo usa il font predefinito."
+            },
+            {
+              "type": "code",
+              "title": "Quali pesi ha davvero il tuo font?",
+              "runtime": "flutter",
+              "code": "import 'package:material_ui/material_ui.dart';\n\nvoid main() {\n  runApp(\n    MaterialApp(\n      home: Scaffold(\n        body: ListView(\n          padding: const EdgeInsets.all(16),\n          children: [\n            for (final peso in FontWeight.values)\n              Text(\n                'Quarzo ${peso.value}',\n                style: TextStyle(fontSize: 28, fontWeight: peso),\n              ),\n            const Text(\n              'Corsivo',\n              style: TextStyle(\n                fontSize: 28,\n                fontStyle: FontStyle.italic,\n              ),\n            ),\n          ],\n        ),\n      ),\n    ),\n  );\n}\n",
+              "focus": "            for (final peso in FontWeight.values)\n              Text(\n                'Quarzo ${peso.value}',\n                style: TextStyle(fontSize: 28, fontWeight: peso),\n              ),\n            const Text(\n              'Corsivo',\n              style: TextStyle(\n                fontSize: 28,\n                fontStyle: FontStyle.italic,\n              ),\n            ),"
+            },
+            {
+              "type": "note",
+              "text": "Premi **Prova**. Se più righe sembrano uguali, i pesi intermedi mancano."
+            }
+          ],
+          "question": {
+            "question": "La famiglia Lora ha solo il file normale. Che cosa vedi?",
+            "options": [
+              "Un grassetto finto, meno curato",
+              "Un'eccezione: font non trovato",
+              "Il testo in un'altra famiglia, con il grassetto"
+            ],
+            "answer": 0,
+            "explanation": "Flutter ingrossa i tratti del file che ha, senza segnalarlo. Per accorgertene devi confrontare il risultato con il disegno originale.",
+            "code": "const titolo = Text(\n  'Capitolo primo',\n  style: TextStyle(\n    fontFamily: 'Lora',\n    fontWeight: FontWeight.w700,\n  ),\n);\n"
+          }
+        },
+        {
+          "title": "Includi solo i pesi che usi",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Ogni file di font aumenta il peso dell'app, quindi includi solo quelli che usi davvero.\n\nIn alternativa puoi usare un **font variabile**, cioè un solo file con tutti i pesi, che `fontWeight` seleziona direttamente."
+            },
+            {
+              "type": "details",
+              "title": "E il package google_fonts?",
+              "text": "Scarica i font di Google mentre l'app è in esecuzione, ed è comodo per provarli.\n\nPer la versione definitiva conviene mettere i file tra gli asset, così il testo appare giusto da subito, anche senza rete."
+            }
+          ],
+          "question": {
+            "question": "Il tuo design usa sette pesi dello stesso font. Qual è la scelta più comoda?",
+            "options": [
+              "Un file solo: gli altri pesi li simula Flutter",
+              "Un font variabile",
+              "Sette famiglie, una per peso"
+            ],
+            "answer": 1,
+            "explanation": "Un font variabile contiene tutti i pesi in un solo file, e sono quelli veri. I pesi simulati sono peggiori, e con sette famiglie dovresti cambiare nome ogni volta."
+          }
+        }
+      ],
+      "takeaways": [
+        "Sotto `fonts` dichiari una famiglia, con un file per ogni peso o stile.",
+        "`weight` e `style` descrivono il file, non lo trasformano.",
+        "Se un peso manca o un nome è sbagliato non ricevi errori, quindi controlla il risultato.",
+        "`ThemeData(fontFamily: …)` cambia il font di tutta l'app, `TextStyle(fontFamily: …)` quello di un solo testo."
+      ],
+      "updates": [
+        {
+          "kind": "changed",
+          "since": "Flutter 3.41",
+          "text": "Con un font variabile `fontWeight` ora agisce sul peso vero e proprio del font, senza dover aggiungere `fontVariations`. Inoltre i pesi non sono più solo i nove da 100 a 900, e puoi scrivere per esempio `FontWeight(650)`.",
+          "url": "https://docs.flutter.dev/release/breaking-changes/font-weight-variation"
+        }
+      ]
+    },
+    {
+      "id": "16-04",
+      "title": "Icona dell'app e splash screen",
+      "goal": "Sapere dove stanno l'icona e la splash screen, e per quanto tempo resta visibile la seconda.",
+      "bookSections": [
+        "16.1.3"
+      ],
+      "bookPages": "561-562",
+      "steps": [
+        {
+          "title": "L'icona sta nel progetto nativo",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "L'icona viene mostrata dal sistema operativo quando l'app non è ancora in esecuzione. Il sistema non usa gli asset di Flutter, quindi l'icona non va dichiarata nel pubspec. Devi metterla nel progetto nativo di ogni piattaforma."
+            },
+            {
+              "type": "table",
+              "headers": [
+                "Piattaforma",
+                "Dove sta l'icona"
+              ],
+              "rows": [
+                [
+                  "Android",
+                  "`android/app/src/main/res/mipmap-*/ic_launcher.png`"
+                ],
+                [
+                  "iOS",
+                  "`ios/Runner/Assets.xcassets/AppIcon.appiconset`"
+                ],
+                [
+                  "macOS",
+                  "`macos/Runner/Assets.xcassets/AppIcon.appiconset`"
+                ],
+                [
+                  "Windows",
+                  "`windows/runner/resources/app_icon.ico`"
+                ],
+                [
+                  "Web",
+                  "`web/favicon.png` e `web/icons/`"
+                ],
+                [
+                  "Linux",
+                  "nel file `.desktop`, quando crei il pacchetto"
+                ]
+              ]
+            }
+          ],
+          "question": {
+            "question": "Dove metti l'icona che appare tra le app di un telefono Android?",
+            "options": [
+              "In `assets/icone/`, dichiarata nel pubspec",
+              "In un parametro di `MaterialApp`",
+              "Nelle cartelle `mipmap-*` del progetto Android"
+            ],
+            "answer": 2,
+            "explanation": "Il sistema cerca l'icona all'interno del progetto Android. `MaterialApp` non ha un parametro del genere, e comunque esiste solo quando l'app è già partita."
+          }
+        },
+        {
+          "title": "Genera tutte le misure da un'immagine",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "L'icona è formata da molte copie dello stesso disegno, in misure diverse. Invece di esportarle a mano, puoi usare un package come `flutter_launcher_icons`, che le genera da una sola immagine grande.\n\nPrima lo configuri nel pubspec, poi lanci `dart run flutter_launcher_icons`."
+            },
+            {
+              "type": "code",
+              "title": "pubspec.yaml",
+              "language": "yaml",
+              "code": "dev_dependencies:\n  flutter_launcher_icons: ^0.14.4\n\nflutter_launcher_icons:\n  image_path: assets/icona/icona.png\n  android: true\n  ios: true\n"
+            }
+          ],
+          "question": {
+            "question": "Perché il package sta tra le `dev_dependencies`?",
+            "options": [
+              "Perché serve a te mentre sviluppi, non all'app",
+              "Perché funziona solo in debug",
+              "Perché il package non è ancora stabile"
+            ],
+            "answer": 0,
+            "explanation": "Il package serve solo a generare i file delle icone, e dentro l'app non ne resta nulla."
+          }
+        },
+        {
+          "title": "La splash è un'immagine ferma",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "La **splash screen** è la schermata che copre il tempo tra il tocco sull'icona e il primo frame di Flutter. È nativa e immobile, e non può contenere widget perché il motore si sta ancora avviando."
+            },
+            {
+              "type": "note",
+              "text": "Non prolungarla per mostrare il logo, perché chi apre l'app vuole usarla. Conviene farla assomigliare alla prima schermata, soprattutto nello sfondo, così il passaggio non si nota."
+            }
+          ],
+          "question": {
+            "question": "Il cliente vuole una splash con un'animazione fatta di widget. Che cosa rispondi?",
+            "options": [
+              "Si può, ma serve `MaterialApp`",
+              "Si può solo dopo, come prima schermata dell'app",
+              "Si può su iOS, non su Android"
+            ],
+            "answer": 1,
+            "explanation": "La splash viene disegnata dal sistema prima che Flutter mostri qualcosa. Un'animazione fatta in Flutter può comparire solo dopo."
+          }
+        },
+        {
+          "title": "Ogni sistema ha la sua splash",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "La splash si definisce in modo diverso su ogni sistema:\n\n- su iOS è lo storyboard `LaunchScreen`, richiesto dall'App Store. Si modifica in Xcode, aprendo `ios/Runner.xcworkspace`.\n- da Android 12 è un colore di sfondo con un'icona al centro, nello stile `LaunchTheme`.\n- sugli Android precedenti è un disegno a tutto schermo, `launch_background.xml`."
+            },
+            {
+              "type": "code",
+              "title": "Android 12+: res/values-v31/styles.xml",
+              "language": "xml",
+              "code": "<style name=\"LaunchTheme\"\n    parent=\"@android:style/Theme.Black.NoTitleBar\">\n  <item name=\"android:windowSplashScreenBackground\"\n    >@color/avvio</item>\n  <item name=\"android:windowSplashScreenAnimatedIcon\"\n    >@drawable/logo</item>\n</style>\n"
+            }
+          ],
+          "question": {
+            "question": "Hai disegnato una splash a tutto schermo in `launch_background.xml`. Che cosa si vede su Android 14?",
+            "options": [
+              "Il tuo disegno, a tutto schermo",
+              "Una schermata nera",
+              "Un colore con un'icona al centro"
+            ],
+            "answer": 2,
+            "explanation": "Da Android 12 la splash viene disegnata dal sistema, che prende sfondo e icona dallo stile. Il tuo disegno vale solo per le versioni precedenti."
+          }
+        },
+        {
+          "title": "Come aspettare i dati all'avvio",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "La splash sparisce al primo frame. Se prima ti servono dei dati, di solito conviene partire subito con una schermata di caricamento fatta di widget.\n\nIn alternativa puoi trattenere il primo frame con `deferFirstFrame` e sbloccarlo con `allowFirstFrame` quando i dati sono pronti."
+            },
+            {
+              "type": "code",
+              "title": "Mostrare la splash finché i dati non sono pronti",
+              "runtime": "none",
+              "code": "import 'package:material_ui/material_ui.dart';\n\nFuture<void> main() async {\n  final binding = WidgetsFlutterBinding.ensureInitialized();\n  binding.deferFirstFrame();\n  runApp(const MaterialApp(home: Text('Pronti')));\n\n  try {\n    await leggiPreferenze();\n  } finally {\n    // Senza questa chiamata la splash resta per sempre.\n    binding.allowFirstFrame();\n  }\n}\n\nFuture<void> leggiPreferenze() async {}\n",
+              "focus": "Future<void> main() async {\n  final binding = WidgetsFlutterBinding.ensureInitialized();\n  binding.deferFirstFrame();\n  runApp(const MaterialApp(home: Text('Pronti')));\n\n  try {\n    await leggiPreferenze();\n  } finally {\n    // Senza questa chiamata la splash resta per sempre.\n    binding.allowFirstFrame();\n  }\n}"
+            }
+          ],
+          "question": {
+            "question": "Qui manca il `finally`, e la lettura fallisce. Che cosa vede l'utente?",
+            "options": [
+              "La splash, per sempre",
+              "La home, senza dati",
+              "Una schermata rossa di errore"
+            ],
+            "answer": 0,
+            "explanation": "A causa dell'eccezione `allowFirstFrame` non viene chiamato, e il primo frame non viene mai mostrato. Per questo motivo la chiamata va in un `finally`.",
+            "code": "Future<void> main() async {\n  final binding = WidgetsFlutterBinding.ensureInitialized();\n  binding.deferFirstFrame();\n  runApp(const MaterialApp(home: Text('Pronti')));\n\n  await leggiPreferenze();\n  binding.allowFirstFrame();\n}\n\nFuture<void> leggiPreferenze() async =>\n    throw Exception('Disco pieno');\n"
+          }
+        }
+      ],
+      "takeaways": [
+        "Icona e splash sono risorse native, quindi stanno in `android/`, `ios/`… e non nel pubspec.",
+        "`flutter_launcher_icons` genera tutte le misure da una sola immagine.",
+        "La splash dura fino al primo frame, che puoi rimandare con `deferFirstFrame` e sbloccare con `allowFirstFrame`.",
+        "Da Android 12 la splash è un colore con un'icona al centro."
+      ],
+      "updates": [
+        {
+          "kind": "changed",
+          "since": "Android 12",
+          "text": "Il libro personalizza la splash di Android solo con `launch_background.xml`. Da Android 12 è il sistema a disegnarla, con sfondo e icona presi dallo stile dell'app, e il vecchio disegno serve solo per le versioni precedenti.",
+          "url": "https://docs.flutter.dev/platform-integration/android/splash-screen"
+        }
+      ]
+    },
+    {
+      "id": "16-05",
+      "title": "Mostrare un'immagine",
+      "goal": "Mostrare un'immagine da qualsiasi fonte, adattarla allo spazio e gestire attesa ed errori.",
+      "bookSections": [
+        "16.2"
+      ],
+      "bookPages": "562-566",
+      "steps": [
+        {
+          "title": "Image mostra immagini da quattro fonti",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Una foto può trovarsi tra gli asset dell'app, in rete, sul telefono o già in memoria. Per mostrarla si usa sempre il widget `Image`, mentre un `ImageProvider` stabilisce **da dove** arrivano i byte.\n\nI costruttori con un nome creano il provider al posto tuo."
+            },
+            {
+              "type": "table",
+              "headers": [
+                "Costruttore",
+                "Provider",
+                "Fonte"
+              ],
+              "rows": [
+                [
+                  "`Image.asset`",
+                  "`AssetImage`",
+                  "un asset dell'app, varianti comprese"
+                ],
+                [
+                  "`Image.network`",
+                  "`NetworkImage`",
+                  "un indirizzo web"
+                ],
+                [
+                  "`Image.file`",
+                  "`FileImage`",
+                  "un file del dispositivo (non sul web)"
+                ],
+                [
+                  "`Image.memory`",
+                  "`MemoryImage`",
+                  "byte che hai già, `Uint8List`"
+                ]
+              ]
+            }
+          ],
+          "question": {
+            "question": "La fotocamera ti dà i byte della foto, in una `Uint8List`. Che cosa va nel buco?",
+            "options": [
+              "`file`",
+              "`memory`",
+              "`network`"
+            ],
+            "answer": 1,
+            "explanation": "I byte sono già in memoria, quindi non c'è niente da caricare. `Image.file` richiede un file sul dispositivo e `Image.network` un indirizzo.",
+            "code": "Widget anteprima(Uint8List byte) => Image.___(byte);\n"
+          }
+        },
+        {
+          "title": "A volte serve direttamente il provider",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "`DecorationImage`, che si usa in una `BoxDecoration`, e `CircleAvatar` disegnano l'immagine da soli. Per questo non richiedono un widget, ma il provider che la carica.\n\nDevi passare direttamente la sua classe, come `AssetImage` o `NetworkImage`."
+            },
+            {
+              "type": "details",
+              "title": "Quando conviene scrivere Image(image: ...) per esteso?",
+              "text": "Quando vuoi un widget `const`. `Image(image: AssetImage('…'))` può esserlo, mentre i costruttori con un nome, come `Image.asset`, no."
+            }
+          ],
+          "question": {
+            "question": "Vuoi lo sfondo di legno dietro un riquadro. Che cosa va nel buco?",
+            "options": [
+              "`AssetImage`",
+              "`Image.asset`",
+              "`Image`"
+            ],
+            "answer": 0,
+            "explanation": "`DecorationImage` richiede un `ImageProvider`. `Image.asset` è un widget, che può stare nell'albero ma non dentro una decorazione.",
+            "code": "const sfondo = BoxDecoration(\n  image: DecorationImage(\n    image: ___('assets/legno.png'),\n  ),\n);\n"
+          }
+        },
+        {
+          "title": "cover riempie, contain mostra tutto",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Una foto orizzontale non ha le proporzioni di un riquadro quadrato. Il parametro `fit` stabilisce come adattarla:\n\n- `BoxFit.cover` riempie tutto il riquadro e taglia l'eccesso\n- `BoxFit.contain` mostra tutta la foto e lascia dei margini"
+            },
+            {
+              "type": "code",
+              "title": "Prova i BoxFit",
+              "runtime": "flutter",
+              "code": "import 'dart:convert';\n\nimport 'package:material_ui/material_ui.dart';\n\n// Un PNG di 12x8 pixel, in base64.\nconst paesaggio =\n    'iVBORw0KGgoAAAANSUhEUgAAAAwAAAAICAIAAABChommAAAALUlE'\n    'QVR42mNovPKLIGLAJfH/lAYQUUMRFuv0ao0gCKciuApc6hjQVGBF'\n    'RCkCAK3+rem6bIOfAAAAAElFTkSuQmCC';\n\nvoid main() => runApp(const MaterialApp(home: Adattamenti()));\n\nclass Adattamenti extends StatefulWidget {\n  const Adattamenti({super.key});\n\n  @override\n  State<Adattamenti> createState() => _AdattamentiState();\n}\n\nclass _AdattamentiState extends State<Adattamenti> {\n  static final _byte = base64Decode(paesaggio);\n  var _fit = BoxFit.cover;\n\n  @override\n  Widget build(BuildContext context) {\n    return Scaffold(\n      body: Center(\n        child: Column(\n          mainAxisSize: MainAxisSize.min,\n          spacing: 16,\n          children: [\n            ColoredBox(\n              color: Colors.black26,\n              child: Image.memory(\n                _byte,\n                width: 160,\n                height: 160,\n                fit: _fit,\n                // Quadretti netti: utile solo per la pixel art.\n                filterQuality: FilterQuality.none,\n                semanticLabel: 'Collina con il sole',\n              ),\n            ),\n            DropdownButton(\n              value: _fit,\n              items: [\n                for (final fit in BoxFit.values)\n                  DropdownMenuItem(value: fit, child: Text(fit.name)),\n              ],\n              onChanged: (fit) {\n                if (fit != null) setState(() => _fit = fit);\n              },\n            ),\n          ],\n        ),\n      ),\n    );\n  }\n}\n",
+              "focus": "              child: Image.memory(\n                _byte,\n                width: 160,\n                height: 160,\n                fit: _fit,\n                // Quadretti netti: utile solo per la pixel art.\n                filterQuality: FilterQuality.none,\n                semanticLabel: 'Collina con il sole',\n              ),"
+            },
+            {
+              "type": "note",
+              "text": "Premi **Prova** e scegli gli altri valori dal menu."
+            }
+          ],
+          "question": {
+            "question": "Mettiamo una foto 300x200 in questo riquadro. Che cosa vedi?",
+            "options": [
+              "Tutta la foto, con due fasce vuote",
+              "Tutta la foto, schiacciata",
+              "Il riquadro pieno, con i lati tagliati"
+            ],
+            "answer": 2,
+            "explanation": "`cover` mantiene le proporzioni: la foto diventa 150x100, e 25 pixel per lato restano fuori. Con `contain` vedresti le fasce vuote, con `fill` la foto schiacciata.",
+            "code": "Widget riquadro(ImageProvider foto) => Image(\n  image: foto,\n  width: 100,\n  height: 100,\n  fit: BoxFit.cover,\n);\n"
+          }
+        },
+        {
+          "title": "Indica le misure e una descrizione",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "L'immagine arriva **dopo** il primo frame. Per riservarle lo spazio, indica sempre `width` e `height`, oppure usa un genitore che li imponga.\n\nRicorda anche `semanticLabel`: se manca, uno screen reader non può dire che cosa mostra la foto."
+            },
+            {
+              "type": "code",
+              "title": "Una copertina dalla rete",
+              "runtime": "none",
+              "code": "import 'package:material_ui/material_ui.dart';\n\nclass Copertina extends StatelessWidget {\n  const Copertina({required this.url, super.key});\n\n  final String url;\n\n  @override\n  Widget build(BuildContext context) {\n    return Image.network(\n      url,\n      width: 120, // misure note: niente salti all'arrivo\n      height: 180,\n      fit: BoxFit.cover,\n      semanticLabel: 'Copertina del libro',\n      loadingBuilder: (context, child, progresso) {\n        if (progresso == null) return child;\n        final totale = progresso.expectedTotalBytes;\n        return Center(\n          child: CircularProgressIndicator(\n            // Il server non dice sempre quanto pesa il file.\n            value: totale == null\n                ? null\n                : progresso.cumulativeBytesLoaded / totale,\n          ),\n        );\n      },\n      errorBuilder: (context, errore, traccia) =>\n          const Center(child: Icon(Icons.broken_image_outlined)),\n    );\n  }\n}\n",
+              "focus": "    return Image.network(\n      url,\n      width: 120, // misure note: niente salti all'arrivo\n      height: 180,\n      fit: BoxFit.cover,\n      semanticLabel: 'Copertina del libro',"
+            }
+          ],
+          "question": {
+            "question": "Che cosa succede quando la copertina arriva?",
+            "options": [
+              "Resta invisibile: senza misure è grande zero",
+              "Il titolo salta in basso",
+              "Niente: Flutter aveva già lasciato lo spazio"
+            ],
+            "answer": 1,
+            "explanation": "Senza misure l'immagine è grande zero finché non arriva. Quando viene mostrata occupa il suo spazio e spinge in basso tutto il resto.",
+            "code": "Widget scheda(String url) => Column(\n  children: [\n    Image.network(url),\n    const Text('Titolo del libro'),\n  ],\n);\n"
+          }
+        },
+        {
+          "title": "Gestire l'attesa e gli errori di rete",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Con le immagini di rete sono utili due callback:\n\n- `errorBuilder` stabilisce che cosa mostrare se il caricamento fallisce.\n- `loadingBuilder` riceve lo stato del download. `progresso` è null **prima** del primo byte e **a caricamento finito**, e in entrambi i casi restituisci `child`."
+            },
+            {
+              "type": "code",
+              "title": "Percentuale ed errore",
+              "runtime": "none",
+              "code": "import 'package:material_ui/material_ui.dart';\n\nclass Copertina extends StatelessWidget {\n  const Copertina({required this.url, super.key});\n\n  final String url;\n\n  @override\n  Widget build(BuildContext context) {\n    return Image.network(\n      url,\n      width: 120, // misure note: niente salti all'arrivo\n      height: 180,\n      fit: BoxFit.cover,\n      semanticLabel: 'Copertina del libro',\n      loadingBuilder: (context, child, progresso) {\n        if (progresso == null) return child;\n        final totale = progresso.expectedTotalBytes;\n        return Center(\n          child: CircularProgressIndicator(\n            // Il server non dice sempre quanto pesa il file.\n            value: totale == null\n                ? null\n                : progresso.cumulativeBytesLoaded / totale,\n          ),\n        );\n      },\n      errorBuilder: (context, errore, traccia) =>\n          const Center(child: Icon(Icons.broken_image_outlined)),\n    );\n  }\n}\n",
+              "focus": "      loadingBuilder: (context, child, progresso) {\n        if (progresso == null) return child;\n        final totale = progresso.expectedTotalBytes;\n        return Center(\n          child: CircularProgressIndicator(\n            // Il server non dice sempre quanto pesa il file.\n            value: totale == null\n                ? null\n                : progresso.cumulativeBytesLoaded / totale,\n          ),\n        );\n      },\n      errorBuilder: (context, errore, traccia) =>\n          const Center(child: Icon(Icons.broken_image_outlined)),"
+            },
+            {
+              "type": "details",
+              "title": "Ci sono dei limiti?",
+              "text": "- `loadingBuilder` ricostruisce il widget a ogni pezzo ricevuto, quindi conviene usarlo solo se mostri la percentuale.\n- Il server non comunica sempre quanto pesa il file. Quando non lo fa, `expectedTotalBytes` è null e l'indicatore gira senza percentuale."
+            },
+            {
+              "type": "details",
+              "title": "La stessa foto viene scaricata di nuovo?",
+              "text": "No, finché è nella cache in memoria. Le immagini di rete vengono conservate lì indipendentemente dagli header HTTP del server."
+            }
+          ],
+          "question": {
+            "question": "La percentuale sta salendo, poi `progresso` torna null. Che cosa significa?",
+            "options": [
+              "Il caricamento è finito: mostri `child`",
+              "Il download è ripartito da capo",
+              "C'è stato un errore di rete"
+            ],
+            "answer": 0,
+            "explanation": "Null indica che non c'è nessun download in corso. Se succede dopo una percentuale, l'immagine è arrivata. Gli errori vengono invece gestiti da `errorBuilder`."
+          }
+        },
+        {
+          "title": "frameBuilder mostra un segnaposto o una dissolvenza",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Se non ti serve la percentuale, ma vuoi mostrare qualcosa durante l'attesa, puoi usare `frameBuilder`. Riceve due valori utili:\n\n- `frame` è null finché l'immagine non è pronta da disegnare\n- `giaPronta` è vero se l'immagine c'era già, per esempio in cache"
+            },
+            {
+              "type": "details",
+              "title": "Posso usare frameBuilder e loadingBuilder insieme?",
+              "text": "Sì, vengono concatenati. Il `child` che riceve `loadingBuilder` è il risultato di `frameBuilder`."
+            }
+          ],
+          "question": {
+            "question": "Il segnaposto si deve vedere solo durante l'attesa. Che cosa va nel buco?",
+            "options": [
+              "`giaPronta`",
+              "`frame != null`",
+              "`frame == null`"
+            ],
+            "answer": 2,
+            "explanation": "`frame` è null finché non c'è niente da disegnare. Le altre due condizioni sono vere quando l'immagine c'è, e il segnaposto la nasconderebbe proprio in quel momento.",
+            "code": "Widget foto(ImageProvider sorgente) => Image(\n  image: sorgente,\n  frameBuilder: (context, child, frame, giaPronta) =>\n      ___ ? const Text('Un attimo...') : child,\n);\n"
+          }
+        }
+      ],
+      "takeaways": [
+        "`Image` mostra l'immagine, mentre l'`ImageProvider` la carica da asset, rete, file o memoria.",
+        "`BoxFit.cover` riempie e taglia, `BoxFit.contain` mostra tutto e lascia margini.",
+        "Usa `errorBuilder` per gli errori, `loadingBuilder` per il download e `frameBuilder` per la comparsa dell'immagine.",
+        "Indica le misure in anticipo e descrivi l'immagine con `semanticLabel`."
+      ],
+      "updates": [
+        {
+          "kind": "changed",
+          "since": "Flutter 3.24",
+          "text": "La qualità predefinita del ridimensionamento è passata da `FilterQuality.low` a `medium`, quindi un'immagine rimpicciolita appare più pulita senza impostare nulla.",
+          "url": "https://flutter.dev/blog/whats-new-in-flutter-3-24"
+        },
+        {
+          "kind": "added",
+          "since": "Flutter 3.29",
+          "text": "Sul web il browser blocca le immagini di altri siti che non lo permettono (CORS). `Image.network` ha il parametro `webHtmlElementStrategy`: con `fallback` o `prefer` usa un elemento `<img>` della pagina, che può mostrarle.",
+          "url": "https://flutter.dev/blog/whats-new-in-flutter-3-29"
+        }
+      ],
+      "exercise": {
+        "prompt": "In questo codice l'immagine compare di colpo. Falla **sfumare** in mezzo secondo con `frameBuilder`:\n\n- se era già pronta (`giaPronta` è `true`), mostrala subito\n- altrimenti avvolgi `child` in un `AnimatedOpacity`, con opacità 0 finché `frame` è null e poi 1",
+        "runtime": "flutter",
+        "starter": "import 'dart:convert';\n\nimport 'package:material_ui/material_ui.dart';\n\n// Un PNG di 12x8 pixel, in base64.\nconst paesaggio =\n    'iVBORw0KGgoAAAANSUhEUgAAAAwAAAAICAIAAABChommAAAALUlE'\n    'QVR42mNovPKLIGLAJfH/lAYQUUMRFuv0ao0gCKciuApc6hjQVGBF'\n    'RCkCAK3+rem6bIOfAAAAAElFTkSuQmCC';\n\nvoid main() {\n  runApp(\n    MaterialApp(\n      home: Scaffold(\n        body: Center(\n          child: Image.memory(\n            base64Decode(paesaggio),\n            width: 240,\n            height: 160,\n            fit: BoxFit.cover,\n            semanticLabel: 'Collina con il sole',\n            frameBuilder: (context, child, frame, giaPronta) {\n              return child;\n            },\n          ),\n        ),\n      ),\n    ),\n  );\n}\n",
+        "solution": "import 'dart:convert';\n\nimport 'package:material_ui/material_ui.dart';\n\n// Un PNG di 12x8 pixel, in base64.\nconst paesaggio =\n    'iVBORw0KGgoAAAANSUhEUgAAAAwAAAAICAIAAABChommAAAALUlE'\n    'QVR42mNovPKLIGLAJfH/lAYQUUMRFuv0ao0gCKciuApc6hjQVGBF'\n    'RCkCAK3+rem6bIOfAAAAAElFTkSuQmCC';\n\nvoid main() {\n  runApp(\n    MaterialApp(\n      home: Scaffold(\n        body: Center(\n          child: Image.memory(\n            base64Decode(paesaggio),\n            width: 240,\n            height: 160,\n            fit: BoxFit.cover,\n            semanticLabel: 'Collina con il sole',\n            frameBuilder: (context, child, frame, giaPronta) {\n              if (giaPronta) return child;\n              return AnimatedOpacity(\n                opacity: frame == null ? 0 : 1,\n                duration: const Duration(milliseconds: 500),\n                child: child,\n              );\n            },\n          ),\n        ),\n      ),\n    ),\n  );\n}\n"
+      }
+    },
+    {
+      "id": "16-06",
+      "title": "Immagini grandi e memoria",
+      "goal": "Decodificare le immagini alla misura giusta, e averle pronte quando servono.",
+      "bookSections": [
+        "16.2.1"
+      ],
+      "bookPages": "566-569",
+      "steps": [
+        {
+          "title": "In memoria un'immagine occupa più del file",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Una foto da 4000x3000 può pesare 3 MB. Per disegnarla però bisogna decodificarla, e in memoria **ogni pixel occupa 4 byte**, per un totale di quasi 46 MiB.\n\nMostrarla in una miniatura da 100 pixel richiede la stessa memoria."
+            }
+          ],
+          "question": {
+            "question": "Un JPEG da 2000x2000 pesa 400 KB. Quanti MiB occupa una volta decodificato? Leggi che cosa stampa il codice.",
+            "options": [
+              "`0`",
+              "`15`",
+              "`3`"
+            ],
+            "answer": 1,
+            "explanation": "Quattro milioni di pixel per 4 byte sono 16 milioni di byte, cioè poco più di 15 MiB. La compressione vale solo per il file.",
+            "code": "void main() {\n  const pixel = 2000 * 2000;\n  const byte = pixel * 4;\n  print(byte ~/ (1024 * 1024));\n}\n"
+          }
+        },
+        {
+          "title": "Decodifica l'immagine alla misura che serve",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Per occupare meno memoria, passa `cacheWidth` **o** `cacheHeight` a `Image.asset` e agli altri costruttori. Indicane uno solo, perché l'altro lato viene calcolato mantenendo le proporzioni.\n\nQueste misure sono in pixel **fisici**, quindi devi moltiplicare quelle logiche per la densità dello schermo."
+            },
+            {
+              "type": "code",
+              "title": "Una miniatura che occupa poca memoria",
+              "runtime": "none",
+              "code": "import 'package:material_ui/material_ui.dart';\n\nconst larghezza = 96.0; // pixel logici\n\nclass Miniatura extends StatelessWidget {\n  const Miniatura(this.percorso, {super.key});\n\n  final String percorso;\n\n  @override\n  Widget build(BuildContext context) {\n    // cacheWidth è in pixel fisici: su uno schermo 3x sono 288.\n    final densita = MediaQuery.devicePixelRatioOf(context);\n\n    return Image.asset(\n      percorso,\n      width: larghezza,\n      cacheWidth: (larghezza * densita).round(),\n      semanticLabel: 'Anteprima della foto',\n    );\n  }\n}\n\n// Lo stesso con un provider, e in pixel logici. Il cerchio taglia\n// i lati di una foto orizzontale: a contare è l'altezza.\nWidget avatar(String percorso) => CircleAvatar(\n  backgroundImage: ResizeImage(\n    AssetImage(percorso),\n    height: 40,\n    useLogicalSize: true,\n  ),\n);\n",
+              "focus": "  @override\n  Widget build(BuildContext context) {\n    // cacheWidth è in pixel fisici: su uno schermo 3x sono 288.\n    final densita = MediaQuery.devicePixelRatioOf(context);\n\n    return Image.asset(\n      percorso,\n      width: larghezza,\n      cacheWidth: (larghezza * densita).round(),\n      semanticLabel: 'Anteprima della foto',\n    );\n  }"
+            },
+            {
+              "type": "details",
+              "title": "Quanto si risparmia?",
+              "text": "Su uno schermo con densità 3 la miniatura da 96 diventa 288x216 pixel, e occupa 243 KiB invece di 46 MiB.\n\nIn una galleria, con le foto intere lo scorrimento peggiora e il sistema può chiudere l'app perché usa troppa memoria."
+            }
+          ],
+          "question": {
+            "question": "Lo schermo ha densità 3 e la foto deve essere nitida. Che cosa va nel buco?",
+            "options": [
+              "`100`",
+              "`(100 / densita).round()`",
+              "`(100 * densita).round()`"
+            ],
+            "answer": 2,
+            "explanation": "Servono 300 pixel fisici. Con `100` ne avresti un terzo per lato, e la foto sarebbe larga uguale ma sfocata.",
+            "code": "Widget miniatura(BuildContext context, String percorso) {\n  final densita = MediaQuery.devicePixelRatioOf(context);\n  return Image.asset(\n    percorso,\n    width: 100,\n    cacheWidth: ___,\n  );\n}\n"
+          }
+        },
+        {
+          "title": "Con cover conta il lato corto",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Quando ti serve un provider, avvolgilo in `ResizeImage`. Con `useLogicalSize: true` le misure sono in pixel logici, quindi non devi più moltiplicare.\n\nSe la foto riempie un quadrato o un cerchio, indica il suo lato **corto**. Con il lato lungo i pixel non bastano e la foto risulta sfocata."
+            },
+            {
+              "type": "code",
+              "title": "Lo stesso, con un provider",
+              "runtime": "none",
+              "code": "import 'package:material_ui/material_ui.dart';\n\nconst larghezza = 96.0; // pixel logici\n\nclass Miniatura extends StatelessWidget {\n  const Miniatura(this.percorso, {super.key});\n\n  final String percorso;\n\n  @override\n  Widget build(BuildContext context) {\n    // cacheWidth è in pixel fisici: su uno schermo 3x sono 288.\n    final densita = MediaQuery.devicePixelRatioOf(context);\n\n    return Image.asset(\n      percorso,\n      width: larghezza,\n      cacheWidth: (larghezza * densita).round(),\n      semanticLabel: 'Anteprima della foto',\n    );\n  }\n}\n\n// Lo stesso con un provider, e in pixel logici. Il cerchio taglia\n// i lati di una foto orizzontale: a contare è l'altezza.\nWidget avatar(String percorso) => CircleAvatar(\n  backgroundImage: ResizeImage(\n    AssetImage(percorso),\n    height: 40,\n    useLogicalSize: true,\n  ),\n);\n",
+              "focus": "// Lo stesso con un provider, e in pixel logici. Il cerchio taglia\n// i lati di una foto orizzontale: a contare è l'altezza.\nWidget avatar(String percorso) => CircleAvatar(\n  backgroundImage: ResizeImage(\n    AssetImage(percorso),\n    height: 40,\n    useLogicalSize: true,\n  ),\n);"
+            },
+            {
+              "type": "details",
+              "title": "E per il widget Image? E sul web?",
+              "text": "Il widget `Image` ha un parametro equivalente, `useLogicalCacheSize: true`.\n\nSul web le immagini di rete ignorano queste misure, perché vengono decodificate dal browser."
+            }
+          ],
+          "question": {
+            "question": "Il cerchio è largo 40 e il ritratto è 3000x4000, più alto che largo. Che cosa va nel buco?",
+            "options": [
+              "`width`",
+              "`height`",
+              "`radius`"
+            ],
+            "answer": 0,
+            "explanation": "Il lato corto è la larghezza. Se la riduciamo a 40, l'altezza diventa 53 e il cerchio è pieno. Con `height: 40` la foto sarebbe larga 30 e andrebbe ingrandita.",
+            "code": "const ritratto = CircleAvatar(\n  backgroundImage: ResizeImage(\n    AssetImage('assets/ritratto.jpg'),\n    ___: 40,\n    useLogicalSize: true,\n  ),\n);\n"
+          }
+        },
+        {
+          "title": "La cache contiene al massimo 100 MiB",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Le immagini decodificate restano nella `ImageCache`, che contiene al massimo 1000 immagini o 100 MiB. Quando si supera il limite, vengono rimosse quelle non usate da più tempo."
+            }
+          ],
+          "question": {
+            "question": "Una galleria ha dieci foto da 46 MiB l'una. Scorri avanti e indietro. Che cosa succede?",
+            "options": [
+              "Quasi tutte vengono decodificate da capo",
+              "Niente: dalla prima volta sono tutte in cache",
+              "La cache cresce fino a 460 MiB"
+            ],
+            "answer": 0,
+            "explanation": "In 100 MiB ci stanno due foto, e le altre vengono rimosse. Decodificate a una misura più piccola, ci starebbero tutte."
+          }
+        },
+        {
+          "title": "Precarica ciò che servirà tra poco",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Se la pagina successiva ha uno sfondo grande, puoi caricarlo in anticipo con `precacheImage`, così apparirà subito.\n\nChiamala in `didChangeDependencies`, perché legge la densità dello schermo dal `context`. Il `Future` che restituisce non fallisce mai, e gli errori arrivano in `onError`."
+            },
+            {
+              "type": "code",
+              "title": "Precaricare lo sfondo della pagina successiva",
+              "runtime": "none",
+              "code": "import 'package:material_ui/material_ui.dart';\n\nconst sfondo = AssetImage('assets/foto/lago.jpg');\n\nclass Benvenuto extends StatefulWidget {\n  const Benvenuto({super.key});\n\n  @override\n  State<Benvenuto> createState() => _BenvenutoState();\n}\n\nclass _BenvenutoState extends State<Benvenuto> {\n  @override\n  void didChangeDependencies() {\n    super.didChangeDependencies();\n    // Servirà nella pagina dopo: mi porto avanti.\n    precacheImage(\n      sfondo,\n      context,\n      onError: (errore, _) => debugPrint('Sfondo: $errore'),\n    );\n  }\n\n  @override\n  Widget build(BuildContext context) => const Text('Benvenuto');\n}\n\n// Segnaposto leggero, poi la foto vera sfuma al suo posto.\nWidget foto(String url) => FadeInImage(\n  placeholder: const AssetImage('assets/foto/grigio.png'),\n  image: ResizeImage(\n    NetworkImage(url),\n    width: 320,\n    useLogicalSize: true,\n  ),\n  width: 320,\n  height: 200,\n  fit: BoxFit.cover,\n  imageErrorBuilder: (_, _, _) => const Icon(Icons.broken_image),\n  imageSemanticLabel: 'Foto del percorso',\n);\n",
+              "focus": "  @override\n  void didChangeDependencies() {\n    super.didChangeDependencies();\n    // Servirà nella pagina dopo: mi porto avanti.\n    precacheImage(\n      sfondo,\n      context,\n      onError: (errore, _) => debugPrint('Sfondo: $errore'),\n    );\n  }"
+            },
+            {
+              "type": "details",
+              "title": "Conviene precaricare tutte le immagini?",
+              "text": "No, conviene farlo solo per poche immagini grandi che serviranno a breve. Precaricare tutto riempie la memoria, e un'app che ne occupa troppa viene chiusa dal sistema."
+            }
+          ],
+          "question": {
+            "question": "Sposti `precacheImage(sfondo, context)` in `initState`. Perché è un errore?",
+            "options": [
+              "`initState` non può avviare lavoro asincrono",
+              "In `initState` la cache non esiste ancora",
+              "In `initState` non puoi ancora leggere la densità dal `context`"
+            ],
+            "answer": 2,
+            "explanation": "La densità viene da `MediaQuery`, un widget ereditato, e in `initState` è troppo presto per dipenderne. Avviare lì un `Future` invece è normale."
+          }
+        },
+        {
+          "title": "FadeInImage unisce segnaposto e dissolvenza",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "`FadeInImage` mostra subito un segnaposto e, quando l'immagine vera arriva, la fa comparire con una dissolvenza."
+            },
+            {
+              "type": "code",
+              "title": "Un segnaposto grigio prima della foto",
+              "runtime": "none",
+              "code": "import 'package:material_ui/material_ui.dart';\n\nconst sfondo = AssetImage('assets/foto/lago.jpg');\n\nclass Benvenuto extends StatefulWidget {\n  const Benvenuto({super.key});\n\n  @override\n  State<Benvenuto> createState() => _BenvenutoState();\n}\n\nclass _BenvenutoState extends State<Benvenuto> {\n  @override\n  void didChangeDependencies() {\n    super.didChangeDependencies();\n    // Servirà nella pagina dopo: mi porto avanti.\n    precacheImage(\n      sfondo,\n      context,\n      onError: (errore, _) => debugPrint('Sfondo: $errore'),\n    );\n  }\n\n  @override\n  Widget build(BuildContext context) => const Text('Benvenuto');\n}\n\n// Segnaposto leggero, poi la foto vera sfuma al suo posto.\nWidget foto(String url) => FadeInImage(\n  placeholder: const AssetImage('assets/foto/grigio.png'),\n  image: ResizeImage(\n    NetworkImage(url),\n    width: 320,\n    useLogicalSize: true,\n  ),\n  width: 320,\n  height: 200,\n  fit: BoxFit.cover,\n  imageErrorBuilder: (_, _, _) => const Icon(Icons.broken_image),\n  imageSemanticLabel: 'Foto del percorso',\n);\n",
+              "focus": "// Segnaposto leggero, poi la foto vera sfuma al suo posto.\nWidget foto(String url) => FadeInImage(\n  placeholder: const AssetImage('assets/foto/grigio.png'),\n  image: ResizeImage(\n    NetworkImage(url),\n    width: 320,\n    useLogicalSize: true,\n  ),\n  width: 320,\n  height: 200,\n  fit: BoxFit.cover,\n  imageErrorBuilder: (_, _, _) => const Icon(Icons.broken_image),\n  imageSemanticLabel: 'Foto del percorso',\n);"
+            },
+            {
+              "type": "details",
+              "title": "Mi servono ancora le varianti 2.0x e 3.0x?",
+              "text": "Per le foto incluse nell'app spesso no. Un solo file grande, decodificato alla misura che serve, pesa nel pacchetto meno di tre copie e va bene su ogni schermo."
+            }
+          ],
+          "question": {
+            "question": "La foto arriva dalla rete. Che cosa usi come segnaposto?",
+            "options": [
+              "La stessa foto, con un altro indirizzo",
+              "Una foto d'atmosfera da 2 MB, dalla rete",
+              "Un'immagine piccola, tra gli asset"
+            ],
+            "answer": 2,
+            "explanation": "Il segnaposto deve essere disponibile subito, quindi piccolo e locale. Se anche il segnaposto arriva dalla rete, devi aspettare due volte."
+          }
+        }
+      ],
+      "takeaways": [
+        "In memoria un'immagine occupa larghezza × altezza × 4 byte, qualunque sia il peso del file.",
+        "Con `cacheWidth` o `ResizeImage` l'immagine viene decodificata già ridotta. Indica un lato solo.",
+        "Quelle misure sono in pixel fisici, a meno che tu non chieda quelli logici.",
+        "`precacheImage` carica un'immagine in anticipo, `FadeInImage` la fa comparire con una dissolvenza."
+      ],
+      "updates": [
+        {
+          "kind": "added",
+          "since": "Flutter 3.50",
+          "text": "`useLogicalCacheSize` in `Image` e `useLogicalSize` in `ResizeImage` interpretano le misure in pixel logici, quindi non serve più moltiplicare a mano per la densità dello schermo.",
+          "url": "https://flutter.dev/blog/whats-new-in-flutter-3-50"
+        },
+        {
+          "kind": "added",
+          "since": "Flutter 3.50",
+          "text": "Con `transition: FadeInImageTransition.fadeInOver` la `FadeInImage` fa comparire l'immagine sopra il segnaposto, che non svanisce. In questo modo non si vede più il lampo dello sfondo a metà dissolvenza.",
+          "url": "https://flutter.dev/blog/whats-new-in-flutter-3-50"
+        }
+      ],
+      "exercise": {
+        "prompt": "Stima la memoria occupata da un'immagine, con due funzioni.\n\n- `larghezzaDecodifica`: la misura logica per la densità, arrotondata per eccesso. Non deve superare l'originale, perché ingrandire spreca memoria.\n- `mebibyte`: quanto occupa l'immagine a quella larghezza, con le stesse proporzioni. Arrotonda l'altezza all'intero più vicino. 1 MiB è `1024 * 1024` byte.",
+        "runtime": "dart",
+        "starter": "int larghezzaDecodifica({\n  required int originale,\n  required double logica,\n  required double densita,\n}) {\n  throw UnimplementedError();\n}\n\ndouble mebibyte({\n  required int larghezza,\n  required int altezza,\n  required int decodifica,\n}) {\n  throw UnimplementedError();\n}\n\nvoid main() {\n  final piccola = larghezzaDecodifica(\n    originale: 4000,\n    logica: 96,\n    densita: 2.625,\n  );\n  verifica('miniatura', piccola, 252);\n  final limitata = larghezzaDecodifica(\n    originale: 200,\n    logica: 96,\n    densita: 3,\n  );\n  verifica('mai oltre l\\'originale', limitata, 200);\n\n  final intera = mebibyte(\n    larghezza: 4000,\n    altezza: 3000,\n    decodifica: 4000,\n  );\n  verifica('MiB interi', intera.toStringAsFixed(1), '45.8');\n  final ridotta = mebibyte(\n    larghezza: 4000,\n    altezza: 3000,\n    decodifica: 288,\n  );\n  verifica('MiB ridotti', ridotta.toStringAsFixed(2), '0.24');\n  print('✅ Da ${intera.round()} MiB a un quarto di MiB');\n}\n\nvoid verifica(String nome, Object trovato, Object atteso) {\n  if (trovato != atteso) {\n    throw StateError('$nome: atteso $atteso, trovato $trovato');\n  }\n}\n",
+        "solution": "int larghezzaDecodifica({\n  required int originale,\n  required double logica,\n  required double densita,\n}) {\n  final fisica = (logica * densita).ceil();\n  return fisica > originale ? originale : fisica;\n}\n\ndouble mebibyte({\n  required int larghezza,\n  required int altezza,\n  required int decodifica,\n}) {\n  final altezzaRidotta = (altezza * decodifica / larghezza).round();\n  return decodifica * altezzaRidotta * 4 / (1024 * 1024);\n}\n\nvoid main() {\n  final piccola = larghezzaDecodifica(\n    originale: 4000,\n    logica: 96,\n    densita: 2.625,\n  );\n  verifica('miniatura', piccola, 252);\n  final limitata = larghezzaDecodifica(\n    originale: 200,\n    logica: 96,\n    densita: 3,\n  );\n  verifica('mai oltre l\\'originale', limitata, 200);\n\n  final intera = mebibyte(\n    larghezza: 4000,\n    altezza: 3000,\n    decodifica: 4000,\n  );\n  verifica('MiB interi', intera.toStringAsFixed(1), '45.8');\n  final ridotta = mebibyte(\n    larghezza: 4000,\n    altezza: 3000,\n    decodifica: 288,\n  );\n  verifica('MiB ridotti', ridotta.toStringAsFixed(2), '0.24');\n  print('✅ Da ${intera.round()} MiB a un quarto di MiB');\n}\n\nvoid verifica(String nome, Object trovato, Object atteso) {\n  if (trovato != atteso) {\n    throw StateError('$nome: atteso $atteso, trovato $trovato');\n  }\n}\n"
+      }
+    },
+    {
+      "id": "16-07",
+      "title": "Mostrare un'immagine SVG",
+      "goal": "Mostrare un SVG, colorarlo e compilarlo in anticipo.",
+      "bookSections": [
+        "16.2.2"
+      ],
+      "bookPages": "569-571",
+      "steps": [
+        {
+          "title": "Un SVG descrive forme, non pixel",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Un PNG è una griglia di pixel, quindi se lo ingrandisci oltre la sua misura si vedono i quadretti.\n\nUn SVG è invece una **descrizione** di forme, come linee e curve, che vengono ridisegnate nitide a qualunque misura. Basta un solo file, spesso di pochi kilobyte, senza cartelle `2.0x`."
+            }
+          ],
+          "question": {
+            "question": "Lo stesso logo serve largo 24 nel menu e largo 240 nella pagina iniziale. Quanti file SVG prepari?",
+            "options": [
+              "Due, uno per misura",
+              "Sei, con le varianti di densità",
+              "Uno"
+            ],
+            "answer": 2,
+            "explanation": "Il file descrive le forme, non le misure. Flutter può ridisegnarle grandi quanto serve, su ogni schermo."
+          }
+        },
+        {
+          "title": "Image non legge gli SVG",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Il widget `Image` decodifica formati a pixel, come PNG, JPEG e WebP. Per gli SVG serve un package, per esempio `flutter_svg`, che contiene il widget `SvgPicture`.\n\nIl file va dichiarato tra gli asset, come ogni altro. Indica sempre almeno una misura, altrimenti a caricamento finito la pagina si sposta."
+            },
+            {
+              "type": "code",
+              "title": "Un'icona SVG",
+              "runtime": "none",
+              "code": "import 'package:flutter_svg/flutter_svg.dart';\nimport 'package:material_ui/material_ui.dart';\n\nclass Vuoto extends StatelessWidget {\n  const Vuoto({super.key});\n\n  @override\n  Widget build(BuildContext context) {\n    final colori = Theme.of(context).colorScheme;\n\n    return Column(\n      children: [\n        // Un'icona a tinta unita prende il colore del tema.\n        SvgPicture.asset(\n          'assets/icone/cestino.svg',\n          width: 24,\n          height: 24,\n          colorFilter: ColorFilter.mode(\n            colori.primary,\n            BlendMode.srcIn,\n          ),\n          semanticsLabel: 'Cestino',\n        ),\n        // Dalla rete servono anche attesa ed errore.\n        SvgPicture.network(\n          'https://example.com/vuoto.svg',\n          height: 160,\n          placeholderBuilder: (_) => const SizedBox(height: 160),\n          errorBuilder: (_, _, _) => const Icon(Icons.broken_image),\n        ),\n      ],\n    );\n  }\n}\n",
+              "focus": "        // Un'icona a tinta unita prende il colore del tema.\n        SvgPicture.asset(\n          'assets/icone/cestino.svg',\n          width: 24,\n          height: 24,\n          colorFilter: ColorFilter.mode(\n            colori.primary,\n            BlendMode.srcIn,\n          ),\n          semanticsLabel: 'Cestino',\n        ),"
+            },
+            {
+              "type": "details",
+              "title": "E se l'SVG non è tra gli asset?",
+              "text": "I costruttori sono simili a quelli di `Image`: `asset`, `network`, `file` e `memory`. In più c'è `string`, per un SVG scritto nel codice.\n\nSe l'SVG arriva dalla rete servono anche `placeholderBuilder` ed `errorBuilder`, per l'attesa e gli errori. Li trovi nel codice intero."
+            }
+          ],
+          "question": {
+            "question": "Il file esiste ed è dichiarato nel pubspec. Che cosa vedi?",
+            "options": [
+              "Un errore: `Image` non sa decodificarlo",
+              "Il logo, ma sfocato",
+              "Il logo: Flutter riconosce l'estensione"
+            ],
+            "answer": 0,
+            "explanation": "Un SVG è un testo da interpretare, non una griglia di pixel. Per leggerlo serve un package come `flutter_svg`.",
+            "code": "final logo = Image.asset('assets/logo.svg', width: 120);\n"
+          }
+        },
+        {
+          "title": "colorFilter applica una sola tinta",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "L'icona dell'esempio prende il colore del tema grazie a `colorFilter` con `BlendMode.srcIn`.\n\nIl disegno viene usato come uno stampino: resta la sua forma, riempita con il colore che scegli tu. Per questo la tinta copre **tutto**."
+            }
+          ],
+          "question": {
+            "question": "Questa illustrazione ha dieci colori. Che cosa vedi?",
+            "options": [
+              "L'illustrazione, con una sfumatura blu",
+              "Una sagoma tutta blu",
+              "Blu solo le parti nere"
+            ],
+            "answer": 1,
+            "explanation": "Del disegno resta solo la forma, mentre i suoi colori spariscono. Va bene per un'icona, ma appiattisce un'illustrazione.",
+            "code": "import 'package:flutter_svg/flutter_svg.dart';\n\nfinal festa = SvgPicture.asset(\n  'assets/festa.svg',\n  height: 160,\n  colorFilter: const ColorFilter.mode(\n    Colors.blue,\n    BlendMode.srcIn,\n  ),\n);\n"
+          }
+        },
+        {
+          "title": "Compila gli SVG durante la build",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Di solito l'app interpreta il testo dell'SVG durante l'esecuzione. Per i file inclusi nell'app puoi anticipare questo lavoro con un **transformer**, che li compila durante la build in un formato binario più veloce."
+            },
+            {
+              "type": "code",
+              "title": "pubspec.yaml",
+              "language": "yaml",
+              "code": "dependencies:\n  vector_graphics: ^1.3.2\ndev_dependencies:\n  vector_graphics_compiler: ^1.3.10\n\nflutter:\n  assets:\n    - path: assets/icone/cestino.svg\n      transformers:\n        - package: vector_graphics_compiler\n"
+            }
+          ],
+          "question": {
+            "question": "Carichi anche delle icone dalla rete, con `SvgPicture.network`. Il transformer le velocizza?",
+            "options": [
+              "Sì: compila ogni SVG che incontra",
+              "No: lavora durante la build, sui file inclusi nell'app",
+              "Sì, ma solo dalla seconda volta"
+            ],
+            "answer": 1,
+            "explanation": "Quando l'utente apre l'app, il transformer ha già finito il suo lavoro. Un SVG che arriva dalla rete va interpretato durante l'esecuzione."
+          }
+        },
+        {
+          "title": "Carica i file compilati con VectorGraphic",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Dopo la compilazione il percorso nel codice resta lo stesso, ma il contenuto del file è binario. L'unica modifica da fare riguarda il widget che lo carica."
+            },
+            {
+              "type": "code",
+              "title": "Caricare il file compilato",
+              "runtime": "none",
+              "code": "import 'package:flutter/widgets.dart';\nimport 'package:vector_graphics/vector_graphics.dart';\n\n// Il percorso non cambia, ma il contenuto ora è binario:\n// SvgPicture.asset non saprebbe più leggerlo.\nconst cestino = VectorGraphic(\n  loader: AssetBytesLoader('assets/icone/cestino.svg'),\n  width: 24,\n  height: 24,\n  semanticsLabel: 'Cestino',\n);\n"
+            }
+          ],
+          "question": {
+            "question": "Il file `stella.svg` passa da un transformer. Che cosa va nel buco?",
+            "options": [
+              "`SvgPicture.asset('assets/stella.svg')`",
+              "`Image.asset('assets/stella.svg')`",
+              "`VectorGraphic(loader: AssetBytesLoader('assets/stella.svg'))`"
+            ],
+            "answer": 2,
+            "explanation": "`SvgPicture.asset` legge il testo di un SVG, mentre qui il file contiene dei byte compilati. Per questo il caricamento non riesce.",
+            "code": "import 'package:flutter_svg/flutter_svg.dart';\nimport 'package:vector_graphics/vector_graphics.dart';\n\nfinal stella = ___;\n"
+          }
+        },
+        {
+          "title": "Un SVG complesso costa più di un PNG",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Un SVG non è sempre la scelta più leggera. Se contiene migliaia di tracciati, ridisegnarlo costa più di un PNG."
+            },
+            {
+              "type": "table",
+              "headers": [
+                "Usa…",
+                "per"
+              ],
+              "rows": [
+                [
+                  "SVG",
+                  "icone, loghi, illustrazioni con forme semplici"
+                ],
+                [
+                  "PNG o WebP",
+                  "foto, texture, disegni pieni di dettagli"
+                ],
+                [
+                  "`Icons` o un font di icone",
+                  "simboli comuni a tinta unita"
+                ],
+                [
+                  "`CustomPaint`",
+                  "disegni che dipendono dai dati"
+                ]
+              ]
+            },
+            {
+              "type": "details",
+              "title": "Il mio SVG si vede male. Perché?",
+              "text": "Il supporto agli SVG non è completo, soprattutto per gli stili CSS. Quando esporti il file, scegli gli attributi al posto dei fogli di stile e controlla il risultato nell'app."
+            }
+          ],
+          "question": {
+            "question": "Devi mostrare la foto di un paesaggio, nitida anche ingrandita. Che cosa scegli?",
+            "options": [
+              "Un WebP o un JPEG grande",
+              "Un SVG",
+              "Un SVG, ma con il transformer"
+            ],
+            "answer": 0,
+            "explanation": "Una foto non si può descrivere con poche forme. Se la convertissi in tracciati, otterresti un file enorme, lento da disegnare e poco fedele."
+          }
+        }
+      ],
+      "takeaways": [
+        "Un SVG resta nitido a ogni misura e sostituisce tutte le varianti di densità.",
+        "`Image` non legge gli SVG: serve il package `flutter_svg`, con il widget `SvgPicture`.",
+        "`colorFilter` con `srcIn` applica un'unica tinta, adatta alle icone ma non alle illustrazioni.",
+        "Un transformer compila gli SVG durante la build, e i file compilati si caricano con `VectorGraphic`."
+      ],
+      "updates": [
+        {
+          "kind": "added",
+          "since": "Flutter 3.22",
+          "text": "Il libro interpreta gli SVG solo a runtime. Con gli asset transformer il package `vector_graphics_compiler` li compila durante la build, senza passaggi manuali.",
+          "url": "https://docs.flutter.dev/ui/assets/asset-transformation"
+        },
+        {
+          "kind": "added",
+          "since": "flutter_svg 2.0.17",
+          "text": "`SvgPicture` ha un `errorBuilder`, come `Image`, che permette di decidere che cosa mostrare quando un SVG non si carica o non è valido.",
+          "url": "https://pub.dev/packages/flutter_svg/changelog"
+        }
+      ]
+    },
+    {
+      "id": "16-08",
+      "title": "Disegnare un'immagine sul canvas",
+      "goal": "Decodificare un'immagine e disegnarla sul canvas insieme alle tue forme.",
+      "bookSections": [
+        "16.D1"
+      ],
+      "bookPages": "571-573",
+      "steps": [
+        {
+          "title": "Il canvas richiede un ui.Image",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Supponiamo di voler disegnare una cornice attorno a una foto, in un `CustomPainter`. Il widget `Image` lì non si può usare, perché al canvas serve un `ui.Image`, cioè l'immagine **già decodificata** della libreria `dart:ui`.\n\nLe due classi hanno lo stesso nome, quindi importi `dart:ui` con un prefisso."
+            }
+          ],
+          "question": {
+            "question": "Il pittore riceve la foto da disegnare. Che cosa va nel buco?",
+            "options": [
+              "`Image`",
+              "`ui.Image`",
+              "`ImageProvider`"
+            ],
+            "answer": 1,
+            "explanation": "Senza prefisso `Image` è il widget. Un `ImageProvider` serve a caricare l'immagine, mentre il canvas la richiede già pronta.",
+            "code": "import 'dart:ui' as ui;\n\nvoid disegna(Canvas canvas, ___ foto) {\n  canvas.drawImage(foto, Offset.zero, Paint());\n}\n"
+          }
+        },
+        {
+          "title": "Decodifica l'immagine nello State, prima di disegnare",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "La decodifica è asincrona, mentre `paint` non lo è. Per questo l'immagine va preparata prima:\n\n- ottieni i byte\n- decodificali nello `State`, con `decodeImageFromList`\n- passa al pittore l'immagine pronta"
+            },
+            {
+              "type": "code",
+              "title": "Dai byte all'immagine",
+              "runtime": "flutter",
+              "code": "import 'dart:convert';\nimport 'dart:ui' as ui;\n\nimport 'package:material_ui/material_ui.dart';\n\n// Un PNG di 12x8 pixel, in base64.\nconst paesaggio =\n    'iVBORw0KGgoAAAANSUhEUgAAAAwAAAAICAIAAABChommAAAALUlE'\n    'QVR42mNovPKLIGLAJfH/lAYQUUMRFuv0ao0gCKciuApc6hjQVGBF'\n    'RCkCAK3+rem6bIOfAAAAAElFTkSuQmCC';\n\nvoid main() {\n  runApp(\n    const MaterialApp(\n      home: Scaffold(body: Center(child: Quadro())),\n    ),\n  );\n}\n\nclass Quadro extends StatefulWidget {\n  const Quadro({super.key});\n\n  @override\n  State<Quadro> createState() => _QuadroState();\n}\n\nclass _QuadroState extends State<Quadro> {\n  ui.Image? _immagine;\n\n  @override\n  void initState() {\n    super.initState();\n    _decodifica();\n  }\n\n  Future<void> _decodifica() async {\n    final immagine = await decodeImageFromList(\n      base64Decode(paesaggio),\n    );\n    if (!mounted) {\n      immagine.dispose();\n      return;\n    }\n    setState(() => _immagine = immagine);\n  }\n\n  @override\n  void dispose() {\n    _immagine?.dispose(); // la memoria è tua: la liberi tu\n    super.dispose();\n  }\n\n  @override\n  Widget build(BuildContext context) {\n    final immagine = _immagine;\n    if (immagine == null) return const Text('Decodifico...');\n    return CustomPaint(\n      painter: Cornice(immagine),\n      size: const Size(240, 160),\n    );\n  }\n}\n\nclass Cornice extends CustomPainter {\n  const Cornice(this.immagine);\n\n  final ui.Image immagine;\n\n  @override\n  void paint(Canvas canvas, Size size) {\n    final tutto = Offset.zero & size;\n    canvas\n      ..drawImageRect(\n        immagine,\n        // Che parte dell'immagine prendo, in pixel suoi...\n        Rect.fromLTWH(\n          0,\n          0,\n          immagine.width.toDouble(),\n          immagine.height.toDouble(),\n        ),\n        // ...e dove la metto, in pixel del canvas.\n        tutto,\n        Paint(),\n      )\n      ..drawRect(\n        tutto.deflate(6),\n        Paint()\n          ..color = Colors.brown\n          ..style = PaintingStyle.stroke\n          ..strokeWidth = 12,\n      );\n  }\n\n  @override\n  bool shouldRepaint(Cornice oldDelegate) =>\n      immagine != oldDelegate.immagine;\n}\n",
+              "focus": "  @override\n  void initState() {\n    super.initState();\n    _decodifica();\n  }\n\n  Future<void> _decodifica() async {\n    final immagine = await decodeImageFromList(\n      base64Decode(paesaggio),\n    );\n    if (!mounted) {\n      immagine.dispose();\n      return;\n    }\n    setState(() => _immagine = immagine);\n  }"
+            },
+            {
+              "type": "note",
+              "text": "Premi **Prova** per vedere il quadro finito."
+            }
+          ],
+          "question": {
+            "question": "Perché non decodificare direttamente in `paint`?",
+            "options": [
+              "Quando l'immagine arriva, `paint` ha già finito",
+              "`CustomPainter` non può importare `dart:ui`",
+              "Il canvas accetta solo immagini PNG"
+            ],
+            "answer": 0,
+            "explanation": "`paint` non aspetta la decodifica, quindi l'immagine arriverebbe a disegno già chiuso. Inoltre verrebbe decodificata di nuovo a ogni ridisegno."
+          }
+        },
+        {
+          "title": "Libera la memoria con dispose",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Un `ui.Image` occupa memoria finché non chiami il suo `dispose`. Se l'hai decodificato tu, devi anche liberarlo, nel `dispose` dello `State`.\n\nQuando il widget viene rimosso **durante** la decodifica, però, quel `dispose` è già stato chiamato. Per gestire questo caso controlla `mounted` dopo l'`await`."
+            }
+          ],
+          "question": {
+            "question": "Il widget viene rimosso mentre la decodifica è in corso. Che cosa manca qui?",
+            "options": [
+              "Niente: Flutter ignora il `setState`",
+              "Un `try` attorno alla decodifica",
+              "Se non è più `mounted`: `nuova.dispose()` e `return`"
+            ],
+            "answer": 2,
+            "explanation": "Chiamare `setState` su uno `State` rimosso è un errore. Inoltre la nuova immagine non è ancora nel campo, e se non la liberi lì resta in memoria.",
+            "code": "import 'dart:ui' as ui;\n\nclass QuadroState extends State<StatefulWidget> {\n  ui.Image? foto;\n\n  Future<void> decodifica(Uint8List byte) async {\n    final nuova = await decodeImageFromList(byte);\n    setState(() => foto = nuova);\n  }\n\n  @override\n  Widget build(BuildContext context) => const Text('Quadro');\n}\n"
+          }
+        },
+        {
+          "title": "drawImageRect riceve una sorgente e una destinazione",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "`drawImageRect` riceve due rettangoli:\n\n- la **sorgente** indica quale parte dell'immagine prendere, in pixel dell'immagine\n- la **destinazione** indica dove disegnarla, in pixel del canvas\n\nUn errore comune è scambiarli: si vede un ritaglio strano, oppure niente."
+            },
+            {
+              "type": "code",
+              "title": "Tutta l'immagine, su tutto il canvas",
+              "runtime": "flutter",
+              "code": "import 'dart:convert';\nimport 'dart:ui' as ui;\n\nimport 'package:material_ui/material_ui.dart';\n\n// Un PNG di 12x8 pixel, in base64.\nconst paesaggio =\n    'iVBORw0KGgoAAAANSUhEUgAAAAwAAAAICAIAAABChommAAAALUlE'\n    'QVR42mNovPKLIGLAJfH/lAYQUUMRFuv0ao0gCKciuApc6hjQVGBF'\n    'RCkCAK3+rem6bIOfAAAAAElFTkSuQmCC';\n\nvoid main() {\n  runApp(\n    const MaterialApp(\n      home: Scaffold(body: Center(child: Quadro())),\n    ),\n  );\n}\n\nclass Quadro extends StatefulWidget {\n  const Quadro({super.key});\n\n  @override\n  State<Quadro> createState() => _QuadroState();\n}\n\nclass _QuadroState extends State<Quadro> {\n  ui.Image? _immagine;\n\n  @override\n  void initState() {\n    super.initState();\n    _decodifica();\n  }\n\n  Future<void> _decodifica() async {\n    final immagine = await decodeImageFromList(\n      base64Decode(paesaggio),\n    );\n    if (!mounted) {\n      immagine.dispose();\n      return;\n    }\n    setState(() => _immagine = immagine);\n  }\n\n  @override\n  void dispose() {\n    _immagine?.dispose(); // la memoria è tua: la liberi tu\n    super.dispose();\n  }\n\n  @override\n  Widget build(BuildContext context) {\n    final immagine = _immagine;\n    if (immagine == null) return const Text('Decodifico...');\n    return CustomPaint(\n      painter: Cornice(immagine),\n      size: const Size(240, 160),\n    );\n  }\n}\n\nclass Cornice extends CustomPainter {\n  const Cornice(this.immagine);\n\n  final ui.Image immagine;\n\n  @override\n  void paint(Canvas canvas, Size size) {\n    final tutto = Offset.zero & size;\n    canvas\n      ..drawImageRect(\n        immagine,\n        // Che parte dell'immagine prendo, in pixel suoi...\n        Rect.fromLTWH(\n          0,\n          0,\n          immagine.width.toDouble(),\n          immagine.height.toDouble(),\n        ),\n        // ...e dove la metto, in pixel del canvas.\n        tutto,\n        Paint(),\n      )\n      ..drawRect(\n        tutto.deflate(6),\n        Paint()\n          ..color = Colors.brown\n          ..style = PaintingStyle.stroke\n          ..strokeWidth = 12,\n      );\n  }\n\n  @override\n  bool shouldRepaint(Cornice oldDelegate) =>\n      immagine != oldDelegate.immagine;\n}\n",
+              "focus": "      ..drawImageRect(\n        immagine,\n        // Che parte dell'immagine prendo, in pixel suoi...\n        Rect.fromLTWH(\n          0,\n          0,\n          immagine.width.toDouble(),\n          immagine.height.toDouble(),\n        ),\n        // ...e dove la metto, in pixel del canvas.\n        tutto,\n        Paint(),\n      )"
+            }
+          ],
+          "question": {
+            "question": "La foto è 200x100, e vuoi solo la metà di sinistra. Che cosa va nel buco?",
+            "options": [
+              "`Rect.fromLTWH(100, 0, 100, 100)`",
+              "`Rect.fromLTWH(0, 0, 100, 100)`",
+              "`dove`"
+            ],
+            "answer": 1,
+            "explanation": "Il primo rettangolo è la sorgente, che parte dall'angolo in alto a sinistra ed è larga la metà della foto. Partendo da 100 prenderesti la metà di destra.",
+            "code": "import 'dart:ui' as ui;\n\nvoid meta(Canvas canvas, ui.Image foto, Rect dove) {\n  canvas.drawImageRect(foto, ___, dove, Paint());\n}\n"
+          }
+        },
+        {
+          "title": "Sul canvas il ritaglio lo calcoli tu",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Se i due rettangoli hanno proporzioni diverse, l'immagine si **deforma**. Con il widget bastava `BoxFit.cover` per ottenere il ritaglio giusto, mentre sul canvas devi calcolarlo tu."
+            },
+            {
+              "type": "details",
+              "title": "A che cosa serve drawImage?",
+              "text": "È un metodo più semplice, che disegna tutta l'immagine a grandezza naturale a partire da un punto. Non permette però di ridimensionarla."
+            }
+          ],
+          "question": {
+            "question": "Una foto 300x200, presa intera, finisce in un quadrato 100x100. Come la vedi?",
+            "options": [
+              "Tagliata ai lati",
+              "Con due fasce vuote",
+              "Schiacciata in larghezza"
+            ],
+            "answer": 2,
+            "explanation": "La larghezza diventa un terzo e l'altezza la metà. Per non deformare la foto, prendi un quadrato 200x200 al suo centro."
+          }
+        },
+        {
+          "title": "Un ImageProvider gestisce varianti e cache",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Il modo più diretto per ottenere un asset è chiamare `load` sul bundle e poi `decodeImageFromList`. Questi metodi però non scelgono la variante per la densità dello schermo e non usano la cache delle immagini.\n\nSe ti servono, usa un `ImageProvider`: `resolve` avvia il caricamento e un ascoltatore riceve l'immagine."
+            },
+            {
+              "type": "code",
+              "title": "Con un ImageProvider",
+              "runtime": "none",
+              "code": "import 'package:flutter/widgets.dart';\n\nabstract class ConImmagine<T extends StatefulWidget>\n    extends State<T> {\n  ImageProvider get provider;\n\n  ImageStream? _flusso;\n  ImageInfo? info; // info?.image è il ui.Image da disegnare\n  late final _ascolto = ImageStreamListener(\n    (nuova, _) => setState(() {\n      info?.dispose();\n      info = nuova;\n    }),\n    onError: (errore, _) => debugPrint('Immagine: $errore'),\n  );\n\n  @override\n  void didChangeDependencies() {\n    super.didChangeDependencies();\n    // La configurazione contiene la densità dello schermo.\n    final nuovo = provider.resolve(\n      createLocalImageConfiguration(context),\n    );\n    if (nuovo.key == _flusso?.key) return;\n    _flusso?.removeListener(_ascolto);\n    _flusso = nuovo..addListener(_ascolto);\n  }\n\n  @override\n  void dispose() {\n    _flusso?.removeListener(_ascolto);\n    info?.dispose();\n    super.dispose();\n  }\n}\n",
+              "focus": "  @override\n  void didChangeDependencies() {\n    super.didChangeDependencies();\n    // La configurazione contiene la densità dello schermo.\n    final nuovo = provider.resolve(\n      createLocalImageConfiguration(context),\n    );\n    if (nuovo.key == _flusso?.key) return;\n    _flusso?.removeListener(_ascolto);\n    _flusso = nuovo..addListener(_ascolto);\n  }"
+            },
+            {
+              "type": "details",
+              "title": "Come si carica un asset nel modo più diretto?",
+              "text": "Prima ottieni i byte con `final dati = await DefaultAssetBundle.of(context).load('assets/quadro.png')`.\n\nPoi li decodifichi con `decodeImageFromList(Uint8List.sublistView(dati))`."
+            }
+          ],
+          "question": {
+            "question": "Il quadro è un asset con le cartelle `2.0x` e `3.0x`. Con `load` e `decodeImageFromList`, quale file ottieni?",
+            "options": [
+              "Sempre quello che nomini, su ogni schermo",
+              "Quello giusto per lo schermo",
+              "Sempre quello `3.0x`, il più grande"
+            ],
+            "answer": 0,
+            "explanation": "`load` legge sempre il percorso che indichi. Le varianti vengono scelte dall'`ImageProvider`, a cui passi la configurazione con la densità."
+          }
+        },
+        {
+          "title": "Spesso il canvas non serve",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Per aggiungere una cornice, una scritta o gli angoli tondi bastano `Stack`, `DecoratedBox` e `ClipRRect`, con un normale `Image`.\n\nIl canvas conviene quando disegni sull'immagine in base a dei dati, oppure quando ne usi molti ritagli, come gli sprite di un gioco."
+            }
+          ],
+          "question": {
+            "question": "Quale di questi lavori richiede il canvas?",
+            "options": [
+              "Un titolo bianco sopra la foto di una città",
+              "Il percorso di una corsa, disegnato su una mappa",
+              "Una foto profilo con gli angoli tondi"
+            ],
+            "answer": 1,
+            "explanation": "Il percorso dipende dai dati, perché ogni corsa ha i suoi punti. Per il titolo basta uno `Stack`, per gli angoli `ClipRRect`."
+          }
+        }
+      ],
+      "takeaways": [
+        "Il canvas richiede un `ui.Image` decodificato, non il widget `Image`.",
+        "Decodifica l'immagine nello `State`, passala al pittore e chiama `dispose` quando hai finito.",
+        "`drawImageRect` disegna un ritaglio su un'area del canvas, senza controllare le proporzioni.",
+        "`decodeImageFromList` è il modo più diretto, un `ImageProvider` aggiunge cache e varianti."
+      ],
+      "updates": [],
+      "exercise": {
+        "prompt": "Scrivi il calcolo che fa `BoxFit.cover`, cioè trova il **ritaglio** più grande, centrato, con le proporzioni della destinazione. In questo modo `drawImageRect` non deforma l'immagine.\n\nLa funzione `ritaglio` riceve larghezza e altezza dell'immagine, poi quelle della destinazione. Restituisce posizione e misura del rettangolo sorgente.",
+        "runtime": "dart",
+        "starter": "typedef Riquadro = ({double x, double y, double w, double h});\n\nRiquadro ritaglio(double iw, double ih, double dw, double dh) {\n  throw UnimplementedError();\n}\n\nvoid main() {\n  // Immagine larga in un quadrato: taglia ai lati.\n  verifica(\n    ritaglio(300, 200, 100, 100),\n    (x: 50.0, y: 0.0, w: 200.0, h: 200.0),\n  );\n  // Immagine alta in una fascia larga: taglia sopra e sotto.\n  verifica(\n    ritaglio(400, 600, 200, 100),\n    (x: 0.0, y: 200.0, w: 400.0, h: 200.0),\n  );\n  // Stesse proporzioni: la prende tutta.\n  verifica(\n    ritaglio(640, 320, 100, 50),\n    (x: 0.0, y: 0.0, w: 640.0, h: 320.0),\n  );\n  print('✅ Nessuna deformazione');\n}\n\nvoid verifica(Riquadro trovato, Riquadro atteso) {\n  if (trovato != atteso) {\n    throw StateError('Atteso $atteso, trovato $trovato');\n  }\n}\n",
+        "solution": "typedef Riquadro = ({double x, double y, double w, double h});\n\nRiquadro ritaglio(double iw, double ih, double dw, double dh) {\n  // Quanti pixel dell'immagine per ogni pixel di destinazione:\n  // il minore dei due è il limite.\n  final perLarghezza = iw / dw;\n  final perAltezza = ih / dh;\n  final scala = perLarghezza < perAltezza\n      ? perLarghezza\n      : perAltezza;\n\n  final w = dw * scala;\n  final h = dh * scala;\n  return (x: (iw - w) / 2, y: (ih - h) / 2, w: w, h: h);\n}\n\nvoid main() {\n  // Immagine larga in un quadrato: taglia ai lati.\n  verifica(\n    ritaglio(300, 200, 100, 100),\n    (x: 50.0, y: 0.0, w: 200.0, h: 200.0),\n  );\n  // Immagine alta in una fascia larga: taglia sopra e sotto.\n  verifica(\n    ritaglio(400, 600, 200, 100),\n    (x: 0.0, y: 200.0, w: 400.0, h: 200.0),\n  );\n  // Stesse proporzioni: la prende tutta.\n  verifica(\n    ritaglio(640, 320, 100, 50),\n    (x: 0.0, y: 0.0, w: 640.0, h: 320.0),\n  );\n  print('✅ Nessuna deformazione');\n}\n\nvoid verifica(Riquadro trovato, Riquadro atteso) {\n  if (trovato != atteso) {\n    throw StateError('Atteso $atteso, trovato $trovato');\n  }\n}\n"
+      }
+    }
+  ]
+}

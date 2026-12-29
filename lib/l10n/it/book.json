@@ -1,0 +1,18 @@
+{
+  "title": "Flutter Study",
+  "intro": "I concetti di Flutter Complete Reference 2.0, riscritti e aggiornati a Flutter 3.50 e Dart 3.14. Leggi le lezioni, prova il codice e rispondi alle domande: quelle che sbagli tornano nel ripasso.",
+  "parts": [
+    {
+      "title": "Il linguaggio Dart",
+      "chapters": [1, 2, 3, 4, 5, 6, 7, 8, 9]
+    },
+    {
+      "title": "Il framework Flutter",
+      "chapters": [10, 11, 12, 13, 14, 15, 16, 17, 18, 19]
+    },
+    {
+      "title": "L'ecosistema",
+      "chapters": [20, 21, 22, 23, 24]
+    }
+  ]
+}

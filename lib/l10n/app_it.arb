@@ -1,19 +1,13 @@
 {
   "@@locale": "it",
-  "appTitle": "Flutter Study",
-  "appIntro": "I concetti di Flutter Complete Reference 2.0, riscritti e aggiornati a Flutter 3.50 e Dart 3.14. Leggi, prova il codice, rispondi: gli errori tornano nel ripasso.",
   "lessonsDone": "{done, plural, =1{1 lezione completata} other{{done} lezioni completate}} su {total}",
   "@lessonsDone": { "placeholders": { "done": { "type": "int" }, "total": { "type": "int" } } },
   "nextLesson": "Prossima: {title}",
   "@nextLesson": { "placeholders": { "title": { "type": "String" } } },
   "reviewMissed": "{count, plural, =1{Ripassa 1 domanda} other{Ripassa {count} domande}}",
   "@reviewMissed": { "placeholders": { "count": { "type": "int" } } },
-  "partDart": "Il linguaggio Dart",
-  "partFlutter": "Il framework Flutter",
-  "partEcosystem": "L'ecosistema",
   "chapterNumber": "Capitolo {number}",
   "@chapterNumber": { "placeholders": { "number": { "type": "int" } } },
-  "appendix": "Appendice",
   "lessonDone": "Completata",
   "updated": "Aggiornata",
   "sinceTheBook": "Cosa è cambiato dal libro ({count})",
@@ -49,5 +43,5 @@
   "back": "Indietro",
   "retry": "Riprova",
   "notFound": "Questa pagina non esiste.",
-  "chaptersError": "Non riesco a leggere le lezioni."
+  "bookError": "Non riesco a leggere le lezioni."
 }

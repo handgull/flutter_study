@@ -2,7 +2,6 @@ import 'dart:async';
 import 'dart:developer';
 
 import 'package:flutter_study/di/dependency_injector.dart';
-import 'package:flutter_study/extensions/context_utils.dart';
 import 'package:flutter_study/l10n/app_localizations.dart';
 import 'package:flutter_study/misc/constants.dart';
 import 'package:flutter_study/routers/app_router.dart';
@@ -34,7 +33,6 @@ class _AppState extends State<App> {
     preferences: widget.preferences,
     child: MaterialApp.router(
       debugShowCheckedModeBanner: false,
-      onGenerateTitle: (context) => context.t?.appTitle ?? 'APP_TITLE',
       routeInformationParser: _appRouter.defaultRouteParser(),
       routerDelegate: _appRouter.delegate(),
       localizationsDelegates: const [

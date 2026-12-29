@@ -55,7 +55,32 @@ until you answer it.
 
 ## The lessons
 
-`assets/content/chapter_NN.json`, one file per chapter (24 is the appendix).
+All the texts are in `lib/l10n/`:
+
+- `app_it.arb`: the words of the interface, the same for any book;
+- `it/book.json`: title, introduction, and the parts with their chapters;
+- `it/chapter_NN.json`: the lessons, one file per chapter.
+
 [docs/content_guide.md](docs/content_guide.md) says how to write them. When
 Flutter moves on, update `mise.toml` and run `tool/check_content.dart`: what
 no longer compiles, or is deprecated, fails.
+
+## Another book
+
+Nothing in `lib/**/*.dart` changes. In a copy of this repository:
+
+1. Replace the files of `lib/l10n/it/` with those of the book.
+2. Write its index in `test/fixtures/data/book_index.json`: the tests hold the
+   lessons to it.
+3. Give the app its name in `web/index.html`, `web/manifest.json` and
+   `android/app/src/main/AndroidManifest.xml`, and an `applicationId` of its
+   own in `android/app/build.gradle.kts`, to install it beside this one.
+4. Serve it on another port: the progress is tied to the address.
+
+In another language, say English, also translate `app_it.arb` into
+`app_en.arb`, rename `it/` to `en/`, and name them in `l10n.yaml` and
+`pubspec.yaml`. `test/pages/` looks for the Italian words of the interface.
+
+The playground runs Dart and Flutter only. Code in other languages is shown
+without the "Prova" button and is not checked, and the code of a question is
+always Dart.

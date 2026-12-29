@@ -1,0 +1,1919 @@
+{
+  "number": 8,
+  "title": "Future, Stream e isolate",
+  "summary": "Come Dart esegue più operazioni senza bloccarsi: l'event loop, i Future con async e await, gli stream e, quando serve un altro core, gli isolate.",
+  "lessons": [
+    {
+      "id": "08-01",
+      "title": "L'event loop e l'ordine di esecuzione",
+      "goal": "Prevedere in che ordine gira il codice asincrono, e riconoscere che cosa blocca un'app.",
+      "bookSections": [
+        "8.1",
+        "8.1.1"
+      ],
+      "bookPages": "239-245",
+      "steps": [
+        {
+          "title": "Aspettare senza fermare tutto",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Un cameriere **sincrono** porta l'ordine in cucina e resta fermo finché il piatto non è pronto. Uno **asincrono** lascia l'ordine e intanto serve gli altri tavoli.\n\nAllo stesso modo, il codice asincrono avvia un'operazione, registra che cosa fare con il risultato e prosegue con altro lavoro. Conviene usarlo quando aspettiamo qualcosa di esterno, come la rete, un database, il disco o un timer."
+            }
+          ],
+          "question": {
+            "question": "Per quale di questi lavori conviene il codice asincrono?",
+            "options": [
+              "Ordinare un milione di numeri",
+              "Attendere la risposta di un server",
+              "Calcolare i pixel di un'immagine"
+            ],
+            "answer": 1,
+            "explanation": "Mentre il server lavora, il tuo programma può eseguire altro codice. Negli altri due casi è il tuo codice a fare il calcolo, perciò non c'è un'attesa da sfruttare."
+          }
+        },
+        {
+          "title": "Un isolate ha un solo thread",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Asincrono non vuol dire parallelo. Il codice Dart gira in un **isolate**, che ha una memoria propria e un solo thread, quindi fa una cosa alla volta.\n\nIl programma parte con un solo isolate, il **main isolate**, che quasi sempre è sufficiente. Due isolate non condividono variabili e comunicano con dei messaggi."
+            },
+            {
+              "type": "table",
+              "headers": [
+                "",
+                "Cosa succede durante l'attesa",
+                "Quando usarlo"
+              ],
+              "rows": [
+                [
+                  "Sincrono",
+                  "niente, il thread è occupato",
+                  "operazioni brevi"
+                ],
+                [
+                  "Asincrono",
+                  "l'isolate gestisce altri eventi",
+                  "attese: rete, file, timer"
+                ],
+                [
+                  "Più isolate",
+                  "un altro core esegue il lavoro",
+                  "calcoli lunghi"
+                ]
+              ]
+            }
+          ],
+          "question": {
+            "question": "Perché due isolate non hanno bisogno di un lock?",
+            "options": [
+              "Perché non girano mai nello stesso momento",
+              "Perché il runtime blocca gli oggetti da solo",
+              "Perché nessuno dei due vede gli oggetti dell'altro"
+            ],
+            "answer": 2,
+            "explanation": "Due isolate possono girare insieme su core diversi, ma non esiste un oggetto che entrambi possano modificare. Per questo motivo non servono né lock né semafori."
+          }
+        },
+        {
+          "title": "Prima i microtask, poi un evento",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "L'**event loop** decide quale codice eseguire e lavora con due code. Prima svuota quella dei microtask, poi prende **un** evento, lo esegue fino alla fine e ricomincia. Anche `main` viene eseguito per intero, senza interruzioni.\n\nNegli esempi useremo `Timer.run` per accodare un evento e `scheduleMicrotask` per accodare un microtask."
+            },
+            {
+              "type": "table",
+              "headers": [
+                "Coda",
+                "Che cosa contiene",
+                "Precedenza"
+              ],
+              "rows": [
+                [
+                  "Microtask",
+                  "piccoli lavori interni, come il codice che aspettava un `Future`",
+                  "passa sempre prima"
+                ],
+                [
+                  "Eventi",
+                  "timer, input dell'utente, risposte di rete, richieste di ridisegno",
+                  "uno alla volta"
+                ]
+              ]
+            }
+          ],
+          "question": {
+            "question": "Che cosa stampa?",
+            "options": [
+              "`A / B / C`",
+              "`C / A / B`",
+              "`C / B / A`"
+            ],
+            "answer": 2,
+            "explanation": "`main` viene eseguito fino alla fine. Poi l'event loop svuota la coda dei microtask, e solo dopo passa all'evento del timer.",
+            "code": "import 'dart:async';\n\nvoid main() {\n  Timer.run(() => print('A'));\n  scheduleMicrotask(() => print('B'));\n  print('C');\n}\n"
+          }
+        },
+        {
+          "title": "Un microtask nuovo precede gli eventi in coda",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Tra un evento e l'altro la coda dei microtask viene **sempre** svuotata, compresi quelli appena aggiunti.\n\nNel nostro esempio, il microtask creato dal timer A viene eseguito prima del timer B, che era in coda da prima."
+            },
+            {
+              "type": "code",
+              "title": "L'ordine di eventi e microtask",
+              "runtime": "dart",
+              "code": "import 'dart:async';\n\nvoid main() {\n  Timer.run(() {\n    print('4. evento: timer A');\n    scheduleMicrotask(() => print('5. microtask nato in A'));\n  });\n  Timer.run(() => print('6. evento: timer B'));\n  scheduleMicrotask(() => print('3. microtask'));\n  print('1. main inizia');\n  print('2. main finisce');\n}\n"
+            },
+            {
+              "type": "details",
+              "title": "Mi conviene usare scheduleMicrotask?",
+              "text": "Usalo solo se sai perché ti serve. Se un microtask ne accoda sempre un altro, gli eventi non vengono mai eseguiti e l'app si blocca.\n\nNon fare affidamento nemmeno sull'ordine esatto fra i microtask di `Future` diversi, perché è un dettaglio che può cambiare da una versione all'altra."
+            },
+            {
+              "type": "details",
+              "title": "Quando finisce il programma?",
+              "text": "Il programma finisce quando le code sono vuote e non resta nulla in sospeso, come un timer attivo o una porta aperta."
+            }
+          ],
+          "question": {
+            "question": "Che cosa stampa?",
+            "options": [
+              "`B / C / A`",
+              "`B / A / C`",
+              "`A / B / C`"
+            ],
+            "answer": 0,
+            "explanation": "C viene aggiunto mentre la coda dei microtask si sta svuotando, quindi parte in quello stesso giro. L'evento A viene dopo.",
+            "code": "import 'dart:async';\n\nvoid main() {\n  Timer.run(() => print('A'));\n  scheduleMicrotask(() {\n    print('B');\n    scheduleMicrotask(() => print('C'));\n  });\n}\n"
+          }
+        },
+        {
+          "title": "Un calcolo lungo blocca gli altri eventi",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Se una funzione calcola per 400 ms, in quel tempo nessun altro evento viene gestito. In Flutter questo significa tap ignorati e animazioni ferme, perché a 60 Hz serve un frame ogni 16 ms circa.\n\nLa regola generale è **non occupare il thread** con calcoli lunghi."
+            },
+            {
+              "type": "code",
+              "title": "Un timer eseguito in ritardo",
+              "runtime": "dart",
+              "code": "import 'dart:async';\n\nvoid main() {\n  final clock = Stopwatch()..start();\n\n  Timer(const Duration(milliseconds: 50), () {\n    print('timer da 50 ms: scatta a ${clock.elapsedMilliseconds}');\n  });\n\n  // Il thread è occupato: il timer è pronto ma nessuno lo serve.\n  while (clock.elapsedMilliseconds < 400) {}\n  print('main libera il thread a ${clock.elapsedMilliseconds}');\n}\n",
+              "focus": "  Timer(const Duration(milliseconds: 50), () {\n    print('timer da 50 ms: scatta a ${clock.elapsedMilliseconds}');\n  });\n\n  // Il thread è occupato: il timer è pronto ma nessuno lo serve.\n  while (clock.elapsedMilliseconds < 400) {}\n  print('main libera il thread a ${clock.elapsedMilliseconds}');"
+            }
+          ],
+          "question": {
+            "question": "Che cosa stampa?",
+            "options": [
+              "`timer / main`",
+              "`main / timer`",
+              "`main`"
+            ],
+            "answer": 1,
+            "explanation": "Il codice in esecuzione non viene mai interrotto. Il timer entra in coda dopo 10 ms, ma il suo callback viene eseguito solo quando `main` libera il thread.",
+            "code": "import 'dart:async';\n\nvoid main() {\n  final clock = Stopwatch()..start();\n  Timer(const Duration(milliseconds: 10), () => print('timer'));\n\n  while (clock.elapsedMilliseconds < 100) {}\n  print('main');\n}\n"
+          }
+        }
+      ],
+      "takeaways": [
+        "Un isolate ha un solo thread e una memoria propria, non condivisa, quindi non servono lock.",
+        "L'event loop svuota la coda dei microtask, esegue un evento per intero e poi ricomincia.",
+        "Il codice asincrono è utile quando si aspetta. Un calcolo lungo blocca il thread anche dentro una funzione `async`."
+      ],
+      "exercise": {
+        "prompt": "Le tre righe di `schedule` partono tutte subito. Falle partire in momenti diversi: `sync` subito, `microtask` prima di ogni evento, `event` al giro successivo dell'event loop.\n\nNon spostare le righe: cambia solo **come** vengono eseguite.",
+        "runtime": "dart",
+        "starter": "import 'dart:async';\n\nvoid schedule(List<String> log) {\n  // TODO: non spostare le righe, decidi quando farle partire.\n  log.add('event');\n  log.add('microtask');\n  log.add('sync');\n}\n\nFuture<void> main() async {\n  final log = <String>[];\n\n  schedule(log);\n  expectLog(log, 'sync', 'appena schedule ritorna');\n\n  await Future<void>.microtask(() {});\n  expectLog(log, 'sync microtask', 'dopo i microtask');\n\n  await Future.pause(const Duration(milliseconds: 10));\n  expectLog(log, 'sync microtask event', 'dopo gli eventi');\n\n  print('✅ Ogni riga è partita al momento giusto');\n}\n\nvoid expectLog(List<String> log, String expected, String when) {\n  if (log.join(' ') == expected) return;\n  throw StateError('$when: atteso \"$expected\", trovato $log');\n}\n",
+        "solution": "import 'dart:async';\n\nvoid schedule(List<String> log) {\n  Timer.run(() => log.add('event'));\n  scheduleMicrotask(() => log.add('microtask'));\n  log.add('sync');\n}\n\nFuture<void> main() async {\n  final log = <String>[];\n\n  schedule(log);\n  expectLog(log, 'sync', 'appena schedule ritorna');\n\n  await Future<void>.microtask(() {});\n  expectLog(log, 'sync microtask', 'dopo i microtask');\n\n  await Future.pause(const Duration(milliseconds: 10));\n  expectLog(log, 'sync microtask event', 'dopo gli eventi');\n\n  print('✅ Ogni riga è partita al momento giusto');\n}\n\nvoid expectLog(List<String> log, String expected, String when) {\n  if (log.join(' ') == expected) return;\n  throw StateError('$when: atteso \"$expected\", trovato $log');\n}\n"
+      }
+    },
+    {
+      "id": "08-02",
+      "title": "Creare un Future",
+      "goal": "Scegliere come creare un Future e trasformare un callback in un'operazione che si può attendere.",
+      "bookSections": [
+        "8.2",
+        "8.2.1",
+        "8.2.3"
+      ],
+      "bookPages": "245-251, 255-256",
+      "steps": [
+        {
+          "title": "Un Future è un risultato che arriva dopo",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Un `Future<T>` rappresenta il risultato di un'operazione asincrona. È come lo scontrino del bar, che ricevi subito mentre il caffè arriva dopo.\n\nDi solito un `Future` nasce **incompleto**. Si completa una volta sola, con un valore di tipo `T` o con un errore, e poi non può più cambiare. Per usare il valore puoi registrare un callback con `then` oppure attenderlo con `await`."
+            },
+            {
+              "type": "details",
+              "title": "Un Future crea un thread?",
+              "text": "No. Un `Future` divide un lavoro in un prima e un dopo, e nell'intervallo l'event loop gestisce altri eventi."
+            }
+          ],
+          "question": {
+            "question": "Che cosa stampa?",
+            "options": [
+              "`true`",
+              "`false`",
+              "Non compila: manca `await`"
+            ],
+            "answer": 1,
+            "explanation": "La variabile contiene un `Future<int>` e non il numero. Per ottenere 42 devi scrivere `await ask()`.",
+            "code": "Future<int> ask() async => 42;\n\nvoid main() {\n  final Object answer = ask();\n  print(answer is int);\n}\n"
+          }
+        },
+        {
+          "title": "Per un valore pronto c'è syncValue",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Di solito non costruiamo un `Future` a mano, perché basta marcare la funzione con `async` e Dart lo crea per noi. I costruttori servono per i casi particolari."
+            },
+            {
+              "type": "table",
+              "headers": [
+                "Costruttore",
+                "Che cosa fa",
+                "Quando serve"
+              ],
+              "rows": [
+                [
+                  "`Future.syncValue(x)`",
+                  "già completo con `x`",
+                  "hai già il valore e devi restituire un `Future`"
+                ],
+                [
+                  "`Future.value(x)`",
+                  "come sopra, ma `x` può essere un altro `Future`",
+                  "ricevi un `FutureOr`, che vedremo tra poco"
+                ],
+                [
+                  "`Future.error(e)`",
+                  "si completa con un errore",
+                  "test, casi non validi"
+                ],
+                [
+                  "`Future.pause(d)`",
+                  "aspetta `d`, senza eseguire nulla",
+                  "una pausa"
+                ],
+                [
+                  "`Future.delayed(d, f)`",
+                  "esegue `f` dopo `d`",
+                  "un ritardo con un risultato"
+                ]
+              ]
+            }
+          ],
+          "question": {
+            "question": "Il tema è già in memoria, ma `read` deve restituire un `Future`. Che cosa va nel buco?",
+            "options": [
+              "`_theme`",
+              "`await _theme`",
+              "`Future.syncValue(_theme)`"
+            ],
+            "answer": 2,
+            "explanation": "Questo costruttore crea un `Future` già completo. Una `String` da sola non è un `Future`, e `await` si può usare solo in una funzione `async`.",
+            "code": "class Settings {\n  final _theme = 'scuro';\n\n  Future<String> read() => ___;\n}\n"
+          }
+        },
+        {
+          "title": "Tre costruttori per decidere quando eseguire una funzione",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Questi costruttori ricevono una funzione `f` e la eseguono in momenti diversi."
+            },
+            {
+              "type": "table",
+              "headers": [
+                "Costruttore",
+                "Quando esegue `f`",
+                "Quando serve"
+              ],
+              "rows": [
+                [
+                  "`Future.sync(f)`",
+                  "subito, e ne cattura gli errori",
+                  "`f` può lanciare o essere asincrona"
+                ],
+                [
+                  "`Future.microtask(f)`",
+                  "prima del prossimo evento",
+                  "quasi mai"
+                ],
+                [
+                  "`Future(f)`",
+                  "come evento",
+                  "raro: di solito basta `async`"
+                ]
+              ]
+            }
+          ],
+          "question": {
+            "question": "Che cosa stampa?",
+            "options": [
+              "`C / D / B / A`",
+              "`D / C / B / A`",
+              "`A / B / C / D`"
+            ],
+            "answer": 0,
+            "explanation": "`Future.sync` esegue la funzione durante la chiamata, quindi C viene stampato prima di D. Quando `main` è finito, il microtask B viene eseguito prima dell'evento A.",
+            "code": "void main() {\n  Future(() => print('A'));\n  Future.microtask(() => print('B'));\n  Future.sync(() => print('C'));\n  print('D');\n}\n"
+          }
+        },
+        {
+          "title": "FutureOr accetta un valore o un Future",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Nel nostro esempio, se il prezzo è in cache possiamo restituirlo subito, altrimenti dobbiamo scaricarlo. Il tipo adatto è `FutureOr<T>`, usato da molte API, che può contenere un `T` disponibile subito oppure un `Future<T>` che lo darà più tardi.\n\n`await` funziona con entrambi, quindi chi chiama non deve distinguere."
+            },
+            {
+              "type": "code",
+              "title": "Un prezzo dalla cache o dalla rete",
+              "runtime": "dart",
+              "code": "import 'dart:async';\n\nclass PriceCache {\n  final _prices = <String, int>{'caffè': 120};\n\n  FutureOr<int> priceOf(String item) =>\n      _prices[item] ?? _download(item);\n\n  Future<int> _download(String item) async {\n    await Future.pause(const Duration(milliseconds: 200));\n    return _prices[item] = item.length * 100;\n  }\n}\n\nFuture<void> main() async {\n  final cache = PriceCache();\n  for (final item in ['caffè', 'torta', 'torta']) {\n    final answer = cache.priceOf(item);\n    final how = answer is Future<int> ? 'scaricato' : 'in cache';\n    print('$item: ${await answer} ($how)');\n  }\n}\n",
+              "focus": "class PriceCache {\n  final _prices = <String, int>{'caffè': 120};\n\n  FutureOr<int> priceOf(String item) =>\n      _prices[item] ?? _download(item);\n\n  Future<int> _download(String item) async {\n    await Future.pause(const Duration(milliseconds: 200));\n    return _prices[item] = item.length * 100;\n  }\n}"
+            },
+            {
+              "type": "details",
+              "title": "Posso implementare FutureOr?",
+              "text": "No, perché è un tipo speciale del linguaggio e nessuna classe può estenderlo o implementarlo."
+            }
+          ],
+          "question": {
+            "question": "Che cosa va nel buco?",
+            "options": [
+              "`price as int`",
+              "`await price`",
+              "`price.then((p) => p)`"
+            ],
+            "answer": 1,
+            "explanation": "`await` accetta sia un `int` sia un `Future<int>`. Il cast lancia un'eccezione quando arriva un `Future`, e il metodo `then` non esiste su `int`.",
+            "code": "Future<void> show(FutureOr<int> price) async {\n  final cents = ___;\n  print('Totale: ${cents + 50}');\n}\n"
+          }
+        },
+        {
+          "title": "Da un callback a un Future",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Alcune vecchie librerie comunicano il risultato con un callback. In questo caso `async` non basta, perché non c'è nulla da attendere.\n\nUn `Completer<T>` crea un `Future` che completi tu. Restituisci subito `completer.future` e più tardi, dal callback, chiami `complete` o `completeError`."
+            },
+            {
+              "type": "code",
+              "title": "Attendere la lettura dello scanner",
+              "runtime": "dart",
+              "code": "import 'dart:async';\n\n/// Una libreria a callback che non possiamo modificare.\nvoid scan({\n  required bool dirtyLens,\n  required void Function(String code) onCode,\n  required void Function(String reason) onFailure,\n}) {\n  Timer(const Duration(milliseconds: 100), () {\n    dirtyLens ? onFailure('lente sporca') : onCode('8001234');\n  });\n}\n\nFuture<String> scanCode({bool dirtyLens = false}) {\n  final completer = Completer<String>();\n  scan(\n    dirtyLens: dirtyLens,\n    onCode: completer.complete,\n    onFailure: (reason) =>\n        completer.completeError(StateError(reason)),\n  );\n  return completer.future;\n}\n\nFuture<void> main() async {\n  print('letto: ${await scanCode()}');\n  try {\n    await scanCode(dirtyLens: true);\n  } on StateError catch (e) {\n    print('errore: ${e.message}');\n  }\n}\n",
+              "focus": "Future<String> scanCode({bool dirtyLens = false}) {\n  final completer = Completer<String>();\n  scan(\n    dirtyLens: dirtyLens,\n    onCode: completer.complete,\n    onFailure: (reason) =>\n        completer.completeError(StateError(reason)),\n  );\n  return completer.future;\n}"
+            }
+          ],
+          "question": {
+            "question": "In quale situazione serve un `Completer`?",
+            "options": [
+              "Restituire una costante da un metodo asincrono",
+              "Attendere due `Future` insieme",
+              "Attendere la fine di un'animazione che avvisa con un callback"
+            ],
+            "answer": 2,
+            "explanation": "Qui non esiste ancora un `Future`, quindi devi crearlo e completarlo tu. Per una costante basta `Future.syncValue`, mentre per attendere due `Future` insieme c'è `.wait`, che vedremo nella prossima lezione."
+          }
+        },
+        {
+          "title": "Un Completer si completa una volta sola",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Completare due volte lo stesso `Completer` lancia l'errore `Bad state: Future already completed`. Se il callback può essere chiamato di nuovo, per esempio con un doppio tocco, controlla prima `completer.isCompleted`.\n\nRicorda anche di completarlo in ogni ramo, altrimenti chi attende resta fermo per sempre, senza alcun errore."
+            }
+          ],
+          "question": {
+            "question": "Che cosa stampa?",
+            "options": [
+              "`ok`",
+              "`già completato`",
+              "`ok / già completato`"
+            ],
+            "answer": 1,
+            "explanation": "Il secondo `complete` lancia uno `StateError`, quindi `ok` non viene stampato. Chi attende il `Future` riceve comunque 1.",
+            "code": "import 'dart:async';\n\nvoid main() {\n  final completer = Completer<int>()..complete(1);\n  try {\n    completer.complete(2);\n    print('ok');\n  } on StateError {\n    print('già completato');\n  }\n}\n"
+          }
+        }
+      ],
+      "takeaways": [
+        "Un `Future` si completa una volta sola, con un valore o con un errore.",
+        "Di solito basta scrivere una funzione `async`. I costruttori servono per i casi particolari.",
+        "Usa `Future.syncValue` per un valore già pronto e `Future.pause` per aspettare.",
+        "`Completer` trasforma un callback in un `Future` che puoi attendere."
+      ],
+      "updates": [
+        {
+          "kind": "added",
+          "since": "Dart 3.10",
+          "text": "Per un valore già pronto il libro usa `Future.value`. Oggi c'è `Future.syncValue`, che non accetta un altro `Future`. Così è sempre già completo e non può nascondere un errore. Dal 3.14 puoi attivare il lint `future_sync_value`, che ne suggerisce l'uso.",
+          "url": "https://api.dart.dev/dart-async/Future/Future.syncValue.html"
+        },
+        {
+          "kind": "added",
+          "since": "Dart 3.13",
+          "text": "Per aspettare, il libro usa `Future.delayed` senza callback. `Future.pause(durata)` serve solo a questo ed è di tipo `Future<void>`. La documentazione di `Future.delayed` chiede ormai di passare sempre il callback.",
+          "url": "https://api.dart.dev/dart-async/Future/pause.html"
+        }
+      ],
+      "exercise": {
+        "prompt": "`RatingDialog` comunica il risultato con due callback. Completa `waitForVote` in modo che:\n\n- il `Future` restituisca le stelle del **primo** voto;\n- un doppio tocco non dia errore;\n- se la finestra si chiude, il `Future` si completi con uno `StateError`.",
+        "runtime": "dart",
+        "starter": "import 'dart:async';\n\nclass RatingDialog {\n  void Function(int stars)? onVote;\n  void Function()? onDismiss;\n}\n\nFuture<int> waitForVote(RatingDialog dialog) {\n  // TODO: collega onVote e onDismiss a un Completer.\n  throw UnimplementedError();\n}\n\nFuture<void> main() async {\n  final tapped = RatingDialog();\n  final vote = waitForVote(tapped);\n  tapped.onVote!(4);\n  tapped.onVote!(5); // doppio tocco\n  final stars = await vote;\n  if (stars != 4) {\n    throw StateError('Conta il primo voto: atteso 4, non $stars');\n  }\n\n  final closed = RatingDialog();\n  final missing = waitForVote(closed);\n  closed.onDismiss!();\n  var failed = false;\n  try {\n    await missing;\n  } on StateError {\n    failed = true;\n  }\n  if (!failed) {\n    throw StateError('Chiudere senza votare deve dare errore');\n  }\n\n  print('✅ Voto, doppio tocco e chiusura gestiti');\n}\n",
+        "solution": "import 'dart:async';\n\nclass RatingDialog {\n  void Function(int stars)? onVote;\n  void Function()? onDismiss;\n}\n\nFuture<int> waitForVote(RatingDialog dialog) {\n  final completer = Completer<int>();\n  dialog\n    ..onVote = (stars) {\n      if (!completer.isCompleted) completer.complete(stars);\n    }\n    ..onDismiss = () {\n      if (completer.isCompleted) return;\n      completer.completeError(StateError('Nessun voto'));\n    };\n  return completer.future;\n}\n\nFuture<void> main() async {\n  final tapped = RatingDialog();\n  final vote = waitForVote(tapped);\n  tapped.onVote!(4);\n  tapped.onVote!(5); // doppio tocco\n  final stars = await vote;\n  if (stars != 4) {\n    throw StateError('Conta il primo voto: atteso 4, non $stars');\n  }\n\n  final closed = RatingDialog();\n  final missing = waitForVote(closed);\n  closed.onDismiss!();\n  var failed = false;\n  try {\n    await missing;\n  } on StateError {\n    failed = true;\n  }\n  if (!failed) {\n    throw StateError('Chiudere senza votare deve dare errore');\n  }\n\n  print('✅ Voto, doppio tocco e chiusura gestiti');\n}\n"
+      }
+    },
+    {
+      "id": "08-03",
+      "title": "async, await ed errori",
+      "goal": "Scrivere codice asincrono leggibile, gestirne gli errori e attendere più operazioni insieme.",
+      "bookSections": [
+        "8.2.2",
+        "8.D2"
+      ],
+      "bookPages": "251-255, 281-282",
+      "steps": [
+        {
+          "title": "await aspetta senza bloccare il thread",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "`await` attende un `Future` e restituisce il suo valore. Il codice che segue diventa il callback di `then`, quindi la funzione si sospende ma il thread resta libero. Puoi usare `await` solo in una funzione `async`.\n\nUna funzione `async` viene eseguita **subito** fino al primo `await`. A quel punto restituisce il suo `Future` a chi l'ha chiamata."
+            },
+            {
+              "type": "code",
+              "title": "Un'attesa che non blocca il thread",
+              "code": "Future<int> stock(String item) async {\n  await Future.pause(const Duration(milliseconds: 100));\n  return item.length;\n}\n\nFuture<void> main() async {\n  print('chiedo...');\n  final pieces = await stock('mela');\n  print('$pieces pezzi');\n}\n",
+              "runtime": "dart"
+            }
+          ],
+          "question": {
+            "question": "Che cosa stampa?",
+            "options": [
+              "`C / A / B`",
+              "`A / B / C`",
+              "`A / C / B`"
+            ],
+            "answer": 2,
+            "explanation": "`f` parte subito e stampa A. Al primo `await` il controllo torna a `main`, che prosegue e stampa C. B viene stampato quando la pausa è finita.",
+            "code": "Future<void> f() async {\n  print('A');\n  await Future.pause();\n  print('B');\n}\n\nvoid main() {\n  f();\n  print('C');\n}\n"
+          }
+        },
+        {
+          "title": "Con await gli errori si gestiscono con try",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Quando usi `await` puoi gestire gli errori con `try`, come nel codice sincrono. `await` prende il posto di `.then`, `catch` di `.catchError` e `finally` di `.whenComplete`."
+            },
+            {
+              "type": "code",
+              "title": "Lo stesso flusso con then e con await",
+              "runtime": "dart",
+              "code": "Future<int> stock(String item) async {\n  await Future.pause(const Duration(milliseconds: 100));\n  if (item.isEmpty) throw ArgumentError('nome vuoto');\n  return item.length;\n}\n\nFuture<void> withThen(String item) => stock(item)\n    .then((n) => print('then: $n pezzi'))\n    .catchError((Object e) => print('then: $e'))\n    .whenComplete(() => print('then: chiudo'));\n\nFuture<void> withAwait(String item) async {\n  try {\n    print('await: ${await stock(item)} pezzi');\n  } on ArgumentError catch (e) {\n    print('await: $e');\n  } finally {\n    print('await: chiudo');\n  }\n}\n\nFuture<void> main() async {\n  await withThen('mela');\n  await withThen('');\n  await withAwait('mela');\n  await withAwait('');\n}\n",
+              "focus": "Future<void> withThen(String item) => stock(item)\n    .then((n) => print('then: $n pezzi'))\n    .catchError((Object e) => print('then: $e'))\n    .whenComplete(() => print('then: chiudo'));\n\nFuture<void> withAwait(String item) async {\n  try {\n    print('await: ${await stock(item)} pezzi');\n  } on ArgumentError catch (e) {\n    print('await: $e');\n  } finally {\n    print('await: chiudo');\n  }\n}"
+            },
+            {
+              "type": "details",
+              "title": "Perché le guide consigliano await?",
+              "text": "I due stili si equivalgono, ma con `await` il codice si legge dall'alto in basso e con `on Tipo catch (e)` scegli quali errori gestire.\n\nNelle catene, se il callback di `then` restituisce un altro `Future`, il `then` successivo ne aspetta il risultato. Così puoi eseguire più passaggi in sequenza."
+            }
+          ],
+          "question": {
+            "question": "Che cosa stampa?",
+            "options": [
+              "`vuoto`",
+              "`vuoto / chiudo`",
+              "`chiudo / vuoto`"
+            ],
+            "answer": 1,
+            "explanation": "L'errore viene lanciato prima che `print` possa stampare, e passa al `catch`. Il `finally` viene eseguito sempre, e per ultimo.",
+            "code": "Future<int> stock() async => throw StateError('vuoto');\n\nFuture<void> main() async {\n  try {\n    print(await stock());\n  } on StateError catch (e) {\n    print(e.message);\n  } finally {\n    print('chiudo');\n  }\n}\n"
+          }
+        },
+        {
+          "title": "Due await consecutivi procedono in sequenza",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "La seconda richiesta parte solo quando la prima è finita, perciò tre richieste da 300 ms durano 900 ms.\n\nSe sono indipendenti, puoi avviarle insieme e attenderle con `.wait`, così bastano 300 ms. Funziona su una lista di `Future` e su un record, che conserva il tipo di ogni risultato."
+            },
+            {
+              "type": "code",
+              "title": "Prima in sequenza, poi insieme",
+              "runtime": "dart",
+              "code": "Future<T> fetch<T>(String what, T value) async {\n  print('  parte: $what');\n  await Future.pause(const Duration(milliseconds: 200));\n  return value;\n}\n\nFuture<void> main() async {\n  final clock = Stopwatch()..start();\n\n  final name = await fetch('nome', 'Ada');\n  final points = await fetch('punti', 40);\n  print('$name $points in ${clock.elapsedMilliseconds} ms');\n\n  clock.reset();\n  final (name2, points2) = await (\n    fetch('nome', 'Ada'),\n    fetch('punti', 40),\n  ).wait;\n  print('$name2 $points2 in ${clock.elapsedMilliseconds} ms');\n}\n",
+              "focus": "  final name = await fetch('nome', 'Ada');\n  final points = await fetch('punti', 40);\n  print('$name $points in ${clock.elapsedMilliseconds} ms');\n\n  clock.reset();\n  final (name2, points2) = await (\n    fetch('nome', 'Ada'),\n    fetch('punti', 40),\n  ).wait;\n  print('$name2 $points2 in ${clock.elapsedMilliseconds} ms');"
+            },
+            {
+              "type": "details",
+              "title": "Che cosa scrivo prima di un await?",
+              "text": "Conviene scrivere ciò che deve partire subito, perché un `await` fa aspettare tutte le righe che lo seguono, anche quelle che non dipendono dal suo risultato."
+            }
+          ],
+          "question": {
+            "question": "`+` indica che un lavoro inizia, `-` che finisce. Che cosa stampa?",
+            "options": [
+              "`+1 / +2 / -1 / -2`",
+              "`+1 / -1 / +2 / -2`",
+              "`+1 / +2 / -2 / -1`"
+            ],
+            "answer": 0,
+            "explanation": "Con `.wait` entrambe le operazioni partono prima che una finisca. Con due `await` separati avresti visto `+1`, `-1`, `+2`, `-2`. Il numero di core non conta, perché è tempo di attesa.",
+            "code": "Future<void> work(int id) async {\n  print('+$id');\n  await Future.pause(Duration(milliseconds: id * 20));\n  print('-$id');\n}\n\nFuture<void> main() async {\n  await [work(1), work(2)].wait;\n}\n"
+          }
+        },
+        {
+          "title": "Gestire un Future che fallisce o tarda",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Un `Future` non si può annullare, quindi allo scadere di un `timeout` smetti solo di aspettarlo."
+            },
+            {
+              "type": "table",
+              "headers": [
+                "Strumento",
+                "Che cosa fa"
+              ],
+              "rows": [
+                [
+                  "`[a, b].wait`",
+                  "aspetta tutti. Se uno fallisce lancia un `ParallelWaitError`, con i valori riusciti e gli errori"
+                ],
+                [
+                  "`Future.wait(lista)`",
+                  "aspetta tutti, ma riporta solo il primo errore. Con `eagerError: true` lo fa subito, senza aspettare gli altri"
+                ],
+                [
+                  "`Future.any(lista)`",
+                  "prende il primo che si completa"
+                ],
+                [
+                  "`future.timeout(durata)`",
+                  "lancia una `TimeoutException` se tarda troppo"
+                ]
+              ]
+            }
+          ],
+          "question": {
+            "question": "Che cosa stampa?",
+            "options": [
+              "`tardi`",
+              "`salvato`",
+              "`tardi / salvato`"
+            ],
+            "answer": 2,
+            "explanation": "`timeout` agisce solo sull'attesa. Il salvataggio era già partito e arriva comunque alla fine.",
+            "code": "import 'dart:async';\n\nFuture<void> save() async {\n  await Future.pause(const Duration(milliseconds: 80));\n  print('salvato');\n}\n\nFuture<void> main() async {\n  try {\n    await save().timeout(const Duration(milliseconds: 20));\n  } on TimeoutException {\n    print('tardi');\n  }\n}\n"
+          }
+        },
+        {
+          "title": "Dentro un try, scrivi return await",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Senza `await` la funzione esce dal `try` e restituisce un `Future` ancora incompleto. Se questo fallisce, il `catch` non può più intervenire e l'errore arriva a chi ha chiamato la funzione.\n\nL'analizzatore segnala il problema con l'avviso `unawaited_return_in_try_block`."
+            },
+            {
+              "type": "code",
+              "title": "Gestire l'errore con return await",
+              "runtime": "dart",
+              "code": "Future<int> charge() async => throw StateError('carta scaduta');\n\nFuture<int> chargeOrZero() async {\n  try {\n    // return charge(); // avviso: unawaited_return_in_try_block\n    return await charge();\n  } on StateError catch (e) {\n    print('gestito: ${e.message}');\n    return 0;\n  }\n}\n\nFuture<void> main() async {\n  print('addebito: ${await chargeOrZero()}');\n}\n",
+              "focus": "Future<int> chargeOrZero() async {\n  try {\n    // return charge(); // avviso: unawaited_return_in_try_block\n    return await charge();\n  } on StateError catch (e) {\n    print('gestito: ${e.message}');\n    return 0;\n  }\n}"
+            }
+          ],
+          "question": {
+            "question": "Se `read` fallisce il saldo deve essere 0. Che cosa va nel buco?",
+            "options": [
+              "`read()`",
+              "`await read()`",
+              "`Future.sync(read)`"
+            ],
+            "answer": 1,
+            "explanation": "Con `await` la funzione resta dentro il `try` finché non arriva il risultato. Negli altri due casi esce subito, e l'errore non viene gestito.",
+            "code": "Future<int> balance(Future<int> Function() read) async {\n  try {\n    return ___;\n  } on StateError {\n    return 0;\n  }\n}\n"
+          }
+        },
+        {
+          "title": "Restituisci Future<void>, non void",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Una funzione `async` restituisce sempre un `Future`, e il tipo di ritorno deve poterlo contenere. Per esempio, `int f() async` non compila.\n\nL'eccezione è `void`, che è ammesso, ma chi chiama non può attendere la fine né gestire gli errori. Conviene quindi scrivere `Future<void>`, anche per `main`."
+            }
+          ],
+          "question": {
+            "question": "Compila?",
+            "options": [
+              "Non compila: il tipo deve essere `Future<String>`",
+              "Sì: senza `await` non serve un `Future`",
+              "Non compila: una freccia non può essere `async`"
+            ],
+            "answer": 0,
+            "explanation": "Il tipo di ritorno dipende da `async`, anche quando nel corpo non c'è un `await`. La sintassi con la freccia è ammessa.",
+            "code": "String title() async => 'ciao';\n"
+          }
+        },
+        {
+          "title": "Un lint trova gli await dimenticati",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Dimenticare un `await` è l'errore asincrono più comune. Il codice prosegue senza aspettare, e gli errori non arrivano dove li gestisci.\n\nPer trovare questi casi attiva il lint `unawaited_futures`. Se vuoi ignorare il risultato di proposito, indicalo con `unawaited(...)`."
+            }
+          ],
+          "question": {
+            "question": "Che cosa stampa?",
+            "options": [
+              "`[salvato]`",
+              "`[]`",
+              "Non compila: manca `await`"
+            ],
+            "answer": 1,
+            "explanation": "`save` si sospende al suo `await` e `main` prosegue, quindi stampa la lista quando è ancora vuota. Con `await save(log)` vedresti `[salvato]`.",
+            "code": "Future<void> save(List<String> log) async {\n  await Future.pause();\n  log.add('salvato');\n}\n\nFuture<void> main() async {\n  final log = <String>[];\n  save(log);\n  print(log);\n}\n"
+          }
+        }
+      ],
+      "takeaways": [
+        "Il codice che segue un `await` aspetta che il risultato sia pronto.",
+        "Se più operazioni sono indipendenti, avviale insieme e usa `.wait` su una lista o su un record.",
+        "Dentro un `try` scrivi `return await`, altrimenti il `catch` non riceve l'errore.",
+        "Una funzione `async` che non ha un risultato restituisce `Future<void>`, non `void`."
+      ],
+      "updates": [
+        {
+          "kind": "added",
+          "since": "Dart 3.0",
+          "text": "Per attendere più operazioni insieme il libro mostra solo `Future.wait`. Dalla stessa versione di Dart esiste anche `.wait` su liste e record di `Future`. I tipi restano distinti e, in caso di errore, `ParallelWaitError` conserva anche i risultati riusciti.",
+          "url": "https://api.dart.dev/dart-async/FutureIterable/wait.html"
+        }
+      ],
+      "exercise": {
+        "prompt": "`summary` fa tre richieste una dopo l'altra. Falle partire **insieme**, senza cambiare il testo che restituisce.\n\n`Api` conta le chiamate aperte nello stesso momento, che devono essere 3.",
+        "runtime": "dart",
+        "starter": "class Api {\n  int _open = 0;\n  int maxOpen = 0;\n\n  Future<T> get<T>(T value) async {\n    _open++;\n    if (_open > maxOpen) maxOpen = _open;\n    await Future.pause(const Duration(milliseconds: 50));\n    _open--;\n    return value;\n  }\n}\n\nFuture<String> summary(Api api) async {\n  // TODO: fai partire le tre richieste insieme.\n  final name = await api.get('Ada');\n  final orders = await api.get(3);\n  final vip = await api.get(true);\n  return '$name: $orders ordini${vip ? ', VIP' : ''}';\n}\n\nFuture<void> main() async {\n  final api = Api();\n  final text = await summary(api);\n\n  if (text != 'Ada: 3 ordini, VIP') {\n    throw StateError('Testo sbagliato: $text');\n  }\n  if (api.maxOpen != 3) {\n    throw StateError('Aperte insieme: ${api.maxOpen}, attese 3');\n  }\n  print('✅ Tre richieste insieme: $text');\n}\n",
+        "solution": "class Api {\n  int _open = 0;\n  int maxOpen = 0;\n\n  Future<T> get<T>(T value) async {\n    _open++;\n    if (_open > maxOpen) maxOpen = _open;\n    await Future.pause(const Duration(milliseconds: 50));\n    _open--;\n    return value;\n  }\n}\n\nFuture<String> summary(Api api) async {\n  final (name, orders, vip) = await (\n    api.get('Ada'),\n    api.get(3),\n    api.get(true),\n  ).wait;\n  return '$name: $orders ordini${vip ? ', VIP' : ''}';\n}\n\nFuture<void> main() async {\n  final api = Api();\n  final text = await summary(api);\n\n  if (text != 'Ada: 3 ordini, VIP') {\n    throw StateError('Testo sbagliato: $text');\n  }\n  if (api.maxOpen != 3) {\n    throw StateError('Aperte insieme: ${api.maxOpen}, attese 3');\n  }\n  print('✅ Tre richieste insieme: $text');\n}\n"
+      }
+    },
+    {
+      "id": "08-04",
+      "title": "Stream e generatori",
+      "goal": "Produrre una sequenza di valori con async* o sync*, e consumarla nel modo giusto.",
+      "bookSections": [
+        "8.3",
+        "8.3.1",
+        "8.3.4"
+      ],
+      "bookPages": "256-261, 266-267",
+      "steps": [
+        {
+          "title": "Uno Stream emette molti valori nel tempo",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Uno **stream** è una sequenza di valori distribuiti nel tempo, come la posizione GPS, i messaggi di una chat o i pezzi di un file. Una parte del programma produce i valori e un'altra si iscrive per riceverli.\n\nOltre ai valori, uno stream può emettere errori e un segnale di fine."
+            },
+            {
+              "type": "table",
+              "headers": [
+                "",
+                "Un valore",
+                "Molti valori"
+              ],
+              "rows": [
+                [
+                  "Subito",
+                  "`T`",
+                  "`Iterable<T>`, con `sync*`"
+                ],
+                [
+                  "Nel tempo",
+                  "`Future<T>`, con `async`",
+                  "`Stream<T>`, con `async*`"
+                ]
+              ]
+            }
+          ],
+          "question": {
+            "question": "Una funzione comunica la percentuale di un download mentre avanza. Che tipo restituisce?",
+            "options": [
+              "`Future<int>`",
+              "`Future<List<int>>`",
+              "`Stream<int>`"
+            ],
+            "answer": 2,
+            "explanation": "I valori sono tanti e ti servono man mano che il download avanza. `Future<List<int>>` li restituirebbe tutti insieme, a download finito."
+          }
+        },
+        {
+          "title": "Un generatore async* emette valori con yield",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Il modo più semplice di creare uno stream è una funzione **generatrice**, marcata con `async*`. Al suo interno `yield` emette un valore, poi l'esecuzione prosegue da quel punto.\n\n`yield*` emette tutti i valori di un'altra sequenza dello stesso tipo, e la funzione riprende quando sono finiti."
+            },
+            {
+              "type": "code",
+              "title": "Un conto alla rovescia",
+              "runtime": "dart",
+              "code": "Stream<int> countdown(int from) async* {\n  print('  (parte il conto)');\n  for (var i = from; i > 0; i--) {\n    await Future.pause(const Duration(milliseconds: 100));\n    yield i;\n  }\n}\n\nStream<String> launch() async* {\n  yield 'motori accesi';\n  yield* countdown(3).map((n) => '$n...');\n  yield 'via!';\n}\n\nFuture<void> main() async {\n  final steps = launch();\n  print('stream creato, ma nulla è partito');\n\n  await for (final step in steps) {\n    print(step);\n  }\n  print('stream finito');\n}\n",
+              "focus": "Stream<int> countdown(int from) async* {\n  print('  (parte il conto)');\n  for (var i = from; i > 0; i--) {\n    await Future.pause(const Duration(milliseconds: 100));\n    yield i;\n  }\n}\n\nStream<String> launch() async* {\n  yield 'motori accesi';\n  yield* countdown(3).map((n) => '$n...');\n  yield 'via!';\n}"
+            },
+            {
+              "type": "details",
+              "title": "Come interrompo un generatore?",
+              "text": "Usa `return;` da solo. `return valore` non compila, perché un generatore può emettere valori solo con `yield`."
+            }
+          ],
+          "question": {
+            "question": "Vuoi emettere 0, poi tutti gli eventi di `other`, poi 99. Che cosa va nel buco?",
+            "options": [
+              "`yield* other`",
+              "`yield other`",
+              "`return other`",
+              "`yield await other`"
+            ],
+            "answer": 0,
+            "explanation": "`yield other` cerca di emettere lo stream stesso, che non è un `int`. In un generatore non è ammesso `return` con un valore, e `await` attende un `Future`, non uno stream.",
+            "code": "Stream<int> all(Stream<int> other) async* {\n  yield 0;\n  ___;\n  yield 99;\n}\n"
+          }
+        },
+        {
+          "title": "Il generatore parte quando qualcuno ascolta",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Quando chiami un generatore ottieni uno stream, ma il corpo della funzione non viene ancora eseguito. L'esecuzione comincia solo quando qualcuno ascolta."
+            }
+          ],
+          "question": {
+            "question": "Che cosa stampa?",
+            "options": [
+              "`via / fine`",
+              "`fine`",
+              "`fine / via`"
+            ],
+            "answer": 1,
+            "explanation": "Nessuno si è iscritto allo stream, perciò il corpo non viene mai eseguito. Una funzione `async`, invece, comincia subito.",
+            "code": "Stream<int> numbers() async* {\n  print('via');\n  yield 1;\n}\n\nvoid main() {\n  numbers();\n  print('fine');\n}\n"
+          }
+        },
+        {
+          "title": "await for aspetta la fine dello stream",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "`await for` **sospende** la funzione finché lo stream non finisce. Riceve un evento alla volta e rilancia gli errori, che puoi gestire con `try`. Con `break` smetti di ascoltare.\n\nÈ adatto alle sequenze che finiscono. Se lo stream è infinito e non usi `break`, il codice dopo il ciclo non viene mai raggiunto."
+            }
+          ],
+          "question": {
+            "question": "Che cosa stampa?",
+            "options": [
+              "`1 / fine`",
+              "`1 / 3 / fine`",
+              "`1 / 2 / fine`"
+            ],
+            "answer": 0,
+            "explanation": "`break` arriva prima del `print` del 2 e termina l'ascolto, quindi il 3 non viene mai chiesto.",
+            "code": "Stream<int> numbers() async* {\n  yield 1;\n  yield 2;\n  yield 3;\n}\n\nFuture<void> main() async {\n  await for (final n in numbers()) {\n    if (n == 2) break;\n    print(n);\n  }\n  print('fine');\n}\n"
+          }
+        },
+        {
+          "title": "listen ritorna subito",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "`listen` registra un callback e restituisce una `StreamSubscription`, con cui metti in pausa, riprendi e annulli l'ascolto. È adatto ai flussi senza fine, come gli eventi di un'interfaccia.\n\nSe dimentichi `cancel`, il callback resta attivo. In un widget puoi chiamarlo in `dispose`."
+            },
+            {
+              "type": "code",
+              "title": "Mettere in pausa, riprendere e annullare",
+              "runtime": "dart",
+              "code": "Future<void> main() async {\n  final ticks = Stream<int>.periodic(\n    const Duration(milliseconds: 100),\n    (count) => count + 1,\n  );\n\n  final subscription = ticks.listen((n) => print('tick $n'));\n  print('listen è già tornato');\n\n  await Future.pause(const Duration(milliseconds: 250));\n  subscription.pause();\n  print('in pausa');\n\n  await Future.pause(const Duration(milliseconds: 300));\n  subscription.resume();\n  print('ripreso');\n\n  await Future.pause(const Duration(milliseconds: 250));\n  await subscription.cancel();\n  print('annullato');\n}\n",
+              "focus": "  final subscription = ticks.listen((n) => print('tick $n'));\n  print('listen è già tornato');\n\n  await Future.pause(const Duration(milliseconds: 250));\n  subscription.pause();\n  print('in pausa');\n\n  await Future.pause(const Duration(milliseconds: 300));\n  subscription.resume();\n  print('ripreso');\n\n  await Future.pause(const Duration(milliseconds: 250));\n  await subscription.cancel();\n  print('annullato');"
+            }
+          ],
+          "question": {
+            "question": "Che cosa stampa?",
+            "options": [
+              "`1 / 2 / fine`",
+              "`fine`",
+              "`fine / 1 / 2`"
+            ],
+            "answer": 2,
+            "explanation": "`listen` ritorna senza aspettare gli eventi. Se vuoi aspettare la fine dello stream, usa `await for`, oppure `toList` o `forEach` con `await`.",
+            "code": "void main() {\n  Stream.fromIterable([1, 2]).listen(print);\n  print('fine');\n}\n"
+          }
+        },
+        {
+          "title": "sync* calcola gli elementi su richiesta",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Una funzione marcata con `sync*` restituisce un `Iterable` **pigro**. Ogni elemento viene calcolato solo quando lo chiedi, quindi la sequenza può anche essere infinita.\n\nAl suo interno non puoi usare `await`, e per leggere i valori basta un `for` senza `listen`."
+            },
+            {
+              "type": "code",
+              "title": "Una sequenza infinita di quadrati",
+              "runtime": "dart",
+              "code": "Iterable<int> squares() sync* {\n  for (var n = 1; ; n++) {\n    print('  calcolo $n x $n');\n    yield n * n;\n  }\n}\n\nvoid main() {\n  final all = squares(); // infinito, ma ancora fermo\n  print('primo oltre 10: ${all.firstWhere((s) => s > 10)}');\n  print('primi due: ${all.take(2).toList()}');\n}\n"
+            },
+            {
+              "type": "details",
+              "title": "E se lo scorro due volte?",
+              "text": "A ogni nuova iterazione il calcolo ricomincia da capo."
+            }
+          ],
+          "question": {
+            "question": "Che cosa stampa?",
+            "options": [
+              "Niente: il ciclo non finisce mai",
+              "`creo 1 / creo 2 / [1, 2]`",
+              "`creo 1 / creo 2 / creo 3 / [1, 2]`"
+            ],
+            "answer": 1,
+            "explanation": "Il corpo avanza fino al `yield` successivo solo quando viene chiesto un elemento. `take(2)` ne chiede due, quindi il ciclo si ferma lì.",
+            "code": "Iterable<int> numbers() sync* {\n  for (var n = 1; ; n++) {\n    print('creo $n');\n    yield n;\n  }\n}\n\nvoid main() {\n  print(numbers().take(2).toList());\n}\n"
+          }
+        }
+      ],
+      "takeaways": [
+        "`async*` crea uno `Stream`, `sync*` un `Iterable`. Il codice viene eseguito solo quando qualcuno ne legge i valori.",
+        "`yield` emette un valore, `yield*` tutti quelli di un'altra sequenza.",
+        "Usa `await for` per i flussi che finiscono e `listen` per quelli senza fine, ricordando di chiamare `cancel`."
+      ],
+      "exercise": {
+        "prompt": "`fetchPage` scarica una pagina di utenti alla volta. Quando la pagina è vuota, gli utenti sono finiti.\n\nScrivi `users` in modo che emetta gli utenti **uno per uno** e chieda la pagina successiva solo quando serve. Il controllo conta le richieste.",
+        "runtime": "dart",
+        "starter": "const _pages = [\n  ['ada', 'bob'],\n  ['cleo'],\n  <String>[],\n];\n\nint requests = 0;\n\nFuture<List<String>> fetchPage(int index) async {\n  requests++;\n  await Future.pause(const Duration(milliseconds: 20));\n  return _pages[index];\n}\n\n// TODO: trasforma questa funzione in un generatore.\nStream<String> users() => throw UnimplementedError();\n\nFuture<void> main() async {\n  final all = await users().toList();\n  if (all.join(',') != 'ada,bob,cleo') {\n    throw StateError('Attesi ada, bob, cleo: trovati $all');\n  }\n  if (requests != 3) {\n    throw StateError('Attese 3 richieste, fatte $requests');\n  }\n\n  requests = 0;\n  await users().first;\n  if (requests != 1) {\n    throw StateError('Per il primo utente basta una richiesta');\n  }\n  print('✅ $all, una pagina alla volta');\n}\n",
+        "solution": "const _pages = [\n  ['ada', 'bob'],\n  ['cleo'],\n  <String>[],\n];\n\nint requests = 0;\n\nFuture<List<String>> fetchPage(int index) async {\n  requests++;\n  await Future.pause(const Duration(milliseconds: 20));\n  return _pages[index];\n}\n\nStream<String> users() async* {\n  for (var index = 0; ; index++) {\n    final page = await fetchPage(index);\n    if (page.isEmpty) return;\n    yield* Stream.fromIterable(page);\n  }\n}\n\nFuture<void> main() async {\n  final all = await users().toList();\n  if (all.join(',') != 'ada,bob,cleo') {\n    throw StateError('Attesi ada, bob, cleo: trovati $all');\n  }\n  if (requests != 3) {\n    throw StateError('Attese 3 richieste, fatte $requests');\n  }\n\n  requests = 0;\n  await users().first;\n  if (requests != 1) {\n    throw StateError('Per il primo utente basta una richiesta');\n  }\n  print('✅ $all, una pagina alla volta');\n}\n"
+      }
+    },
+    {
+      "id": "08-05",
+      "title": "StreamController: uno o tanti ascoltatori",
+      "goal": "Emettere eventi dall'esterno, e scegliere fra un solo ascoltatore e tanti.",
+      "bookSections": [
+        "8.3.3"
+      ],
+      "bookPages": "259-260, 264-266",
+      "steps": [
+        {
+          "title": "StreamController emette eventi che arrivano da fuori",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "In un generatore gli eventi nascono dentro la funzione. Se invece arrivano da fuori, come un tap, un socket o un callback, serve uno `StreamController`. Il metodo `add` emette un evento, `stream` è la parte da ascoltare e `close()` invia il segnale di fine.\n\nConviene tenere **privato** il controller ed esporre solo `stream`."
+            },
+            {
+              "type": "code",
+              "title": "Un campanello",
+              "code": "import 'dart:async';\n\nclass Doorbell {\n  final _controller = StreamController<String>();\n\n  Stream<String> get rings => _controller.stream;\n\n  void ring(String who) => _controller.add(who);\n\n  Future<void> dispose() => _controller.close();\n}\n\nFuture<void> main() async {\n  final bell = Doorbell();\n  bell.rings.listen(print, onDone: () => print('fine'));\n  bell\n    ..ring('il postino')\n    ..ring('Ada');\n  await bell.dispose();\n}\n",
+              "runtime": "dart",
+              "focus": "class Doorbell {\n  final _controller = StreamController<String>();\n\n  Stream<String> get rings => _controller.stream;\n\n  void ring(String who) => _controller.add(who);\n\n  Future<void> dispose() => _controller.close();\n}"
+            },
+            {
+              "type": "details",
+              "title": "Generatore o controller?",
+              "text": "- Se la sequenza si genera da sola, dall'inizio alla fine, usa `async*`. È più corto e difficile da sbagliare.\n- Se gli eventi arrivano da altro codice, o gli ascoltatori sono più d'uno, usa uno `StreamController`."
+            }
+          ],
+          "question": {
+            "question": "Perché esporre `stream` e non tutto il controller?",
+            "options": [
+              "Lo stream è più veloce",
+              "Così solo `Doorbell` può emettere e chiudere",
+              "Così lo stream accetta più ascoltatori"
+            ],
+            "answer": 1,
+            "explanation": "Se esponi il controller, chiunque può chiamare `add` o `close`. Il numero di ascoltatori dipende invece da come lo hai creato."
+          }
+        },
+        {
+          "title": "Uno stream può essere single subscription o broadcast",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "I due tipi si comportano in modo diverso soprattutto quando nessuno ascolta."
+            },
+            {
+              "type": "table",
+              "headers": [
+                "",
+                "Single subscription",
+                "Broadcast"
+              ],
+              "rows": [
+                [
+                  "Ascoltatori",
+                  "uno solo in tutta la vita dello stream",
+                  "quanti ne vuoi, quando vuoi"
+                ],
+                [
+                  "Senza ascoltatori",
+                  "gli eventi aspettano in un buffer",
+                  "gli eventi vanno persi"
+                ],
+                [
+                  "In pausa",
+                  "la sorgente può fermarsi",
+                  "la sorgente prosegue e gli eventi si accumulano nell'ascolto in pausa"
+                ],
+                [
+                  "Si crea con",
+                  "`async*`, `StreamController()`",
+                  "`StreamController.broadcast()`, `asBroadcastStream()`"
+                ],
+                [
+                  "Adatto a",
+                  "dati in ordine, tutti necessari: un file",
+                  "eventi indipendenti: un cambio di tema"
+                ]
+              ]
+            }
+          ],
+          "question": {
+            "question": "Il badge in alto e la pagina del carrello ascoltano insieme il totale. Che cosa crei?",
+            "options": [
+              "`StreamController()`",
+              "Una funzione `async*`",
+              "`StreamController.broadcast()`"
+            ],
+            "answer": 2,
+            "explanation": "Gli ascoltatori sono due, e solo un broadcast ne ammette più di uno. Gli altri sono single subscription."
+          }
+        },
+        {
+          "title": "Un broadcast non conserva gli eventi passati",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Può capitare di emettere un evento prima che qualcuno ascolti. Un controller normale lo **conserva** per il primo ascoltatore, mentre un broadcast lo **perde** e chi si iscrive più tardi non lo riceve."
+            },
+            {
+              "type": "code",
+              "title": "A viene conservato, B va perso",
+              "runtime": "dart",
+              "code": "import 'dart:async';\n\nFuture<void> main() async {\n  final single = StreamController<String>();\n  single.add('A'); // nessuno ascolta: resta nel buffer\n  single.stream.listen((e) => print('single: $e'));\n  try {\n    single.stream.listen(print);\n  } on StateError catch (e) {\n    print('secondo ascolto: ${e.message}');\n  }\n\n  final shared = StreamController<String>.broadcast();\n  shared.add('B'); // nessuno ascolta: perso\n  shared.stream.listen((e) => print('log: $e'));\n  shared.stream.listen((e) => print('ui: $e'));\n  shared.add('C');\n\n  await [single.close(), shared.close()].wait;\n}\n",
+              "focus": "  final single = StreamController<String>();\n  single.add('A'); // nessuno ascolta: resta nel buffer\n  single.stream.listen((e) => print('single: $e'));\n  try {\n    single.stream.listen(print);\n  } on StateError catch (e) {\n    print('secondo ascolto: ${e.message}');\n  }\n\n  final shared = StreamController<String>.broadcast();\n  shared.add('B'); // nessuno ascolta: perso\n  shared.stream.listen((e) => print('log: $e'));\n  shared.stream.listen((e) => print('ui: $e'));\n  shared.add('C');"
+            }
+          ],
+          "question": {
+            "question": "Che cosa stampa?",
+            "options": [
+              "`1 / 2`",
+              "`1`",
+              "`2`"
+            ],
+            "answer": 2,
+            "explanation": "Quando viene emesso 1 nessuno sta ascoltando, e un broadcast non conserva gli eventi. Senza `.broadcast` avresti visto anche 1.",
+            "code": "import 'dart:async';\n\nvoid main() {\n  final controller = StreamController<int>.broadcast();\n  controller.add(1);\n  controller.stream.listen(print);\n  controller.add(2);\n}\n"
+          }
+        },
+        {
+          "title": "Single subscription ammette un ascolto solo",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Uno stream single subscription si può ascoltare **una volta**. Il secondo ascolto fallisce anche se il primo è finito o è stato annullato.\n\nSe due parti dell'app devono ascoltare, serve un broadcast fin dall'inizio."
+            }
+          ],
+          "question": {
+            "question": "Che cosa stampa?",
+            "options": [
+              "`1 / già ascoltato`",
+              "`1 / 1`",
+              "`1 / 2`"
+            ],
+            "answer": 0,
+            "explanation": "`first` è già un ascolto, e questo stream ne ammette uno solo. Se vuoi ricominciare, chiama di nuovo `numbers()`, che crea uno stream nuovo.",
+            "code": "Stream<int> numbers() async* {\n  yield 1;\n  yield 2;\n}\n\nFuture<void> main() async {\n  final stream = numbers();\n  print(await stream.first);\n  try {\n    print(await stream.first);\n  } on StateError {\n    print('già ascoltato');\n  }\n}\n"
+          }
+        },
+        {
+          "title": "Accendi la sorgente solo se serve",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Un sensore acceso quando nessuno lo ascolta consuma batteria. I callback del controller ti dicono se c'è qualcuno in ascolto, così puoi accendere e spegnere la sorgente.\n\nNel nostro esempio la sorgente è un `Timer.periodic`, che chiama una funzione a intervalli regolari finché non lo annulli con `cancel()`."
+            },
+            {
+              "type": "code",
+              "title": "Un timer acceso solo durante l'ascolto",
+              "code": "import 'dart:async';\n\nconst interval = Duration(milliseconds: 50);\n\nStream<int> heartbeat() {\n  Timer? timer;\n  var beats = 0;\n  late final StreamController<int> controller;\n\n  void on() {\n    print('  sorgente accesa');\n    timer = Timer.periodic(interval, (_) => controller.add(++beats));\n  }\n\n  void off() {\n    print('  sorgente spenta');\n    timer?.cancel();\n  }\n\n  controller = StreamController(\n    onListen: on,\n    onPause: off,\n    onResume: on,\n    onCancel: off,\n  );\n  return controller.stream;\n}\n\nFuture<void> main() async {\n  final subscription = heartbeat().listen((n) => print('battito $n'));\n  await Future.pause(const Duration(milliseconds: 130));\n  subscription.pause();\n  await Future.pause(const Duration(milliseconds: 200));\n  subscription.resume();\n  await Future.pause(const Duration(milliseconds: 80));\n  await subscription.cancel();\n}\n",
+              "runtime": "dart",
+              "focus": "  void on() {\n    print('  sorgente accesa');\n    timer = Timer.periodic(interval, (_) => controller.add(++beats));\n  }\n\n  void off() {\n    print('  sorgente spenta');\n    timer?.cancel();\n  }\n\n  controller = StreamController(\n    onListen: on,\n    onPause: off,\n    onResume: on,\n    onCancel: off,\n  );"
+            }
+          ],
+          "question": {
+            "question": "Che cosa stampa?",
+            "options": [
+              "`accesa / creato / spenta`",
+              "`creato / accesa / spenta`",
+              "`creato / accesa`"
+            ],
+            "answer": 1,
+            "explanation": "Quando crei il controller la sorgente resta spenta, e si accende al primo `listen`. Poi `cancel` chiama `onCancel`.",
+            "code": "import 'dart:async';\n\nFuture<void> main() async {\n  final controller = StreamController<int>(\n    onListen: () => print('accesa'),\n    onCancel: () => print('spenta'),\n  );\n  print('creato');\n  final subscription = controller.stream.listen(print);\n  await subscription.cancel();\n}\n"
+          }
+        },
+        {
+          "title": "add non consegna subito l'evento",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Di solito l'evento arriva a chi ascolta in un microtask successivo, quindi le righe dopo `add` vengono eseguite prima.\n\nCon `sync: true` arriva invece **durante** la chiamata ad `add`. Se hai un dubbio, lascia il valore predefinito."
+            },
+            {
+              "type": "details",
+              "title": "Quando serve sync: true?",
+              "text": "Serve solo a evitare un passaggio quando inoltri un evento che è già asincrono.\n\nIn quel caso `add` deve essere l'ultima istruzione. Altrimenti il codice di chi ascolta viene eseguito quando il tuo è ancora a metà."
+            }
+          ],
+          "question": {
+            "question": "Che cosa stampa?",
+            "options": [
+              "`fine / 1`",
+              "`1 / fine`",
+              "`fine`"
+            ],
+            "answer": 0,
+            "explanation": "L'evento viene consegnato solo quando `main` ha finito. Con `StreamController(sync: true)` l'ordine sarebbe invertito.",
+            "code": "import 'dart:async';\n\nvoid main() {\n  final controller = StreamController<int>();\n  controller.stream.listen(print);\n  controller.add(1);\n  print('fine');\n}\n"
+          }
+        }
+      ],
+      "takeaways": [
+        "Tieni privato il controller, esponi solo `stream` e chiama `close()` alla fine.",
+        "Uno stream single subscription ha un solo ascoltatore e non perde eventi. Un broadcast ne ammette molti, ma chi arriva tardi perde gli eventi passati.",
+        "Usa `onListen` e `onCancel` per accendere e spegnere la sorgente.",
+        "Usa `sync: true` solo per inoltrare eventi già asincroni."
+      ],
+      "exercise": {
+        "prompt": "Completa `Cart` in modo che:\n\n- `totals` emetta il nuovo totale a ogni aggiunta, per **più ascoltatori insieme**;\n- `dispose` chiuda lo stream.\n\nIl controllo aggiunge 250 e 100, quindi i due ascoltatori devono ricevere 250 e 350.",
+        "runtime": "dart",
+        "starter": "import 'dart:async';\n\nclass Cart {\n  // TODO: aggiungi un controller privato del tipo giusto.\n  int _total = 0;\n\n  Stream<int> get totals => throw UnimplementedError();\n\n  void add(int cents) {\n    _total += cents;\n    // TODO: avvisa chi ascolta.\n  }\n\n  Future<void> dispose() async {\n    // TODO: chiudi lo stream.\n  }\n}\n\nFuture<void> main() async {\n  final cart = Cart();\n  final badge = <int>[];\n  final receipt = <int>[];\n  var closed = 0;\n\n  cart.totals.listen(badge.add, onDone: () => closed++);\n  cart.totals.listen(receipt.add, onDone: () => closed++);\n  cart\n    ..add(250)\n    ..add(100);\n  await cart.dispose();\n  await Future.pause(const Duration(milliseconds: 10));\n\n  for (final seen in [badge, receipt]) {\n    if (seen.join(',') != '250,350') {\n      throw StateError('Attesi 250 e 350, ricevuti $seen');\n    }\n  }\n  if (closed != 2) {\n    throw StateError('dispose deve chiudere lo stream');\n  }\n  print('✅ Due ascoltatori, stessi totali: $badge');\n}\n",
+        "solution": "import 'dart:async';\n\nclass Cart {\n  final _totals = StreamController<int>.broadcast();\n  int _total = 0;\n\n  Stream<int> get totals => _totals.stream;\n\n  void add(int cents) {\n    _total += cents;\n    _totals.add(_total);\n  }\n\n  Future<void> dispose() => _totals.close();\n}\n\nFuture<void> main() async {\n  final cart = Cart();\n  final badge = <int>[];\n  final receipt = <int>[];\n  var closed = 0;\n\n  cart.totals.listen(badge.add, onDone: () => closed++);\n  cart.totals.listen(receipt.add, onDone: () => closed++);\n  cart\n    ..add(250)\n    ..add(100);\n  await cart.dispose();\n  await Future.pause(const Duration(milliseconds: 10));\n\n  for (final seen in [badge, receipt]) {\n    if (seen.join(',') != '250,350') {\n      throw StateError('Attesi 250 e 350, ricevuti $seen');\n    }\n  }\n  if (closed != 2) {\n    throw StateError('dispose deve chiudere lo stream');\n  }\n  print('✅ Due ascoltatori, stessi totali: $badge');\n}\n"
+      }
+    },
+    {
+      "id": "08-06",
+      "title": "Trasformare gli stream",
+      "goal": "Filtrare, convertire e decodificare uno stream senza scrivere cicli.",
+      "bookSections": [
+        "8.3.2"
+      ],
+      "bookPages": "262-264",
+      "steps": [
+        {
+          "title": "Uno stream da dati che hai già",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Se hai già i dati non ti servono né generatori né controller, perché puoi usare direttamente un costruttore."
+            },
+            {
+              "type": "table",
+              "headers": [
+                "Costruttore",
+                "Eventi emessi"
+              ],
+              "rows": [
+                [
+                  "`Stream.value(x)`",
+                  "`x`, poi si chiude"
+                ],
+                [
+                  "`Stream.fromFuture(f)`",
+                  "il risultato di `f`, poi si chiude"
+                ],
+                [
+                  "`Stream.fromFutures(lista)`",
+                  "un risultato per `Future`, **nell'ordine in cui arrivano**"
+                ],
+                [
+                  "`Stream.fromIterable(lista)`",
+                  "gli elementi, uno per evento"
+                ],
+                [
+                  "`Stream.periodic(d, f)`",
+                  "`f(0)`, `f(1)`… ogni `d`, senza fine"
+                ],
+                [
+                  "`Stream.empty()`",
+                  "nessuno, si chiude subito"
+                ]
+              ]
+            }
+          ],
+          "question": {
+            "question": "Che cosa stampa?",
+            "options": [
+              "`lento / veloce`",
+              "`veloce`",
+              "`veloce / lento`"
+            ],
+            "answer": 2,
+            "explanation": "L'ordine dipende da quale operazione si completa prima, non dalla posizione nella lista. Se ti serve l'ordine della lista, usa `.wait`.",
+            "code": "Future<String> after(int ms, String name) =>\n    Future.delayed(Duration(milliseconds: ms), () => name);\n\nvoid main() {\n  Stream.fromFutures([\n    after(80, 'lento'),\n    after(10, 'veloce'),\n  ]).listen(print);\n}\n"
+          }
+        },
+        {
+          "title": "I metodi di uno stream si concatenano",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Supponiamo che un sensore ripeta gli stessi valori e che ci interessino solo quelli alti. Uno stream ha quasi gli stessi metodi di `Iterable`, come `where`, `map`, `take`, `skip`, `distinct` ed `expand`. Ognuno restituisce un **nuovo stream**, e per questo si possono concatenare."
+            },
+            {
+              "type": "code",
+              "title": "Da sei letture a due avvisi",
+              "runtime": "dart",
+              "code": "Future<String> describe(int celsius) async {\n  await Future.pause(const Duration(milliseconds: 100));\n  return '$celsius gradi: accendo la ventola';\n}\n\nFuture<void> main() async {\n  final readings = Stream.fromIterable([19, 19, 24, 24, 31, 28]);\n\n  final alerts = readings\n      .distinct() // salta i valori uguali al precedente\n      .where((celsius) => celsius > 22)\n      .take(2)\n      .asyncMap(describe);\n\n  await alerts.forEach(print);\n}\n",
+              "focus": "  final readings = Stream.fromIterable([19, 19, 24, 24, 31, 28]);\n\n  final alerts = readings\n      .distinct() // salta i valori uguali al precedente\n      .where((celsius) => celsius > 22)\n      .take(2)\n      .asyncMap(describe);\n\n  await alerts.forEach(print);"
+            }
+          ],
+          "question": {
+            "question": "Che cosa stampa?",
+            "options": [
+              "`1 / 4 / 1`",
+              "`1 / 4`",
+              "`1 / 1 / 4`"
+            ],
+            "answer": 0,
+            "explanation": "`distinct` scarta un valore solo se è uguale al **precedente**. L'ultimo 1 viene dopo un 4, quindi passa. Il 6 viene scartato da `where`.",
+            "code": "void main() {\n  Stream.fromIterable([1, 1, 4, 4, 1, 6])\n      .distinct()\n      .where((n) => n < 5)\n      .take(3)\n      .listen(print);\n}\n"
+          }
+        },
+        {
+          "title": "Alcuni metodi ascoltano, altri sono pigri",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "I metodi che restituiscono uno stream sono pigri. Finché nessuno ascolta l'ultimo della catena, il primo resta fermo.\n\n`toList`, `first`, `join`, `fold` e `forEach` invece **ascoltano** lo stream e restituiscono un `Future`. Se lo stream è infinito, `toList` non finisce mai."
+            }
+          ],
+          "question": {
+            "question": "Vuoi i primi tre numeri di uno stream senza fine. Che cosa va nel buco?",
+            "options": [
+              "`.where((i) => i < 3)`",
+              "`.take(3)`",
+              "`.skip(3)`"
+            ],
+            "answer": 1,
+            "explanation": "`take(3)` chiude lo stream dopo tre eventi, quindi `toList` può finire. Con `where` i numeri dal 3 in poi vengono scartati, ma lo stream continua e `toList` aspetta per sempre.",
+            "code": "Future<List<int>> firstThree() =>\n    Stream.periodic(const Duration(seconds: 1), (i) => i)\n        ___\n        .toList();\n"
+          }
+        },
+        {
+          "title": "asyncMap converte un evento alla volta",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Quando la conversione richiede un'attesa, per esempio una richiesta di rete, puoi usare `asyncMap`. Aspetta ogni risultato prima di chiedere l'evento successivo, quindi l'ordine è garantito ma si procede uno alla volta."
+            }
+          ],
+          "question": {
+            "question": "Che cosa stampa?",
+            "options": [
+              "`dopo 10 ms / dopo 80 ms`",
+              "`dopo 80 ms / dopo 10 ms`",
+              "`dopo 80 ms`"
+            ],
+            "answer": 1,
+            "explanation": "La seconda conversione parte solo quando la prima è finita, quindi non può superarla. Con `Stream.fromFutures` sarebbe arrivato prima il risultato più veloce.",
+            "code": "Future<String> slow(int ms) async {\n  await Future.pause(Duration(milliseconds: ms));\n  return 'dopo $ms ms';\n}\n\nvoid main() {\n  Stream.fromIterable([80, 10]).asyncMap(slow).listen(print);\n}\n"
+          }
+        },
+        {
+          "title": "transform lavora sull'intero flusso",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "La rete consegna i byte a pezzi, quindi una riga può arrivare divisa in tre. `map` riceve un evento alla volta e non può ricomporla. `transform` invece riceve l'intero flusso e può unire o dividere gli eventi.\n\nNel nostro esempio la `à` occupa due byte, che arrivano in due blocchi diversi."
+            },
+            {
+              "type": "code",
+              "title": "Una lettera divisa tra due blocchi",
+              "runtime": "dart",
+              "code": "import 'dart:convert';\n\nFuture<void> main() async {\n  // In UTF-8 la à occupa due byte, e il taglio cade in mezzo.\n  final bytes = utf8.encode('città\\ncaffè\\n');\n  final chunks = <List<int>>[bytes.sublist(0, 5), bytes.sublist(5)];\n\n  final lines = Stream.fromIterable(chunks)\n      .transform(utf8.decoder)\n      .transform(const LineSplitter());\n  await for (final line in lines) {\n    print('transform: $line');\n  }\n\n  final naive = await Stream.fromIterable(chunks)\n      .map((c) => utf8.decode(c, allowMalformed: true))\n      .join();\n  print('map: ${naive.split('\\n').first}');\n}\n",
+              "focus": "  // In UTF-8 la à occupa due byte, e il taglio cade in mezzo.\n  final bytes = utf8.encode('città\\ncaffè\\n');\n  final chunks = <List<int>>[bytes.sublist(0, 5), bytes.sublist(5)];\n\n  final lines = Stream.fromIterable(chunks)\n      .transform(utf8.decoder)\n      .transform(const LineSplitter());\n  await for (final line in lines) {\n    print('transform: $line');\n  }\n\n  final naive = await Stream.fromIterable(chunks)\n      .map((c) => utf8.decode(c, allowMalformed: true))\n      .join();\n  print('map: ${naive.split('\\n').first}');"
+            },
+            {
+              "type": "details",
+              "title": "Quali trasformatori ci sono già?",
+              "text": "In `dart:convert` trovi `LineSplitter`, che divide il testo in righe. Trovi anche un `encoder` e un `decoder` per `utf8`, `ascii`, `latin1`, `base64` e `json`."
+            }
+          ],
+          "question": {
+            "question": "Arrivano blocchi di byte e vuoi righe di testo. Che cosa va nel buco?",
+            "options": [
+              "`.map(utf8.decode)`",
+              "`.transform(const LineSplitter()).transform(utf8.decoder)`",
+              "`.transform(utf8.decoder).transform(const LineSplitter())`"
+            ],
+            "answer": 2,
+            "explanation": "Prima i byte diventano testo, poi il testo diventa righe. I due trasformatori conservano ciò che resta a metà fra un blocco e l'altro, mentre `map` non può farlo.",
+            "code": "Stream<String> lines(Stream<List<int>> chunks) =>\n    chunks___;\n"
+          }
+        },
+        {
+          "title": "Un errore arriva fino a chi ascolta",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Un errore attraversa la catena insieme agli eventi. Puoi gestirlo in tre punti:\n\n- lungo il percorso, con `handleError`;\n- in `listen`, con `onError`;\n- intorno ad `await for`, con un `try`.\n\nSe non lo fai in nessuno di questi, diventa un errore non gestito."
+            }
+          ],
+          "question": {
+            "question": "Che cosa stampa?",
+            "options": [
+              "`1 / errore`",
+              "`10 / errore`",
+              "`errore`"
+            ],
+            "answer": 1,
+            "explanation": "`map` converte il dato e lascia passare l'errore, che arriva a `onError`. Il valore emesso prima dell'errore resta valido.",
+            "code": "Stream<int> readings() async* {\n  yield 1;\n  throw StateError('sensore scollegato');\n}\n\nvoid main() {\n  readings()\n      .map((n) => n * 10)\n      .listen(print, onError: (Object e) => print('errore'));\n}\n"
+          }
+        }
+      ],
+      "takeaways": [
+        "I metodi che restituiscono uno stream sono pigri, mentre quelli che restituiscono un `Future` lo ascoltano.",
+        "`asyncMap` rispetta l'ordine perché lavora un evento alla volta.",
+        "`map` converte un evento alla volta. `transform` lavora sull'intero flusso ed è adatto a byte, righe e JSON."
+      ],
+      "exercise": {
+        "prompt": "Un sensore invia righe di testo con temperature in gradi Fahrenheit, a volte vuote o illeggibili. Completa `celsius` senza usare cicli:\n\n- scarta le righe non valide;\n- converti con `(f - 32) * 5 / 9`;\n- non ripetere un valore uguale al precedente.",
+        "runtime": "dart",
+        "starter": "Stream<double> celsius(Stream<String> lines) {\n  // TODO: componi i metodi di Stream, senza cicli.\n  throw UnimplementedError();\n}\n\nFuture<void> main() async {\n  final lines = Stream.fromIterable([\n    '32', '', '212', '212', 'errore', '212', '50',\n  ]);\n  final result = await celsius(lines).toList();\n\n  if (result.join(' ') != [0.0, 100.0, 10.0].join(' ')) {\n    throw StateError('Attesi 0, 100 e 10: trovati $result');\n  }\n  print('✅ Letture pulite: $result');\n}\n",
+        "solution": "Stream<double> celsius(Stream<String> lines) => lines\n    .map(double.tryParse)\n    .where((f) => f != null)\n    .map((f) => (f! - 32) * 5 / 9)\n    .distinct();\n\nFuture<void> main() async {\n  final lines = Stream.fromIterable([\n    '32', '', '212', '212', 'errore', '212', '50',\n  ]);\n  final result = await celsius(lines).toList();\n\n  if (result.join(' ') != [0.0, 100.0, 10.0].join(' ')) {\n    throw StateError('Attesi 0, 100 e 10: trovati $result');\n  }\n  print('✅ Letture pulite: $result');\n}\n"
+      }
+    },
+    {
+      "id": "08-07",
+      "title": "Isolate.run e compute",
+      "goal": "Spostare un calcolo pesante fuori dal main isolate, e sapere che cosa cambia sul web.",
+      "bookSections": [
+        "8.4"
+      ],
+      "bookPages": "267-270",
+      "steps": [
+        {
+          "title": "async non accelera un calcolo",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Se una funzione calcola per mezzo secondo, l'app va a scatti anche quando la marchi con `async`.\n\n`async` è utile se c'è un'attesa, mentre un calcolo tiene sempre occupato il thread. Al massimo puoi spostare il **momento** in cui il thread si blocca."
+            }
+          ],
+          "question": {
+            "question": "Che cosa stampa?",
+            "options": [
+              "`calcolo / fine`",
+              "`fine / calcolo`",
+              "`fine`"
+            ],
+            "answer": 0,
+            "explanation": "Nel corpo non c'è un `await` che aspetti qualcosa, quindi viene eseguito tutto prima che la chiamata ritorni. Nel frattempo `main` resta bloccato.",
+            "code": "Future<int> sum(int max) async {\n  var total = 0;\n  for (var n = 1; n <= max; n++) {\n    total += n;\n  }\n  print('calcolo');\n  return total;\n}\n\nvoid main() {\n  sum(1000);\n  print('fine');\n}\n"
+          }
+        },
+        {
+          "title": "Isolate.run usa un altro core",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Per liberare il thread serve un altro **isolate**, con una memoria e un event loop propri. `Isolate.run` lo crea, esegue la funzione, restituisce il risultato e lo chiude. Un eventuale errore arriva sul tuo `await`.\n\nNella prima prova il timer segna zero tick, nella seconda continua a contare."
+            },
+            {
+              "type": "code",
+              "title": "Lo stesso calcolo, qui e in un isolate",
+              "runtime": "none",
+              "code": "import 'dart:async';\nimport 'dart:isolate';\n\nint countPrimes(int max) {\n  var found = 0;\n  for (var n = 2; n <= max; n++) {\n    var prime = true;\n    for (var d = 2; d * d <= n; d++) {\n      if (n % d == 0) {\n        prime = false;\n        break;\n      }\n    }\n    if (prime) found++;\n  }\n  return found;\n}\n\nFuture<void> main() async {\n  var ticks = 0; // quante volte l'event loop riesce a respirare\n  final timer = Timer.periodic(\n    const Duration(milliseconds: 10),\n    (_) => ticks++,\n  );\n\n  var primes = countPrimes(2000000);\n  print('qui: $primes primi, $ticks tick');\n\n  primes = await Isolate.run(() => countPrimes(2000000));\n  print('isolate: $primes primi, $ticks tick');\n\n  timer.cancel();\n}\n",
+              "focus": "  var ticks = 0; // quante volte l'event loop riesce a respirare\n  final timer = Timer.periodic(\n    const Duration(milliseconds: 10),\n    (_) => ticks++,\n  );\n\n  var primes = countPrimes(2000000);\n  print('qui: $primes primi, $ticks tick');\n\n  primes = await Isolate.run(() => countPrimes(2000000));\n  print('isolate: $primes primi, $ticks tick');"
+            },
+            {
+              "type": "note",
+              "text": "Gli isolate non esistono nel browser. Prova sul tuo computer con `dart run`."
+            }
+          ],
+          "question": {
+            "question": "Il calcolo deve girare su un altro core. Che cosa va nel buco?",
+            "options": [
+              "`Future.sync`",
+              "`Future.microtask`",
+              "`Isolate.run`"
+            ],
+            "answer": 2,
+            "explanation": "I due costruttori di `Future` cambiano solo il momento in cui parte il lavoro, che resta su questo thread.",
+            "code": "import 'dart:isolate';\n\n// Immagina un calcolo lungo.\nint work(int n) => n * n;\n\nFuture<void> main() async {\n  final result = await ___(() => work(2000));\n  print(result);\n}\n"
+          }
+        },
+        {
+          "title": "Un isolate serve per i calcoli lunghi",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Un isolate è utile per i **calcoli**, come la decodifica di un JSON enorme, l'ordinamento di grandi collezioni, l'elaborazione di immagini o la cifratura.\n\nNon conviene invece per le **attese**, perché una richiesta di rete non occupa il thread e l'isolate aggiunge solo un costo."
+            },
+            {
+              "type": "details",
+              "title": "E per un calcolo piccolo?",
+              "text": "Creare l'isolate e copiare i dati ha un costo, quindi prima misura quanto dura il calcolo. In Flutter conviene usarlo quando il lavoro non sta comodamente in un frame."
+            }
+          ],
+          "question": {
+            "question": "L'app va a scatti: aspetta la risposta di un'API lenta, poi decodifica 20 MB di JSON. Che cosa sposti in un isolate?",
+            "options": [
+              "La richiesta di rete",
+              "La decodifica del JSON",
+              "Tutte e due"
+            ],
+            "answer": 1,
+            "explanation": "L'attesa non occupa il thread. La decodifica invece lo occupa, perché è un calcolo e `async` non la divide."
+          }
+        },
+        {
+          "title": "I dati vengono copiati nell'altro isolate",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "La funzione viene inviata all'altro isolate insieme a tutto ciò che cattura. I dati modificabili vengono **copiati**, quindi le modifiche fatte nell'altro isolate non cambiano i tuoi.\n\nSe ti serve un dato modificato, devi restituirlo come risultato."
+            },
+            {
+              "type": "details",
+              "title": "Si copia sempre tutto?",
+              "text": "No, il risultato torna senza copia. Ricorda anche che alcuni oggetti non si possono inviare, per esempio una `ReceivePort` o un socket aperto."
+            }
+          ],
+          "question": {
+            "question": "Passi una lista a `Isolate.run`, che la ordina **sul posto** e restituisce `true`. Com'è la tua lista, dopo?",
+            "options": [
+              "Identica a prima",
+              "Ordinata",
+              "Vuota: è stata trasferita"
+            ],
+            "answer": 0,
+            "explanation": "L'isolate ha ordinato la sua copia. Per avere la lista ordinata devi restituirla come risultato."
+          }
+        },
+        {
+          "title": "Una closure può catturare l'intero State",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Supponiamo di scrivere `Isolate.run(() => parse(_json))` in uno `State`. Il campo `_json` appartiene a `this`, quindi la closure prova a inviare **l'intero stato** del widget.\n\nPer evitarlo, copia il dato in una variabile locale e chiama una funzione top-level o statica."
+            },
+            {
+              "type": "details",
+              "title": "Vengono inviate anche variabili che non uso?",
+              "text": "Può succedere. Le variabili catturate da un'altra closure nella stessa funzione a volte vengono inviate insieme alle tue."
+            }
+          ],
+          "question": {
+            "question": "Quale closure invia solo il testo?",
+            "options": [
+              "`() => parse(_json)`",
+              "`() => parse(this._json)`",
+              "`() => parse(json)`"
+            ],
+            "answer": 2,
+            "explanation": "`json` è una variabile locale, quindi viene inviata solo quella. Le altre due closure leggono un campo e catturano `this`.",
+            "code": "import 'dart:isolate';\n\nint parse(String json) => json.length;\n\nclass _PageState extends State<StatefulWidget> {\n  String _json = '[]';\n\n  Future<int> load() {\n    final json = _json;\n    return Isolate.run(___);\n  }\n  @override\n  Widget build(BuildContext context) => Text(_json);\n}\n"
+          }
+        },
+        {
+          "title": "compute funziona anche sul web",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Nel browser `Isolate.run` lancia un `UnsupportedError`. In Flutter puoi usare `compute(funzione, argomento)`, che su mobile e desktop equivale a `Isolate.run` e sul web esegue la funzione sul thread principale.\n\nIl codice è uno solo, ma nel browser l'interfaccia si blocca lo stesso."
+            },
+            {
+              "type": "code",
+              "title": "Contare i numeri primi con compute",
+              "runtime": "flutter",
+              "code": "import 'package:flutter/foundation.dart';\nimport 'package:material_ui/material_ui.dart';\n\nvoid main() => runApp(const MaterialApp(home: PrimesPage()));\n\n// Top-level: non cattura nulla del widget.\nint countPrimes(int max) {\n  var found = 0;\n  for (var n = 2; n <= max; n++) {\n    var d = 2;\n    while (d * d <= n && n % d != 0) {\n      d++;\n    }\n    if (d * d > n) found++;\n  }\n  return found;\n}\n\nclass PrimesPage extends StatefulWidget {\n  const PrimesPage({super.key});\n\n  @override\n  State<PrimesPage> createState() => _PrimesPageState();\n}\n\nclass _PrimesPageState extends State<PrimesPage> {\n  String _result = 'Tocca per contare';\n\n  Future<void> _count() async {\n    setState(() => _result = 'Conto...');\n    final primes = await compute(countPrimes, 1500000);\n    if (mounted) setState(() => _result = '$primes numeri primi');\n  }\n\n  @override\n  Widget build(BuildContext context) => Scaffold(\n    body: Center(\n      child: Column(\n        mainAxisSize: MainAxisSize.min,\n        spacing: 24,\n        children: [\n          // Nel browser si ferma, su mobile e desktop no.\n          const CircularProgressIndicator(),\n          Text(_result),\n          FilledButton(\n            onPressed: _count,\n            child: const Text('Conta'),\n          ),\n        ],\n      ),\n    ),\n  );\n}\n",
+              "focus": "  Future<void> _count() async {\n    setState(() => _result = 'Conto...');\n    final primes = await compute(countPrimes, 1500000);\n    if (mounted) setState(() => _result = '$primes numeri primi');\n  }"
+            },
+            {
+              "type": "details",
+              "title": "Che cosa non può fare un isolate secondario?",
+              "text": "Non può creare widget né leggere asset con `rootBundle`, quindi passagli i dati già caricati.\n\nPuò invece usare i plugin, dopo aver chiamato `BackgroundIsolateBinaryMessenger.ensureInitialized`."
+            }
+          ],
+          "question": {
+            "question": "La stessa app va su Android e sul web. Che cosa cambia con `compute(f, x)`?",
+            "options": [
+              "Sul web parte un web worker",
+              "Niente: su entrambi usa un altro core",
+              "Sul web `f` gira sul thread principale"
+            ],
+            "answer": 2,
+            "explanation": "Il codice funziona su entrambi, ma nel browser il calcolo blocca l'interfaccia. Nel playground puoi vedere l'indicatore che si ferma."
+          }
+        },
+        {
+          "title": "Sul web conviene dividere il lavoro",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Se nel browser il calcolo è pesante, puoi:\n\n- dividerlo in blocchi, con una pausa fra l'uno e l'altro;\n- scrivere un **web worker**, cioè un programma separato, compilato a parte, con cui comunichi tramite messaggi.\n\nDart non trasforma automaticamente gli isolate in web worker."
+            }
+          ],
+          "question": {
+            "question": "Fra un blocco e l'altro l'interfaccia deve potersi ridisegnare. Che cosa va nel buco?",
+            "options": [
+              "`await Future.pause()`",
+              "`await Future.microtask(() {})`",
+              "`Future.pause()`"
+            ],
+            "answer": 0,
+            "explanation": "La pausa permette all'event loop di gestire gli eventi, compreso il ridisegno. I microtask vengono eseguiti prima degli eventi, mentre senza `await` il ciclo non si ferma.",
+            "code": "Future<int> sum(int max) async {\n  var total = 0;\n  for (var n = 1; n <= max; n++) {\n    total += n;\n    if (n % 100000 == 0) ___;\n  }\n  return total;\n}\n"
+          }
+        }
+      ],
+      "takeaways": [
+        "Usa `async` per le attese e `Isolate.run` per i calcoli.",
+        "L'altro isolate riceve una copia dei dati. Controlla sempre che cosa cattura la closure.",
+        "Sul web non ci sono isolate. `compute` funziona ovunque, ma nel browser usa il thread principale."
+      ],
+      "updates": [
+        {
+          "kind": "changed",
+          "since": "Dart 3.14",
+          "text": "Il libro dice che sul web al posto degli isolate ci sono i web worker. Il passaggio però non è automatico, perché `dart:isolate` sul web resta non supportato e un worker va scritto e compilato a parte. Dal 3.14 `dart.library.isolate` vale `false` negli import condizionali anche con WebAssembly, quindi puoi usarlo per scegliere un'alternativa.",
+          "url": "https://dart.dev/resources/breaking-changes#3-14-0-dart2wasm"
+        }
+      ]
+    },
+    {
+      "id": "08-08",
+      "title": "Worker di lunga durata",
+      "goal": "Tenere attivo un isolate, scambiare messaggi e chiuderlo senza lasciare nulla in sospeso.",
+      "bookSections": [
+        "8.4.1",
+        "8.4.2",
+        "8.D2"
+      ],
+      "bookPages": "270-277, 282-283",
+      "steps": [
+        {
+          "title": "Quando Isolate.run non basta",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "`Isolate.run` crea un isolate per un solo lavoro e poi lo chiude. È uno spreco se le richieste sono continue, e non basta se il lavoro ha una **memoria** da conservare, come un motore di gioco o un servizio di statistiche.\n\n`Isolate.spawn` crea invece un worker che resta attivo, ma devi gestire tu la comunicazione."
+            }
+          ],
+          "question": {
+            "question": "Per quale lavoro serve un worker che resta attivo?",
+            "options": [
+              "Decodificare un file JSON, una volta all'avvio",
+              "Un indice di ricerca sempre in memoria",
+              "Attendere una risposta dal server"
+            ],
+            "answer": 1,
+            "explanation": "L'indice si costruisce una volta e va conservato in memoria. Per un lavoro singolo basta `Isolate.run`, per un'attesa basta `async`."
+          }
+        },
+        {
+          "title": "ReceivePort riceve i messaggi, sendPort li invia",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Una `ReceivePort` è uno stream su cui ricevi i messaggi, e il suo `sendPort` è l'indirizzo da dare a chi deve scriverti. Per comunicare nei due sensi:\n\n- crei una porta e passi il suo indirizzo al worker;\n- il worker crea la propria e ti invia il suo indirizzo;\n- da quel momento ognuno scrive all'altro con `send`."
+            },
+            {
+              "type": "code",
+              "title": "Il lato del worker",
+              "runtime": "none",
+              "code": "import 'dart:async';\nimport 'dart:isolate';\n\nclass WordCounter {\n  final _inbox = ReceivePort();\n  final _worker = Completer<SendPort>();\n  final _pending = <int, Completer<int>>{};\n  late final Isolate _isolate;\n  var _nextId = 0;\n\n  Future<void> start() async {\n    _inbox.listen((message) {\n      switch (message) {\n        case SendPort():\n          _worker.complete(message);\n        case (:final int id, :final int words):\n          _pending.remove(id)?.complete(words);\n      }\n    });\n    _isolate = await Isolate.spawn(_work, _inbox.sendPort);\n  }\n\n  Future<int> count(String text) async {\n    final worker = await _worker.future;\n    final id = _nextId++;\n    final reply = _pending[id] = Completer<int>();\n    worker.send((id: id, text: text));\n    return reply.future;\n  }\n\n  void dispose() {\n    _inbox.close();\n    _isolate.kill();\n    for (final reply in _pending.values) {\n      reply.completeError(StateError('worker chiuso'));\n    }\n    _pending.clear();\n  }\n}\n\n/// Gira nell'altro isolate, dall'inizio alla fine.\nvoid _work(SendPort main) {\n  final inbox = ReceivePort();\n  main.send(inbox.sendPort);\n  inbox.listen((message) {\n    if (message case (:final int id, :final String text)) {\n      main.send((id: id, words: text.split(' ').length));\n    }\n  });\n}\n\nFuture<void> main() async {\n  final counter = WordCounter();\n  await counter.start();\n  print(await counter.count('nel mezzo del cammin'));\n  print(await counter.count('di nostra vita'));\n  counter.dispose();\n}\n",
+              "focus": "/// Gira nell'altro isolate, dall'inizio alla fine.\nvoid _work(SendPort main) {\n  final inbox = ReceivePort();\n  main.send(inbox.sendPort);\n  inbox.listen((message) {\n    if (message case (:final int id, :final String text)) {\n      main.send((id: id, words: text.split(' ').length));\n    }\n  });\n}"
+            }
+          ],
+          "question": {
+            "question": "Il worker ha appena creato la sua porta. Che cosa va nel buco?",
+            "options": [
+              "`main.send(inbox.sendPort)`",
+              "`main.send(inbox)`",
+              "`inbox.sendPort.send(main)`"
+            ],
+            "answer": 0,
+            "explanation": "Il worker deve comunicare il proprio indirizzo a chi lo ha creato. Una `ReceivePort` non si può inviare, quindi si invia il suo indirizzo.",
+            "code": "import 'dart:isolate';\n\nvoid work(SendPort main) {\n  final inbox = ReceivePort();\n  ___;\n  inbox.listen((message) => print('lavoro su $message'));\n}\n"
+          }
+        },
+        {
+          "title": "Un id abbina ogni risposta alla richiesta",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Tutte le risposte arrivano mescolate sulla stessa porta. Per riconoscerle assegniamo un numero a ogni richiesta, e il worker lo restituisce insieme alla risposta.\n\nPer ogni richiesta salviamo un `Completer` in una mappa, e lo completiamo quando arriva quel numero."
+            },
+            {
+              "type": "code",
+              "title": "Il numero inviato con la richiesta",
+              "runtime": "none",
+              "code": "import 'dart:async';\nimport 'dart:isolate';\n\nclass WordCounter {\n  final _inbox = ReceivePort();\n  final _worker = Completer<SendPort>();\n  final _pending = <int, Completer<int>>{};\n  late final Isolate _isolate;\n  var _nextId = 0;\n\n  Future<void> start() async {\n    _inbox.listen((message) {\n      switch (message) {\n        case SendPort():\n          _worker.complete(message);\n        case (:final int id, :final int words):\n          _pending.remove(id)?.complete(words);\n      }\n    });\n    _isolate = await Isolate.spawn(_work, _inbox.sendPort);\n  }\n\n  Future<int> count(String text) async {\n    final worker = await _worker.future;\n    final id = _nextId++;\n    final reply = _pending[id] = Completer<int>();\n    worker.send((id: id, text: text));\n    return reply.future;\n  }\n\n  void dispose() {\n    _inbox.close();\n    _isolate.kill();\n    for (final reply in _pending.values) {\n      reply.completeError(StateError('worker chiuso'));\n    }\n    _pending.clear();\n  }\n}\n\n/// Gira nell'altro isolate, dall'inizio alla fine.\nvoid _work(SendPort main) {\n  final inbox = ReceivePort();\n  main.send(inbox.sendPort);\n  inbox.listen((message) {\n    if (message case (:final int id, :final String text)) {\n      main.send((id: id, words: text.split(' ').length));\n    }\n  });\n}\n\nFuture<void> main() async {\n  final counter = WordCounter();\n  await counter.start();\n  print(await counter.count('nel mezzo del cammin'));\n  print(await counter.count('di nostra vita'));\n  counter.dispose();\n}\n",
+              "focus": "  Future<int> count(String text) async {\n    final worker = await _worker.future;\n    final id = _nextId++;\n    final reply = _pending[id] = Completer<int>();\n    worker.send((id: id, text: text));\n    return reply.future;\n  }"
+            }
+          ],
+          "question": {
+            "question": "Le risposte arrivano in disordine. Che cosa stampa?",
+            "options": [
+              "`Ada: due / Bob: uno`",
+              "`Ada: uno / Bob: due`",
+              "`Bob: due / Ada: uno`"
+            ],
+            "answer": 2,
+            "explanation": "Arriva prima la risposta numero 1, che è di Bob. L'ordine di arrivo è diverso, ma ogni richiesta riceve la propria.",
+            "code": "import 'dart:async';\n\nvoid main() {\n  final ada = Completer<String>();\n  final bob = Completer<String>();\n  ada.future.then((reply) => print('Ada: $reply'));\n  bob.future.then((reply) => print('Bob: $reply'));\n\n  final pending = {0: ada, 1: bob};\n  for (final (id, reply) in [(1, 'due'), (0, 'uno')]) {\n    pending.remove(id)?.complete(reply);\n  }\n}\n"
+          }
+        },
+        {
+          "title": "Una ReceivePort si ascolta una volta sola",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Una `ReceivePort` è single subscription, perciò serve **un solo** `listen` che riconosca i messaggi. Nel nostro esempio uno `switch` distingue l'indirizzo del worker dalle risposte.\n\nLeggere il primo messaggio con `first` e poi mettersi in ascolto fallisce, se prima non usi `asBroadcastStream()`."
+            },
+            {
+              "type": "code",
+              "title": "Un solo listen per tutti i messaggi",
+              "runtime": "none",
+              "code": "import 'dart:async';\nimport 'dart:isolate';\n\nclass WordCounter {\n  final _inbox = ReceivePort();\n  final _worker = Completer<SendPort>();\n  final _pending = <int, Completer<int>>{};\n  late final Isolate _isolate;\n  var _nextId = 0;\n\n  Future<void> start() async {\n    _inbox.listen((message) {\n      switch (message) {\n        case SendPort():\n          _worker.complete(message);\n        case (:final int id, :final int words):\n          _pending.remove(id)?.complete(words);\n      }\n    });\n    _isolate = await Isolate.spawn(_work, _inbox.sendPort);\n  }\n\n  Future<int> count(String text) async {\n    final worker = await _worker.future;\n    final id = _nextId++;\n    final reply = _pending[id] = Completer<int>();\n    worker.send((id: id, text: text));\n    return reply.future;\n  }\n\n  void dispose() {\n    _inbox.close();\n    _isolate.kill();\n    for (final reply in _pending.values) {\n      reply.completeError(StateError('worker chiuso'));\n    }\n    _pending.clear();\n  }\n}\n\n/// Gira nell'altro isolate, dall'inizio alla fine.\nvoid _work(SendPort main) {\n  final inbox = ReceivePort();\n  main.send(inbox.sendPort);\n  inbox.listen((message) {\n    if (message case (:final int id, :final String text)) {\n      main.send((id: id, words: text.split(' ').length));\n    }\n  });\n}\n\nFuture<void> main() async {\n  final counter = WordCounter();\n  await counter.start();\n  print(await counter.count('nel mezzo del cammin'));\n  print(await counter.count('di nostra vita'));\n  counter.dispose();\n}\n",
+              "focus": "  Future<void> start() async {\n    _inbox.listen((message) {\n      switch (message) {\n        case SendPort():\n          _worker.complete(message);\n        case (:final int id, :final int words):\n          _pending.remove(id)?.complete(words);\n      }\n    });\n    _isolate = await Isolate.spawn(_work, _inbox.sendPort);\n  }"
+            }
+          ],
+          "question": {
+            "question": "Scrivi `await port.first` e subito dopo `port.listen(...)`. Che cosa succede?",
+            "options": [
+              "Il primo messaggio arriva due volte, una per ascolto",
+              "Uno `StateError`: è già stata ascoltata",
+              "I messaggi vanno persi, in silenzio"
+            ],
+            "answer": 1,
+            "explanation": "`first` è già un ascolto, e la porta ne ammette uno solo."
+          }
+        },
+        {
+          "title": "send non aspetta la lettura del messaggio",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "`send` consegna il messaggio e ritorna subito. L'altro isolate lo legge quando il suo event loop è libero.\n\nGli oggetti modificabili vengono copiati, mentre quelli immutabili, come le stringhe e gli oggetti `const`, sono condivisi."
+            },
+            {
+              "type": "details",
+              "title": "Che cosa posso inviare?",
+              "text": "Tra isolate creati con `spawn` o `run` puoi inviare quasi tutto, perché appartengono allo stesso **isolate group** e condividono il codice.\n\n`Isolate.spawnUri` avvia invece un programma a parte, in un gruppo separato. Il codice va caricato di nuovo, quindi è molto più lento, e i messaggi possono contenere solo tipi di base e collezioni. Anche se le porte funzionano, conviene evitare questo metodo."
+            }
+          ],
+          "question": {
+            "question": "Il worker è a metà di un calcolo da un secondo. Dopo `worker.send(testo)` scrivi `print('inviato')`. Quando viene stampato?",
+            "options": [
+              "Dopo circa un secondo, quando il worker lo legge",
+              "Mai: il messaggio si perde",
+              "Subito: il messaggio aspetta il suo turno"
+            ],
+            "answer": 2,
+            "explanation": "La chiamata ritorna senza aspettare il worker. Il messaggio resta in coda finché il suo event loop non è libero."
+          }
+        },
+        {
+          "title": "Isolate.exit invia l'ultimo messaggio e termina",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Se il worker deve solo avvisarti, non serve una seconda porta.\n\nAlla fine `Isolate.exit` consegna l'ultimo messaggio senza copiarlo e ferma il worker **all'istante**. I `finally` e i callback in coda non vengono eseguiti, perciò usalo solo come ultima istruzione."
+            },
+            {
+              "type": "code",
+              "title": "Un worker che comunica l'avanzamento",
+              "runtime": "none",
+              "code": "import 'dart:isolate';\n\nvoid export(SendPort main) {\n  for (var percent = 0; percent < 100; percent += 25) {\n    main.send(percent);\n  }\n  Isolate.exit(main, 'report.csv');\n}\n\nFuture<void> main() async {\n  final port = ReceivePort();\n  final isolate = await Isolate.spawn(\n    export,\n    port.sendPort,\n    paused: true,\n  );\n  // Per ripartire serve lo stesso permesso usato per la pausa.\n  isolate.resume(isolate.pauseCapability!);\n\n  await for (final message in port) {\n    if (message is String) {\n      print('pronto: $message');\n      break;\n    }\n    print('$message%');\n  }\n  port.close();\n}\n",
+              "focus": "void export(SendPort main) {\n  for (var percent = 0; percent < 100; percent += 25) {\n    main.send(percent);\n  }\n  Isolate.exit(main, 'report.csv');\n}"
+            },
+            {
+              "type": "details",
+              "title": "Posso mettere in pausa un isolate?",
+              "text": "Sì. `isolate.pause()` ferma gli eventi, che intanto si accumulano, e restituisce una `Capability`. Per far ripartire l'isolate devi passarla a `resume`, quindi chi non ce l'ha non può farlo.\n\nNell'esempio completo il worker viene creato già in pausa, con `paused: true`, e riparte con `isolate.pauseCapability`."
+            }
+          ],
+          "question": {
+            "question": "Il worker chiama `Isolate.exit()` dentro un `try`. Il suo `finally` viene eseguito?",
+            "options": [
+              "No: l'isolate si ferma lì",
+              "Sì, prima dell'uscita",
+              "Sì, ma dopo, nel main isolate"
+            ],
+            "answer": 0,
+            "explanation": "`Isolate.exit` non restituisce mai il controllo, quindi devi rilasciare le risorse prima di chiamarlo."
+          }
+        },
+        {
+          "title": "Per chiudere un worker servono close e kill",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Senza `kill` il worker continua a consumare memoria. Senza `close` la porta aperta impedisce al programma di terminare. Ricorda quindi di chiamarli **tutti e due**."
+            },
+            {
+              "type": "table",
+              "headers": [
+                "Per chiudere",
+                "Che cosa fa"
+              ],
+              "rows": [
+                [
+                  "`port.close()`",
+                  "chiude il tuo canale, ma il worker resta attivo se ha un timer o una porta aperta"
+                ],
+                [
+                  "`isolate.kill()`",
+                  "ferma il worker prima del prossimo evento, anche se la coda è piena"
+                ],
+                [
+                  "`Isolate.exit(porta, x)`",
+                  "ferma il worker all'istante, senza eseguire i `finally` e i callback in coda"
+                ],
+                [
+                  "fine naturale",
+                  "il worker non ha più eventi, timer né porte aperte"
+                ]
+              ]
+            },
+            {
+              "type": "details",
+              "title": "E se finisce il main isolate?",
+              "text": "Terminano anche tutti gli altri isolate."
+            }
+          ],
+          "question": {
+            "question": "Il lavoro è finito e hai chiamato `isolate.kill()`, ma il programma non termina. Che cosa manca?",
+            "options": [
+              "`await isolate.kill()`",
+              "`port.close()`",
+              "`exit(0)`"
+            ],
+            "answer": 1,
+            "explanation": "Una porta aperta tiene attivo l'isolate che la possiede, perché potrebbero ancora arrivare messaggi."
+          }
+        },
+        {
+          "title": "Con spawn gli errori vanno inviati a mano",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Con `Isolate.run` l'errore arriva sul tuo `await`. Con `spawn`, invece, un'eccezione non gestita chiude il worker e chi aspetta la risposta resta fermo.\n\nPer evitarlo, metti il lavoro in un `try` e invia l'errore come messaggio. In alternativa puoi passare una porta al parametro `onError` di `spawn`."
+            }
+          ],
+          "question": {
+            "question": "Un testo imprevisto causa un'eccezione nel worker. Che cosa riceve chi attende `counter.count(testo)`?",
+            "options": [
+              "L'errore, direttamente sul suo `await`",
+              "`null`",
+              "Niente: aspetta per sempre"
+            ],
+            "answer": 2,
+            "explanation": "Il worker è terminato e nessuno completerà quel `Completer`. Chi attende può proseguire solo se gli invii tu un messaggio di errore."
+          }
+        }
+      ],
+      "takeaways": [
+        "Per un lavoro singolo usa `Isolate.run`, per uno continuo o con memoria usa `Isolate.spawn` e due porte.",
+        "Una `ReceivePort` si ascolta una volta sola. Un `id` abbina ogni risposta alla sua richiesta.",
+        "Per chiudere un worker chiama sia `port.close()` sia `isolate.kill()`.",
+        "`Isolate.exit` non esegue i `finally`, quindi usalo solo come ultima istruzione."
+      ],
+      "exercise": {
+        "prompt": "Gli isolate non girano nel browser, ma possiamo provare il protocollo. `FakeWorker` risponde **in disordine**, come può fare un worker vero.\n\nCompleta `Client` in modo che ogni `ask` riceva la propria risposta. Quando la risposta arriva, la richiesta deve uscire da `_pending`.",
+        "runtime": "dart",
+        "starter": "import 'dart:async';\n\ntypedef Message = ({int id, String text});\n\nclass FakeWorker {\n  final replies = StreamController<Message>();\n\n  /// Le richieste più recenti ricevono risposta per prime.\n  void send(Message request) {\n    final delay = Duration(milliseconds: 90 - request.id * 30);\n    Timer(delay, () {\n      final text = request.text.toUpperCase();\n      replies.add((id: request.id, text: text));\n    });\n  }\n}\n\nclass Client {\n  Client(this._worker) {\n    // TODO: ascolta le risposte e completa la richiesta giusta.\n  }\n\n  final FakeWorker _worker;\n  final _pending = <int, Completer<String>>{};\n  var _nextId = 0;\n\n  Future<String> ask(String text) {\n    // TODO: registra un Completer e manda la richiesta.\n    throw UnimplementedError();\n  }\n}\n\nFuture<void> main() async {\n  final client = Client(FakeWorker());\n  final answers = await [\n    client.ask('uno'),\n    client.ask('due'),\n    client.ask('tre'),\n  ].wait.timeout(const Duration(seconds: 2));\n\n  if (answers.join(' ') != 'UNO DUE TRE') {\n    throw StateError('Risposte scambiate: $answers');\n  }\n  if (client._pending.isNotEmpty) {\n    throw StateError('Togli le richieste già risposte');\n  }\n  print('✅ A ciascuno la sua risposta: $answers');\n}\n",
+        "solution": "import 'dart:async';\n\ntypedef Message = ({int id, String text});\n\nclass FakeWorker {\n  final replies = StreamController<Message>();\n\n  /// Le richieste più recenti ricevono risposta per prime.\n  void send(Message request) {\n    final delay = Duration(milliseconds: 90 - request.id * 30);\n    Timer(delay, () {\n      final text = request.text.toUpperCase();\n      replies.add((id: request.id, text: text));\n    });\n  }\n}\n\nclass Client {\n  Client(this._worker) {\n    _worker.replies.stream.listen(\n      (reply) => _pending.remove(reply.id)?.complete(reply.text),\n    );\n  }\n\n  final FakeWorker _worker;\n  final _pending = <int, Completer<String>>{};\n  var _nextId = 0;\n\n  Future<String> ask(String text) {\n    final id = _nextId++;\n    final reply = _pending[id] = Completer<String>();\n    _worker.send((id: id, text: text));\n    return reply.future;\n  }\n}\n\nFuture<void> main() async {\n  final client = Client(FakeWorker());\n  final answers = await [\n    client.ask('uno'),\n    client.ask('due'),\n    client.ask('tre'),\n  ].wait.timeout(const Duration(seconds: 2));\n\n  if (answers.join(' ') != 'UNO DUE TRE') {\n    throw StateError('Risposte scambiate: $answers');\n  }\n  if (client._pending.isNotEmpty) {\n    throw StateError('Togli le richieste già risposte');\n  }\n  print('✅ A ciascuno la sua risposta: $answers');\n}\n"
+      }
+    },
+    {
+      "id": "08-09",
+      "title": "Le zone e gli errori asincroni",
+      "goal": "Capire che cosa fa una zona, quando usarla e perché in Flutter è meglio evitarla.",
+      "bookSections": [
+        "8.D1",
+        "8.D2"
+      ],
+      "bookPages": "277-281, 283",
+      "steps": [
+        {
+          "title": "Un try non gestisce gli errori dei callback",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Un `try` gestisce solo gli errori lanciati **mentre** il blocco è in esecuzione. Se al suo interno crei un timer, quando questo scatta il blocco è già terminato.\n\nL'errore quindi non viene gestito e, da riga di comando, il programma termina."
+            }
+          ],
+          "question": {
+            "question": "Perché non stampa `preso`?",
+            "options": [
+              "Quando il timer scatta, il `try` è già finito",
+              "`StateError` è un errore, e `catch` prende solo eccezioni",
+              "`Timer.run` ignora gli errori"
+            ],
+            "answer": 0,
+            "explanation": "`Timer.run` mette il callback in coda e ritorna, quindi l'errore viene lanciato in un evento successivo, fuori dal blocco. Se fosse lanciato dentro il blocco, `catch (_)` gestirebbe anche uno `StateError`.",
+            "code": "void main() {\n  try {\n    Timer.run(() => throw StateError('rete assente'));\n  } catch (_) {\n    print('preso');\n  }\n}\n"
+          }
+        },
+        {
+          "title": "Una zona segue il codice asincrono",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Una **zona** è un contesto che accompagna il codice anche nei passaggi asincroni, perché ogni callback viene eseguito nella zona in cui è stato registrato.\n\n`runZonedGuarded` crea una zona che raccoglie gli errori non gestiti. A differenza di un `catch` non interrompe nulla, e i timer e i `Future` già avviati proseguono."
+            },
+            {
+              "type": "code",
+              "title": "Dopo l'errore gli altri callback continuano",
+              "runtime": "dart",
+              "code": "import 'dart:async';\n\nvoid main() {\n  runZonedGuarded(\n    () {\n      Timer(const Duration(milliseconds: 50), () {\n        throw StateError('pagamento rifiutato');\n      });\n      Timer(const Duration(milliseconds: 100), () {\n        print('3. gli altri callback continuano');\n      });\n      print('1. corpo della zona');\n    },\n    (error, stack) => print('2. registrato: $error'),\n  );\n}\n",
+              "focus": "  runZonedGuarded(\n    () {\n      Timer(const Duration(milliseconds: 50), () {\n        throw StateError('pagamento rifiutato');\n      });\n      Timer(const Duration(milliseconds: 100), () {\n        print('3. gli altri callback continuano');\n      });\n      print('1. corpo della zona');\n    },\n    (error, stack) => print('2. registrato: $error'),\n  );"
+            },
+            {
+              "type": "details",
+              "title": "E se non creo nessuna zona?",
+              "text": "Tutto il codice Dart gira in una zona. Se non ne crei una, è quella radice, `Zone.root`. Puoi leggere quella attuale con `Zone.current`."
+            }
+          ],
+          "question": {
+            "question": "Che cosa stampa?",
+            "options": [
+              "`errore`",
+              "`errore / secondo`",
+              "`secondo`"
+            ],
+            "answer": 1,
+            "explanation": "Il gestore riceve l'errore, e il secondo timer scatta normalmente.",
+            "code": "import 'dart:async';\n\nvoid main() {\n  runZonedGuarded(() {\n    Timer.run(() => throw StateError('rete assente'));\n    Timer.run(() => print('secondo'));\n  }, (error, stack) => print('errore'));\n}\n"
+          }
+        },
+        {
+          "title": "Gli errori previsti si gestiscono con try",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Un server può eseguire il proprio avvio in una zona, così registra gli errori imprevisti e continua a funzionare. Gli errori **previsti** si gestiscono invece sul posto, con `try`.\n\nCon `Isolate.run` non serve una zona, perché l'errore arriva già sul tuo `await`."
+            }
+          ],
+          "question": {
+            "question": "Il login può fallire per una password sbagliata. Dove lo gestisci?",
+            "options": [
+              "Nel gestore di `runZonedGuarded`, con tutti gli altri errori",
+              "In un isolate separato",
+              "In un `try` attorno alla chiamata"
+            ],
+            "answer": 2,
+            "explanation": "Una password sbagliata è un caso previsto, e lì sai che cosa dire all'utente. La zona serve per gli errori che non avevi previsto."
+          }
+        },
+        {
+          "title": "Un errore non esce dalla sua zona",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Supponiamo che un `Future` nasca dentro una zona protetta e che tu lo attenda da fuori. Se fallisce, l'errore va al gestore della zona e il tuo `await` resta fermo **per sempre**.\n\nPer questo motivo conviene attendere i `Future` nella stessa zona in cui nascono."
+            }
+          ],
+          "question": {
+            "question": "Che cosa stampa?",
+            "options": [
+              "`zona / fine`",
+              "`fine`",
+              "`zona`"
+            ],
+            "answer": 2,
+            "explanation": "L'errore non supera il confine della zona. `await price` non riceve né un valore né un errore, quindi `fine` non viene mai stampato.",
+            "code": "import 'dart:async';\n\nFuture<void> main() async {\n  late Future<int> price;\n  runZonedGuarded(() {\n    price = Future(() => throw StateError('rete assente'));\n  }, (error, stack) => print('zona'));\n\n  await price;\n  print('fine');\n}\n"
+          }
+        },
+        {
+          "title": "Una zona può contenere dei valori",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Gestiamo due richieste insieme e vogliamo il nome dell'utente su ogni riga di log. Una variabile globale verrebbe sovrascritta dalla seconda richiesta.\n\n`zoneValues` associa un valore alla zona, e puoi leggerlo con `Zone.current[chiave]` anche dopo un `await`. Una `ZoneSpecification` ridefinisce invece operazioni di base, come `print`."
+            },
+            {
+              "type": "code",
+              "title": "Ogni riga con il suo utente",
+              "runtime": "dart",
+              "code": "import 'dart:async';\n\nvoid handle(String user) {\n  runZoned(\n    () async {\n      print('richiesta ricevuta');\n      await Future.pause(const Duration(milliseconds: 20));\n      print('risposta inviata'); // stessa zona, dopo l'attesa\n    },\n    zoneValues: {#user: user},\n    zoneSpecification: ZoneSpecification(\n      print: (self, parent, zone, line) =>\n          parent.print(zone, '[${zone[#user]}] $line'),\n    ),\n  );\n}\n\nvoid main() {\n  handle('ada');\n  handle('bob');\n  print('server pronto'); // zona radice: nessun prefisso\n}\n",
+              "focus": "void handle(String user) {\n  runZoned(\n    () async {\n      print('richiesta ricevuta');\n      await Future.pause(const Duration(milliseconds: 20));\n      print('risposta inviata'); // stessa zona, dopo l'attesa\n    },\n    zoneValues: {#user: user},\n    zoneSpecification: ZoneSpecification(\n      print: (self, parent, zone, line) =>\n          parent.print(zone, '[${zone[#user]}] $line'),\n    ),\n  );\n}"
+            },
+            {
+              "type": "details",
+              "title": "Chi usa questa tecnica?",
+              "text": "I test, che con una `ZoneSpecification` catturano l'output o simulano lo scorrere del tempo. Oltre a `print` si possono ridefinire i timer e i microtask."
+            }
+          ],
+          "question": {
+            "question": "Che cosa stampa?",
+            "options": [
+              "`ada / ada`",
+              "`ada / null`",
+              "`null / null`"
+            ],
+            "answer": 1,
+            "explanation": "La prima chiamata gira nella zona che contiene il valore. La seconda gira in quella radice, dove `#user` non esiste.",
+            "code": "import 'dart:async';\n\nvoid show() => print(Zone.current[#user]);\n\nvoid main() {\n  runZoned(show, zoneValues: {#user: 'ada'});\n  show();\n}\n"
+          }
+        },
+        {
+          "title": "Nella specifica usa parent.print",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Se ridefinisci `print` e al suo interno chiami `print`, la chiamata passa di nuovo dalla tua zona. Questa usa ancora la tua versione, e il ciclo non finisce mai.\n\nUsa invece `parent.print`, che passa la riga alla zona superiore. Se vuoi catturarla, ti basta aggiungerla a una lista."
+            },
+            {
+              "type": "details",
+              "title": "Posso estendere Zone?",
+              "text": "No, puoi personalizzarla solo con una specifica.\n\nEsiste anche `Zone.current.fork()`, su cui si basano `runZoned` e `runZonedGuarded`. Da solo non aggiunge alcuna gestione degli errori, quindi conviene usare le due funzioni."
+            }
+          ],
+          "question": {
+            "question": "Ogni riga deve cominciare con `>`. Che cosa va nel buco?",
+            "options": [
+              "`print('> $line')`",
+              "`parent.print(zone, '> $line')`",
+              "`zone.print('> $line')`"
+            ],
+            "answer": 1,
+            "explanation": "Le altre due opzioni passano di nuovo dalla stessa zona, e quindi richiamano questa stessa funzione.",
+            "code": "void main() {\n  runZoned(\n    () => print('ciao'),\n    zoneSpecification: ZoneSpecification(\n      print: (self, parent, zone, line) => ___,\n    ),\n  );\n}\n"
+          }
+        },
+        {
+          "title": "In Flutter non serve una zona",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Per gli errori globali Flutter offre due callback. `FlutterError.onError` riceve quelli che il framework intercetta da sé, cioè in build, layout, paint e nei suoi callback. `PlatformDispatcher.instance.onError` riceve tutti gli altri, compresi quelli asincroni.\n\nNel secondo, `return true` indica che l'errore è stato gestito."
+            },
+            {
+              "type": "code",
+              "title": "Inviare tutti gli errori a un solo report",
+              "runtime": "none",
+              "code": "import 'package:flutter/foundation.dart';\nimport 'package:material_ui/material_ui.dart';\n\nvoid report(Object error, StackTrace? stack) {\n  // Qui la chiamata al tuo servizio di crash reporting.\n}\n\nvoid main() {\n  // Errori in build, layout, paint e nei callback del framework.\n  FlutterError.onError = (details) {\n    FlutterError.presentError(details);\n    report(details.exception, details.stack);\n  };\n\n  // Tutti gli altri, compresi quelli asincroni.\n  PlatformDispatcher.instance.onError = (error, stack) {\n    report(error, stack);\n    return true; // gestito\n  };\n\n  runApp(const MaterialApp(home: Placeholder()));\n}\n",
+              "focus": "void main() {\n  // Errori in build, layout, paint e nei callback del framework.\n  FlutterError.onError = (details) {\n    FlutterError.presentError(details);\n    report(details.exception, details.stack);\n  };\n\n  // Tutti gli altri, compresi quelli asincroni.\n  PlatformDispatcher.instance.onError = (error, stack) {\n    report(error, stack);\n    return true; // gestito\n  };"
+            }
+          ],
+          "question": {
+            "question": "Vuoi mandare al crash reporting gli errori asincroni non gestiti. Dove ti colleghi?",
+            "options": [
+              "In un `try` attorno a `runApp`",
+              "In `ErrorWidget.builder`",
+              "In `FlutterError.onError`",
+              "In `PlatformDispatcher.instance.onError`"
+            ],
+            "answer": 3,
+            "explanation": "`runApp` ritorna subito, quindi il `try` non riceve questi errori. `ErrorWidget.builder` decide solo che cosa mostrare al posto di un widget che ha generato un errore."
+          }
+        }
+      ],
+      "takeaways": [
+        "Una zona segue il codice attraverso timer, `Future` e microtask, mentre un `try` no.",
+        "`runZonedGuarded` raccoglie gli errori non gestiti senza fermare il resto.",
+        "In Flutter usa `FlutterError.onError` e `PlatformDispatcher.instance.onError`, non una zona."
+      ],
+      "updates": [
+        {
+          "kind": "changed",
+          "since": "Flutter 3.10",
+          "text": "Il libro esegue l'app Flutter dentro `runZonedGuarded`. Da Flutter 3.10, in debug, compare l'avviso `Zone mismatch` se `ensureInitialized` e `runApp` girano in zone diverse, e la guida consiglia di togliere le zone dall'app. Per gli errori la documentazione usa oggi `FlutterError.onError` e `PlatformDispatcher.instance.onError`.",
+          "url": "https://docs.flutter.dev/release/breaking-changes/zone-errors"
+        }
+      ],
+      "exercise": {
+        "prompt": "Scrivi `capturePrints`, che esegue `body` e restituisce le righe che avrebbe stampato, **senza** mandarle in console.\n\nQuesta tecnica si usa nei test del codice che chiama `print`.",
+        "runtime": "dart",
+        "starter": "import 'dart:async';\n\nList<String> capturePrints(void Function() body) {\n  // TODO: esegui body in una zona che ridefinisce print.\n  throw UnimplementedError();\n}\n\nvoid main() {\n  final lines = capturePrints(() {\n    print('uno');\n    print('due');\n  });\n\n  if (lines.join(',') != 'uno,due') {\n    throw StateError('Attese uno e due, catturate: $lines');\n  }\n  print('✅ Catturate ${lines.length} righe, nessuna in console');\n}\n",
+        "solution": "import 'dart:async';\n\nList<String> capturePrints(void Function() body) {\n  final lines = <String>[];\n  runZoned(\n    body,\n    zoneSpecification: ZoneSpecification(\n      print: (self, parent, zone, line) => lines.add(line),\n    ),\n  );\n  return lines;\n}\n\nvoid main() {\n  final lines = capturePrints(() {\n    print('uno');\n    print('due');\n  });\n\n  if (lines.join(',') != 'uno,due') {\n    throw StateError('Attese uno e due, catturate: $lines');\n  }\n  print('✅ Catturate ${lines.length} righe, nessuna in console');\n}\n"
+      }
+    }
+  ]
+}

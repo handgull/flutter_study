@@ -1,0 +1,1796 @@
+{
+  "number": 10,
+  "title": "Flutter, widget e alberi",
+  "summary": "Vediamo di che cosa è fatta un'app Flutter: i widget, la vita dello State, le key, i tre alberi e il percorso di un frame. Sono le basi per capire che cosa viene ricostruito, e quando.",
+  "lessons": [
+    {
+      "id": "10-01",
+      "title": "Il progetto e l'hot reload",
+      "goal": "Creare e lanciare un progetto Flutter, e sapere quando un hot reload non basta.",
+      "bookSections": [
+        "10.1"
+      ],
+      "bookPages": "314-315",
+      "steps": [
+        {
+          "title": "Un progetto ha una cartella per piattaforma",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Un'app Flutter è scritta in Dart, come il codice visto finora. Il comando `flutter` la trasforma in un'app Android, in un sito o in un programma desktop.\n\n`flutter create` prepara il progetto. Il tuo codice va in `lib/` e `test/`. Accanto c'è una cartella per ogni piattaforma, con un vero progetto **nativo** che apri quando devi cambiare permessi, icone, codice Kotlin o Swift."
+            },
+            {
+              "type": "code",
+              "title": "Dalla cartella vuota all'app in esecuzione",
+              "language": "shell",
+              "code": "# Solo le piattaforme che ti servono; -e parte da un main minimo\nflutter create -e --platforms=android,ios,web sentieri\ncd sentieri\n\nflutter devices          # su cosa posso lanciarla?\nflutter run -d chrome    # r = hot reload, R = hot restart, q = esci\n"
+            },
+            {
+              "type": "details",
+              "title": "Quali sono le cartelle native?",
+              "text": "Le cartelle native sono `android/`, `ios/`, `web/`, `macos/`, `windows/` e `linux/`. Con `--platforms` puoi creare solo quelle che ti servono."
+            }
+          ],
+          "question": {
+            "question": "L'app Android deve chiedere il permesso per la fotocamera. Dove guardi?",
+            "options": [
+              "In `lib/`",
+              "In `android/`",
+              "In `test/`"
+            ],
+            "answer": 1,
+            "explanation": "I permessi dipendono dalla piattaforma e si impostano nel suo progetto nativo. In `lib/` c'è il codice Dart, comune a tutte."
+          }
+        },
+        {
+          "title": "L'hot reload conserva lo stato dell'app",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Immagina di correggere un colore mentre sei al quinto passo di un modulo. Se rilanci l'app, devi rifare i primi quattro.\n\nPer evitarlo, mentre l'app gira in debug puoi premere `r` nel terminale o il fulmine nell'IDE. L'**hot reload** sostituisce il codice cambiato e chiede a Flutter di ricostruire i widget, senza perdere lo stato."
+            }
+          ],
+          "question": {
+            "question": "Sei al terzo passo di un modulo e correggi il colore di un bottone in `build`. Che cosa ti conviene?",
+            "options": [
+              "Premere `r`: vedi il colore nuovo e resti al terzo passo",
+              "Premere `r`, sapendo che torni al primo passo",
+              "Fermare l'app e rilanciarla: i colori si leggono all'avvio"
+            ],
+            "answer": 0,
+            "explanation": "Il colore viene letto dentro `build`, che l'hot reload esegue di nuovo. Se rilanciassi l'app lo vedresti lo stesso, ma ripartiresti dal primo passo."
+          }
+        },
+        {
+          "title": "Parti dall'hot reload, riavvia solo se serve",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Ci sono tre modi di vedere una modifica. Conviene partire dall'hot reload, che è il più veloce, e passare agli altri due solo quando non basta."
+            },
+            {
+              "type": "table",
+              "headers": [
+                "",
+                "Hot reload",
+                "Hot restart",
+                "Riavvio completo"
+              ],
+              "rows": [
+                [
+                  "Riesegue `main` e `initState`",
+                  "no",
+                  "sì",
+                  "sì"
+                ],
+                [
+                  "Conserva lo stato",
+                  "sì",
+                  "no",
+                  "no"
+                ],
+                [
+                  "Ricompila il codice nativo",
+                  "no",
+                  "no",
+                  "sì"
+                ],
+                [
+                  "Quando",
+                  "modifiche ai `build`",
+                  "variabili globali, enum, generici",
+                  "Kotlin, Swift, plugin nuovi"
+                ]
+              ]
+            }
+          ],
+          "question": {
+            "question": "Hai aggiunto una riga di Kotlin in `MainActivity`. Che cosa serve per vederne l'effetto?",
+            "options": [
+              "Un hot reload",
+              "Un hot restart",
+              "Fermare l'app e rilanciarla"
+            ],
+            "answer": 2,
+            "explanation": "Hot reload e hot restart sostituiscono solo il codice Dart. Il codice nativo deve essere ricompilato."
+          }
+        },
+        {
+          "title": "Riparte solo ciò che un rebuild richiama",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Dopo un hot reload **viene rieseguito solo ciò che un rebuild richiama**, e da questa regola derivano tutte le eccezioni.\n\nSe correggi `initState` non vedi cambiamenti, perché il metodo è già stato eseguito e non riparte. Una variabile globale o statica già inizializzata fa parte dello stato e conserva il valore vecchio."
+            },
+            {
+              "type": "code",
+              "title": "Che cosa resta dopo un reload",
+              "runtime": "flutter",
+              "code": "import 'package:material_ui/material_ui.dart';\n\nconst greeting = 'Buongiorno'; // cambiala: il reload la aggiorna\nfinal openedAt = DateTime.now(); // il reload non la ricalcola\n\nvoid main() => runApp(const ReloadLab());\n\nclass ReloadLab extends StatefulWidget {\n  const ReloadLab({super.key});\n\n  @override\n  State<ReloadLab> createState() => _ReloadLabState();\n}\n\nclass _ReloadLabState extends State<ReloadLab> {\n  int taps = 0; // resta dopo un reload, si azzera con un restart\n\n  @override\n  Widget build(BuildContext context) {\n    return MaterialApp(\n      home: Scaffold(\n        body: Center(\n          child: Column(\n            mainAxisSize: .min,\n            children: [\n              Text('$greeting! Aperta alle $openedAt'),\n              const SizedBox(height: 12),\n              FilledButton(\n                onPressed: () => setState(() => taps++),\n                child: Text('Tocchi: $taps'),\n              ),\n            ],\n          ),\n        ),\n      ),\n    );\n  }\n}\n",
+              "focus": "const greeting = 'Buongiorno'; // cambiala: il reload la aggiorna\nfinal openedAt = DateTime.now(); // il reload non la ricalcola\n\nvoid main() => runApp(const ReloadLab());\n\nclass ReloadLab extends StatefulWidget {\n  const ReloadLab({super.key});\n\n  @override\n  State<ReloadLab> createState() => _ReloadLabState();\n}\n\nclass _ReloadLabState extends State<ReloadLab> {\n  int taps = 0; // resta dopo un reload, si azzera con un restart"
+            },
+            {
+              "type": "details",
+              "title": "Che cosa succede a costanti ed enum?",
+              "text": "Una `const` viene aggiornata perché, a differenza di una variabile, è un valore copiato nei punti in cui serve.\n\nSe invece trasformi un `enum` in una classe, o cambi i parametri di tipo di una classe, devi fare un hot restart."
+            }
+          ],
+          "question": {
+            "question": "Mentre l'app è aperta, cambi 5 in 8 e fai hot reload. Che cosa leggi?",
+            "options": [
+              "Ancora 5",
+              "Subito 8",
+              "Un errore"
+            ],
+            "answer": 0,
+            "explanation": "La funzione è stata aggiornata, ma nessuno la richiama perché `rate` è già inizializzata. Serve un hot restart, oppure un getter, che ricalcola il valore a ogni lettura.",
+            "code": "int loadRate() => 8; // prima era 5\nfinal rate = loadRate();\n\nclass RateLabel extends StatelessWidget {\n  const RateLabel({super.key});\n\n  @override\n  Widget build(BuildContext context) => Text('$rate');\n}\n"
+          }
+        },
+        {
+          "title": "Se qualcosa è strano, prova un hot restart",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Dopo un hot reload può capitare che il codice nuovo lavori su uno stato vecchio. Se noti un comportamento strano, fai un hot restart **prima** di cercare il bug."
+            },
+            {
+              "type": "details",
+              "title": "print o debugPrint?",
+              "text": "Per i messaggi in console usa `debugPrint`, che regola la velocità dell'output. In questo modo, su Android le righe non vanno perse quando sono tante."
+            }
+          ],
+          "question": {
+            "question": "Hai toccato il pulsante due volte e leggi 2. Poi cambi 0 in 10 e fai hot reload. Che cosa leggi?",
+            "options": [
+              "`10`",
+              "`12`",
+              "`2`"
+            ],
+            "answer": 2,
+            "explanation": "`taps` fa parte dello stato, che l'hot reload non modifica. Il valore iniziale nuovo viene usato solo dopo un hot restart, e a quel punto leggi 10.",
+            "code": "class CounterState extends State<StatefulWidget> {\n  int taps = 10; // prima era 0\n\n  @override\n  Widget build(BuildContext context) => TextButton(\n    onPressed: () => setState(() => taps++),\n    child: Text('$taps'),\n  );\n}\n"
+          }
+        }
+      ],
+      "takeaways": [
+        "Un progetto Flutter è un package Dart più una cartella nativa per ogni piattaforma.",
+        "L'hot reload riesegue i `build` e conserva lo stato. `main`, `initState` e gli inizializzatori globali non vengono rieseguiti.",
+        "Se cambi enum, generici o variabili globali serve un hot restart. Per il codice nativo serve un riavvio completo."
+      ],
+      "updates": [
+        {
+          "kind": "changed",
+          "since": "Flutter 3.35",
+          "text": "Secondo il libro, Flutter web non supporta l'hot reload. È arrivato in via sperimentale con Flutter 3.32 e dalla 3.35 è attivo in automatico anche sul web.",
+          "url": "https://docs.flutter.dev/platform-integration/web/building#hot-reload-web"
+        },
+        {
+          "kind": "added",
+          "since": "Flutter 3.47",
+          "text": "Accanto all'hot reload ora c'è il Widget Previewer, stabile dalla 3.47. Quando annoti una funzione con `@Preview`, puoi vedere quel widget da solo senza avviare l'app. Si apre con `flutter widget-preview start` o dal pannello nell'IDE.",
+          "url": "https://docs.flutter.dev/tools/widget-previewer"
+        }
+      ]
+    },
+    {
+      "id": "10-02",
+      "title": "Build mode e tree shaking",
+      "goal": "Scegliere tra debug, profile e release, e scrivere codice che sparisce dalla release.",
+      "bookSections": [
+        "10.1.1",
+        "10.1.2"
+      ],
+      "bookPages": "316-318",
+      "steps": [
+        {
+          "title": "Un'app si compila in tre modalità",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Durante lo sviluppo usiamo la modalità **debug**, che permette di vedere subito le modifiche ed esegue molti controlli. Agli utenti diamo una **release**, cioè un file piccolo e veloce, senza supporto per il debugger.\n\nLa modalità **profile** è una release con i pochi strumenti necessari a misurarla."
+            },
+            {
+              "type": "table",
+              "headers": [
+                "",
+                "Debug",
+                "Profile",
+                "Release"
+              ],
+              "rows": [
+                [
+                  "Comando",
+                  "`flutter run`",
+                  "`flutter run --profile`",
+                  "`flutter run --release`"
+                ],
+                [
+                  "`assert`",
+                  "eseguiti",
+                  "ignorati",
+                  "ignorati"
+                ],
+                [
+                  "Hot reload",
+                  "sì",
+                  "no",
+                  "no"
+                ],
+                [
+                  "Tree shaking",
+                  "no",
+                  "sì",
+                  "sì"
+                ],
+                [
+                  "A cosa serve",
+                  "sviluppare",
+                  "misurare le prestazioni",
+                  "pubblicare"
+                ]
+              ]
+            }
+          ],
+          "question": {
+            "question": "Che cosa fa `takeOut` in release?",
+            "options": [
+              "Toglie l'elemento, senza controllare",
+              "Lancia un'eccezione, se l'elemento non c'era",
+              "Niente: anche `remove` sparisce"
+            ],
+            "answer": 2,
+            "explanation": "In release viene eliminato l'intero `assert`, compreso il suo argomento. Per questo non devi metterci operazioni di cui l'app ha bisogno.",
+            "code": "void takeOut(Set<String> cart, String item) {\n  assert(cart.remove(item));\n}\n"
+          }
+        },
+        {
+          "title": "La fluidità si misura in profile",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "In debug gli `assert` e il codice non ottimizzato rallentano tutto, quindi questa modalità non è adatta a giudicare la fluidità.\n\nMisurala in **profile, su un telefono vero**. I tempi di emulatori e simulatori non sono indicativi, perché usano l'hardware del computer. Sul simulatore iOS la modalità profile non parte nemmeno."
+            }
+          ],
+          "question": {
+            "question": "Un collega ha provato la lista con `flutter run` sull'emulatore e dice che scatta. Che cosa gli consigli?",
+            "options": [
+              "Di riscriverla con meno widget",
+              "Di riprovare con `flutter run --profile` su un telefono",
+              "Di riprovare con `flutter run --release` sull'emulatore"
+            ],
+            "answer": 1,
+            "explanation": "La sua prova non è affidabile, perché la modalità debug è lenta e l'emulatore non è un telefono. Per leggere i tempi reali servono profile, un dispositivo vero e DevTools collegato."
+          }
+        },
+        {
+          "title": "Per pubblicare si usa flutter build",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "`flutter run` serve a provare l'app. Quando è pronta usi `flutter build`, che compila in release un bersaglio per volta."
+            },
+            {
+              "type": "code",
+              "title": "Dal codice al pacchetto da pubblicare",
+              "language": "shell",
+              "code": "# flutter build compila in release, un bersaglio per volta\nflutter build appbundle     # Android, per il Play Store\nflutter build apk           # Android, da installare a mano\nflutter build ios           # serve un Mac con Xcode\nflutter build web --wasm    # WebAssembly, con riserva JavaScript\nflutter build windows       # e poi macos, linux\n"
+            }
+          ],
+          "question": {
+            "question": "Devi caricare l'app sul Play Store. Quale comando usi?",
+            "options": [
+              "`flutter build appbundle`",
+              "`flutter build apk`",
+              "`flutter run --release`"
+            ],
+            "answer": 0,
+            "explanation": "Il Play Store richiede un app bundle. Un `apk` si installa a mano, mentre `flutter run --release` lancia l'app senza produrre un pacchetto da pubblicare."
+          }
+        },
+        {
+          "title": "Il codice non usato viene eliminato",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "In profile e release il compilatore parte da `main`, segue tutto il codice raggiungibile e scarta il resto, come i metodi mai chiamati, le classi mai usate e le righe dopo un `return`. Questo processo si chiama **tree shaking**, perché ricorda un albero scosso per far cadere le foglie secche.\n\nDi conseguenza importare una libreria grande per usarne una funzione costa poco."
+            }
+          ],
+          "question": {
+            "question": "Che cosa resta fuori dalla release?",
+            "options": [
+              "Niente: tutto il file viene compilato",
+              "`add`, perché `main` non la nomina",
+              "`average`, perché nessuno la raggiunge"
+            ],
+            "answer": 2,
+            "explanation": "Servono sia `total`, chiamata da `main`, sia `add`, che viene usata da `total`. Nessuno invece chiama `average`.",
+            "code": "void main() => print(total([2, 3]));\n\nint total(List<int> prices) => prices.fold(0, add);\n\nint add(int a, int b) => a + b;\n\nint average(List<int> prices) =>\n    total(prices) ~/ prices.length;\n"
+          }
+        },
+        {
+          "title": "kDebugMode elimina codice dalla release",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Un menu riservato a chi sviluppa non deve arrivare agli utenti. Puoi proteggerlo con `kDebugMode`. Dato che è una `const`, il compilatore ne conosce il valore ed elimina il ramo che non verrà mai eseguito.\n\nSe invece la condizione viene valutata a runtime, il compilatore deve tenere entrambi i rami."
+            },
+            {
+              "type": "code",
+              "title": "Riconoscere la build in esecuzione",
+              "runtime": "flutter",
+              "code": "import 'package:flutter/foundation.dart';\nimport 'package:material_ui/material_ui.dart';\n\nString get mode {\n  if (kReleaseMode) return 'release';\n  return kProfileMode ? 'profile' : 'debug';\n}\n\nString get target {\n  if (kIsWasm) return 'web, WebAssembly';\n  if (kIsWeb) return 'web, JavaScript';\n  return defaultTargetPlatform.name;\n}\n\nbool get assertsRun {\n  var run = false;\n  assert(run = true); // fuori dal debug questa riga non esiste\n  return run;\n}\n\nvoid main() => runApp(const MaterialApp(home: BuildInfo()));\n\nclass BuildInfo extends StatelessWidget {\n  const BuildInfo({super.key});\n\n  @override\n  Widget build(BuildContext context) {\n    return Scaffold(\n      appBar: AppBar(\n        title: Text('Build $mode'),\n        actions: [\n          // In release il bottone non è nascosto: non c'è proprio\n          if (kDebugMode)\n            IconButton(\n              tooltip: 'Strumenti per chi sviluppa',\n              icon: const Icon(Icons.bug_report),\n              onPressed: () => debugPrint('menu di debug'),\n            ),\n        ],\n      ),\n      body: Center(child: Text('$target, assert: $assertsRun')),\n    );\n  }\n}\n",
+              "focus": "      appBar: AppBar(\n        title: Text('Build $mode'),\n        actions: [\n          // In release il bottone non è nascosto: non c'è proprio\n          if (kDebugMode)\n            IconButton(\n              tooltip: 'Strumenti per chi sviluppa',\n              icon: const Icon(Icons.bug_report),\n              onPressed: () => debugPrint('menu di debug'),\n            ),\n        ],"
+            },
+            {
+              "type": "details",
+              "title": "Quali costanti ci sono?",
+              "text": "`package:flutter/foundation.dart` contiene cinque costanti, tutte dichiarate `const`: `kDebugMode`, `kProfileMode`, `kReleaseMode`, `kIsWeb` e `kIsWasm`."
+            }
+          ],
+          "question": {
+            "question": "Con quale condizione la riga viene eliminata di sicuro dalla release?",
+            "options": [
+              "`isDeveloper`",
+              "`kDebugMode`",
+              "`settings['debug'] ?? false`"
+            ],
+            "answer": 1,
+            "explanation": "Solo il valore di `kDebugMode` è noto in compilazione. Le altre due condizioni vengono lette a runtime, quindi il codice deve restare.",
+            "code": "void showMenu(bool isDeveloper, Map<String, bool> settings) {\n  if (___) debugPrint('menu di debug');\n}\n"
+          }
+        }
+      ],
+      "takeaways": [
+        "Usa debug per sviluppare, profile su un telefono vero per misurare e release per pubblicare.",
+        "Il tree shaking elimina il codice che non si raggiunge da `main`. In debug non avviene.",
+        "Un ramo protetto da `kDebugMode` viene eliminato dal binario. Se la condizione dipende da un valore a runtime, il ramo resta."
+      ],
+      "updates": [
+        {
+          "kind": "added",
+          "since": "Flutter 3.22",
+          "text": "Nel libro il web viene compilato solo in JavaScript. Da Flutter 3.22 `flutter build web --wasm` compila anche in WebAssembly, e il JavaScript viene prodotto comunque come riserva. Nella 3.50 il WebAssembly parte in automatico nei browser Chromium, mentre per Safari e Firefox va abilitato.",
+          "url": "https://docs.flutter.dev/platform-integration/web/wasm"
+        },
+        {
+          "kind": "added",
+          "since": "Flutter 3.24",
+          "text": "Alle quattro costanti del libro si è aggiunta `kIsWasm`, che è vera quando l'app è stata compilata in WebAssembly.",
+          "url": "https://api.flutter.dev/flutter/foundation/kIsWasm-constant.html"
+        }
+      ]
+    },
+    {
+      "id": "10-03",
+      "title": "Widget stateless e stateful",
+      "goal": "Comporre widget e scegliere tra `StatelessWidget` e `StatefulWidget`.",
+      "bookSections": [
+        "10.2",
+        "10.2.1"
+      ],
+      "bookPages": "319-324",
+      "steps": [
+        {
+          "title": "Un widget è una descrizione",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Un widget è la **descrizione** di una parte dello schermo, come una ricetta lo è di un piatto. In Dart è un oggetto immutabile che dice come deve apparire qualcosa.\n\nL'interfaccia si costruisce annidando i widget. Di solito chi ne contiene uno lo riceve in `child`, chi ne contiene molti in `children`. `runApp` prende il widget radice e lo mostra a schermo."
+            },
+            {
+              "type": "code",
+              "title": "Widget annidati in altri widget",
+              "runtime": "flutter",
+              "code": "import 'package:material_ui/material_ui.dart';\n\nvoid main() {\n  runApp(\n    const MaterialApp(\n      home: Scaffold(\n        body: Center(\n          child: Column(\n            mainAxisSize: .min,\n            children: [\n              TrailRow(name: 'Lago Blu', km: 7.5),\n              TrailRow(name: 'Cima Nord', km: 14.2),\n            ],\n          ),\n        ),\n      ),\n    ),\n  );\n}\n\nclass TrailRow extends StatelessWidget {\n  const TrailRow({super.key, required this.name, required this.km});\n\n  final String name;\n  final double km;\n\n  @override\n  Widget build(BuildContext context) {\n    return Row(\n      mainAxisSize: .min,\n      children: [\n        const Icon(Icons.hiking),\n        Text(' $name, $km km'),\n      ],\n    );\n  }\n}\n",
+              "focus": "  runApp(\n    const MaterialApp(\n      home: Scaffold(\n        body: Center(\n          child: Column(\n            mainAxisSize: .min,\n            children: [\n              TrailRow(name: 'Lago Blu', km: 7.5),\n              TrailRow(name: 'Cima Nord', km: 14.2),\n            ],\n          ),\n        ),\n      ),\n    ),\n  );"
+            }
+          ],
+          "question": {
+            "question": "Che cosa va al posto del buco?",
+            "options": [
+              "`child`",
+              "`widgets`",
+              "`children`"
+            ],
+            "answer": 2,
+            "explanation": "Una `Column` dispone più widget in verticale e li riceve come lista in `children`. `Center` ne contiene uno solo, in `child`.",
+            "code": "const page = Center(\n  child: Column(\n    ___: [Text('Lago Blu'), Text('Cima Nord')],\n  ),\n);\n"
+          }
+        },
+        {
+          "title": "StatelessWidget, quando bastano i parametri",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Nel nostro esempio una riga mostra solo il nome e i chilometri che riceve. Quando ciò che si vede dipende soltanto dai parametri, o da dati comuni come il tema, estendi `StatelessWidget` e scrivi il metodo `build`.\n\nI campi sono `final` e il costruttore è `const`. Per avere un aspetto diverso si crea un altro widget."
+            },
+            {
+              "type": "code",
+              "title": "Una riga con nome e chilometri",
+              "runtime": "flutter",
+              "code": "import 'package:material_ui/material_ui.dart';\n\nvoid main() {\n  runApp(\n    const MaterialApp(\n      home: Scaffold(\n        body: Center(\n          child: Column(\n            mainAxisSize: .min,\n            children: [\n              TrailRow(name: 'Lago Blu', km: 7.5),\n              TrailRow(name: 'Cima Nord', km: 14.2),\n            ],\n          ),\n        ),\n      ),\n    ),\n  );\n}\n\nclass TrailRow extends StatelessWidget {\n  const TrailRow({super.key, required this.name, required this.km});\n\n  final String name;\n  final double km;\n\n  @override\n  Widget build(BuildContext context) {\n    return Row(\n      mainAxisSize: .min,\n      children: [\n        const Icon(Icons.hiking),\n        Text(' $name, $km km'),\n      ],\n    );\n  }\n}\n",
+              "focus": "class TrailRow extends StatelessWidget {\n  const TrailRow({super.key, required this.name, required this.km});\n\n  final String name;\n  final double km;\n\n  @override\n  Widget build(BuildContext context) {\n    return Row(\n      mainAxisSize: .min,\n      children: [\n        const Icon(Icons.hiking),\n        Text(' $name, $km km'),\n      ],\n    );\n  }"
+            }
+          ],
+          "question": {
+            "question": "Un `PriceTag` riceve il prezzo dal genitore, e il prezzo cambia spesso. Che tipo di widget è?",
+            "options": [
+              "Stateless: a ogni prezzo il genitore ne crea uno nuovo",
+              "Stateful: ciò che mostra cambia nel tempo",
+              "Stateful, con il campo `price` non `final`"
+            ],
+            "answer": 0,
+            "explanation": "Per decidere conta a chi appartiene il dato. Il prezzo è del genitore, mentre `PriceTag` si limita a mostrarlo e non deve ricordare nulla."
+          }
+        },
+        {
+          "title": "StatefulWidget, quando c'è uno stato da ricordare",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Quando tocchi la stella, questa deve restare accesa, ma un oggetto immutabile non può ricordarlo.\n\nPer questo uno `StatefulWidget` è diviso in due oggetti. Il widget viene ricreato a ogni rebuild, mentre uno **`State`** mutabile viene conservato. Quando cambi i suoi campi con `setState`, Flutter riesegue `build`."
+            },
+            {
+              "type": "code",
+              "title": "Una stella che resta accesa",
+              "runtime": "flutter",
+              "code": "import 'package:material_ui/material_ui.dart';\n\nvoid main() {\n  runApp(\n    const MaterialApp(\n      home: Scaffold(body: Center(child: FavoriteButton())),\n    ),\n  );\n}\n\nclass FavoriteButton extends StatefulWidget {\n  const FavoriteButton({super.key});\n\n  @override\n  State<FavoriteButton> createState() => _FavoriteButtonState();\n}\n\nclass _FavoriteButtonState extends State<FavoriteButton> {\n  bool favorite = false; // campo dello State: resta tra i build\n\n  @override\n  Widget build(BuildContext context) {\n    // Una variabile dichiarata qui rinascerebbe a ogni build:\n    // var favorite = false; // la stella non si accenderebbe mai\n    return IconButton(\n      tooltip: favorite ? 'Togli dai preferiti' : 'Preferito',\n      icon: Icon(favorite ? Icons.star : Icons.star_border),\n      onPressed: () => setState(() => favorite = !favorite),\n    );\n  }\n}\n",
+              "focus": "class _FavoriteButtonState extends State<FavoriteButton> {\n  bool favorite = false; // campo dello State: resta tra i build\n\n  @override\n  Widget build(BuildContext context) {\n    // Una variabile dichiarata qui rinascerebbe a ogni build:\n    // var favorite = false; // la stella non si accenderebbe mai\n    return IconButton(\n      tooltip: favorite ? 'Togli dai preferiti' : 'Preferito',\n      icon: Icon(favorite ? Icons.star : Icons.star_border),\n      onPressed: () => setState(() => favorite = !favorite),\n    );\n  }"
+            }
+          ],
+          "question": {
+            "question": "Che cosa mostra dopo tre tocchi?",
+            "options": [
+              "`3`",
+              "`0`",
+              "`1`"
+            ],
+            "answer": 1,
+            "explanation": "Ogni tocco aumenta la `n` creata da quel build. Subito dopo `build` viene rieseguito e ne crea una nuova, che vale zero. Per conservare il valore devi spostare `n` tra i campi dello `State`.",
+            "code": "class CounterState extends State<StatefulWidget> {\n  @override\n  Widget build(BuildContext context) {\n    var n = 0;\n    return TextButton(\n      onPressed: () => setState(() => n++),\n      child: Text('$n'),\n    );\n  }\n}\n"
+          }
+        },
+        {
+          "title": "Anche uno StatefulWidget è immutabile",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Come ogni widget, anche uno `StatefulWidget` è immutabile e ha campi `final` e costruttore `const`. Se ti accorgi che un suo campo non può essere `final`, quel campo va spostato nello `State`."
+            },
+            {
+              "type": "details",
+              "title": "Perché due oggetti separati?",
+              "text": "A ogni rebuild del genitore viene creato un widget **nuovo**, e uno stato al suo interno andrebbe perso. Per questo si trova in un altro oggetto, che Flutter conserva."
+            }
+          ],
+          "question": {
+            "question": "Compila?",
+            "options": [
+              "Non compila: con `const` i campi devono essere `final`",
+              "Sì, ma la stella non si accende mai",
+              "Sì, e la stella ricorda il tocco"
+            ],
+            "answer": 0,
+            "explanation": "Il compilatore segnala subito l'errore. `on` cambia nel tempo, quindi fa parte dello stato e va spostato in `StarState`.",
+            "code": "class Star extends StatefulWidget {\n  const Star({super.key});\n\n  bool on = false;\n\n  @override\n  State<Star> createState() => StarState();\n}\n\nclass StarState extends State<Star> {\n  @override\n  Widget build(BuildContext context) => const Text('*');\n}\n"
+          }
+        },
+        {
+          "title": "Meno righe con il costruttore primario",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Nella forma vista finora i campi e il costruttore ripetono le stesse informazioni. Un **costruttore primario** li dichiara insieme nell'intestazione della classe, dove `final` davanti a un parametro crea anche il campo.\n\nIl progetto generato da `flutter create` usa ancora la forma lunga, quindi conviene saper leggere entrambe."
+            },
+            {
+              "type": "code",
+              "title": "La stessa riga, con meno codice",
+              "runtime": "flutter",
+              "code": "import 'package:material_ui/material_ui.dart';\n\nvoid main() {\n  runApp(\n    const MaterialApp(\n      home: Scaffold(\n        body: Center(child: TrailRow(name: 'Lago Blu', km: 7.5)),\n      ),\n    ),\n  );\n}\n\nclass const TrailRow({\n  super.key,\n  required final String name,\n  required final double km,\n}) extends StatelessWidget {\n  @override\n  Widget build(BuildContext context) => Text('$name, $km km');\n}\n",
+              "focus": "class const TrailRow({\n  super.key,\n  required final String name,\n  required final double km,\n}) extends StatelessWidget {\n  @override\n  Widget build(BuildContext context) => Text('$name, $km km');\n}"
+            }
+          ],
+          "question": {
+            "question": "Che cosa va al posto del buco?",
+            "options": [
+              "`required String name`",
+              "`required this.name`",
+              "`required final String name`"
+            ],
+            "answer": 2,
+            "explanation": "Il campo viene creato da `final`. Se manca, `name` resta un semplice parametro e `build` non può usarlo. `this.name` richiede invece un campo già dichiarato.",
+            "code": "class const Label({\n  super.key,\n  ___,\n}) extends StatelessWidget {\n  @override\n  Widget build(BuildContext context) => Text(name);\n}\n"
+          }
+        }
+      ],
+      "takeaways": [
+        "Un widget è una descrizione immutabile, e l'interfaccia è un albero di descrizioni.",
+        "Usa `StatelessWidget` se bastano i parametri, `StatefulWidget` se il widget deve ricordare qualcosa.",
+        "Lo stato va nei campi dello `State`, perché le variabili locali di `build` vengono ricreate ogni volta."
+      ],
+      "updates": [
+        {
+          "kind": "changed",
+          "since": "Flutter 3.50",
+          "text": "Nel libro `MaterialApp`, `Scaffold` e i bottoni si importano da `package:flutter/material.dart`. Oggi Material e Cupertino si trovano nei package `material_ui` e `cupertino_ui`, mentre le librerie dentro l'SDK sono deprecate. Per aggiornare gli import puoi usare `dart fix --apply --code=migrate_design_widgets`.",
+          "url": "https://docs.flutter.dev/release/breaking-changes/material-ui-and-cupertino-ui"
+        },
+        {
+          "kind": "added",
+          "since": "Dart 3.13",
+          "text": "Il libro presenta solo la forma con campi e costruttore separati. Con un costruttore primario i campi si dichiarano nell'intestazione della classe.",
+          "url": "https://dart.dev/language/primary-constructors"
+        }
+      ],
+      "exercise": {
+        "prompt": "`LampSwitch` è stateless, quindi la lampada non si accende mai. Trasformalo in uno `StatefulWidget`.\n\nAll'avvio si deve leggere «Spenta», con la lampadina vuota. Ogni tocco sul bottone passa ad «Accesa», con l'icona `Icons.lightbulb`, e poi di nuovo a «Spenta».",
+        "runtime": "flutter",
+        "starter": "import 'package:material_ui/material_ui.dart';\n\nvoid main() {\n  runApp(\n    const MaterialApp(\n      home: Scaffold(body: Center(child: LampSwitch())),\n    ),\n  );\n}\n\nclass LampSwitch extends StatelessWidget {\n  const LampSwitch({super.key});\n\n  @override\n  Widget build(BuildContext context) {\n    return FilledButton.icon(\n      onPressed: () {}, // qui va cambiato lo stato\n      icon: const Icon(Icons.lightbulb_outline),\n      label: const Text('Spenta'),\n    );\n  }\n}\n",
+        "solution": "import 'package:material_ui/material_ui.dart';\n\nvoid main() {\n  runApp(\n    const MaterialApp(\n      home: Scaffold(body: Center(child: LampSwitch())),\n    ),\n  );\n}\n\nclass LampSwitch extends StatefulWidget {\n  const LampSwitch({super.key});\n\n  @override\n  State<LampSwitch> createState() => _LampSwitchState();\n}\n\nclass _LampSwitchState extends State<LampSwitch> {\n  bool on = false;\n\n  @override\n  Widget build(BuildContext context) {\n    return FilledButton.icon(\n      onPressed: () => setState(() => on = !on),\n      icon: Icon(on ? Icons.lightbulb : Icons.lightbulb_outline),\n      label: Text(on ? 'Accesa' : 'Spenta'),\n    );\n  }\n}\n"
+      }
+    },
+    {
+      "id": "10-04",
+      "title": "Il ciclo di vita dello State",
+      "goal": "Aprire e chiudere una risorsa nel momento giusto della vita di un widget.",
+      "bookSections": [
+        "10.2.2",
+        "10.2.4"
+      ],
+      "bookPages": "324-331",
+      "steps": [
+        {
+          "title": "Lo State ha un metodo per ogni fase",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Un widget che avvia un timer deve anche fermarlo quando non serve più. Per questo Flutter chiama un metodo dello `State` a ogni fase della sua vita.\n\nQuasi sempre ne bastano tre: `initState` alla creazione, `build` a ogni ridisegno e `dispose` alla fine."
+            },
+            {
+              "type": "code",
+              "title": "Una stampa per ogni metodo",
+              "runtime": "flutter",
+              "code": "import 'package:material_ui/material_ui.dart';\n\nvoid main() => runApp(const MaterialApp(home: LifecycleLab()));\n\nclass LifecycleLab extends StatefulWidget {\n  const LifecycleLab({super.key});\n\n  @override\n  State<LifecycleLab> createState() => _LifecycleLabState();\n}\n\nclass _LifecycleLabState extends State<LifecycleLab> {\n  int step = 1;\n  bool visible = true;\n\n  @override\n  Widget build(BuildContext context) {\n    return Scaffold(\n      body: Center(\n        child: Column(\n          mainAxisSize: .min,\n          children: [\n            if (visible) Probe(step: step),\n            TextButton(\n              onPressed: () => setState(() => step++),\n              child: const Text('Cambia parametro'),\n            ),\n            TextButton(\n              onPressed: () => setState(() => visible = !visible),\n              child: const Text('Mostra o nascondi'),\n            ),\n          ],\n        ),\n      ),\n    );\n  }\n}\n\nclass Probe extends StatefulWidget {\n  const Probe({super.key, required this.step});\n\n  final int step;\n\n  @override\n  State<Probe> createState() => _ProbeState();\n}\n\nclass _ProbeState extends State<Probe> {\n  @override\n  void initState() {\n    super.initState();\n    debugPrint('initState');\n  }\n\n  @override\n  void didChangeDependencies() {\n    super.didChangeDependencies();\n    debugPrint('didChangeDependencies');\n  }\n\n  @override\n  void didUpdateWidget(Probe oldWidget) {\n    super.didUpdateWidget(oldWidget);\n    debugPrint('didUpdateWidget ${oldWidget.step} > ${widget.step}');\n  }\n\n  @override\n  void deactivate() {\n    debugPrint('deactivate');\n    super.deactivate();\n  }\n\n  @override\n  void dispose() {\n    debugPrint('dispose');\n    super.dispose();\n  }\n\n  @override\n  Widget build(BuildContext context) {\n    debugPrint('build');\n    return Text('Passo ${widget.step}');\n  }\n}\n",
+              "focus": "  @override\n  void initState() {\n    super.initState();\n    debugPrint('initState');\n  }"
+            },
+            {
+              "type": "note",
+              "text": "Premi **Prova**, poi **Run**, e tocca i due pulsanti. I nomi dei metodi compaiono nella console, sotto il codice, nella scheda **Code**."
+            },
+            {
+              "type": "details",
+              "title": "Che cosa devo leggere in console?",
+              "text": "- all'avvio: `initState`, `didChangeDependencies`, `build`\n- con «Cambia parametro»: `didUpdateWidget` e `build`, sullo **stesso** `State`\n- con «Mostra o nascondi»: `deactivate` e `dispose`. Se lo mostri di nuovo, lo `State` è un altro"
+            }
+          ],
+          "question": {
+            "question": "Il genitore si ridisegna dieci volte. Quante volte parte `initState`?",
+            "options": [
+              "Dieci, una per ridisegno",
+              "Una sola, alla nascita",
+              "Undici"
+            ],
+            "answer": 1,
+            "explanation": "Lo `State` resta lo stesso tra un ridisegno e l'altro, quindi Flutter richiama `build` ma non `initState`."
+          }
+        },
+        {
+          "title": "Apri in initState, chiudi in dispose",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "La regola generale è chiudere in `dispose` tutto ciò che hai aperto in `initState`, come timer, ascolti e controller.\n\nSe dimentichi `dispose`, il timer continua a girare anche dopo che la schermata è stata chiusa."
+            },
+            {
+              "type": "details",
+              "title": "Perché non chiudere in deactivate?",
+              "text": "`deactivate` viene chiamato quando lo `State` esce dall'albero, ma Flutter potrebbe **reinserirlo** nello stesso frame in un altro punto. `dispose` invece è definitivo e viene chiamato una volta sola.\n\nConta anche l'ordine delle chiamate a `super`: `super.initState()` e `super.didUpdateWidget()` vanno per primi, `super.dispose()` per ultimo."
+            }
+          ],
+          "question": {
+            "question": "Che cosa manca a questo `State`?",
+            "options": [
+              "Niente: chiuso il widget, si ferma anche il timer",
+              "Un `dispose` che chiama `timer.cancel()`",
+              "Un `initState` che crea il timer"
+            ],
+            "answer": 1,
+            "explanation": "Un timer attivo tiene in vita la sua callback e il garbage collector non lo elimina, quindi devi fermarlo tu.",
+            "code": "class ClockState extends State<StatefulWidget> {\n  final timer = Timer.periodic(Durations.long1, (_) {\n    debugPrint('tic');\n  });\n\n  @override\n  Widget build(BuildContext context) => const Text('Orologio');\n}\n"
+          }
+        },
+        {
+          "title": "Se il parametro cambia, aggiorna la risorsa",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Dentro lo `State`, i parametri si leggono con `widget`. Quando il genitore passa un parametro nuovo lo `State` non viene ricreato, quindi ciò che hai aperto in `initState` resta legato al valore **vecchio**.\n\nPer gestire questo caso c'è `didUpdateWidget`, dove chiudi la risorsa vecchia e apri quella nuova."
+            },
+            {
+              "type": "code",
+              "title": "Cambiare la sorgente da ascoltare",
+              "runtime": "flutter",
+              "code": "import 'package:flutter/foundation.dart';\nimport 'package:material_ui/material_ui.dart';\n\nfinal bike = ValueNotifier(18);\nfinal train = ValueNotifier(130);\n\nvoid main() => runApp(const MaterialApp(home: Dashboard()));\n\nclass Dashboard extends StatefulWidget {\n  const Dashboard({super.key});\n\n  @override\n  State<Dashboard> createState() => _DashboardState();\n}\n\nclass _DashboardState extends State<Dashboard> {\n  bool onTrain = false;\n\n  @override\n  Widget build(BuildContext context) {\n    return Scaffold(\n      body: Center(child: SpeedLabel(source: onTrain ? train : bike)),\n      floatingActionButton: FloatingActionButton(\n        onPressed: () => setState(() => onTrain = !onTrain),\n        child: const Icon(Icons.swap_horiz),\n      ),\n    );\n  }\n}\n\nclass SpeedLabel extends StatefulWidget {\n  const SpeedLabel({super.key, required this.source});\n\n  final ValueListenable<int> source;\n\n  @override\n  State<SpeedLabel> createState() => _SpeedLabelState();\n}\n\nclass _SpeedLabelState extends State<SpeedLabel> {\n  void refresh() => setState(() {});\n\n  @override\n  void initState() {\n    super.initState();\n    widget.source.addListener(refresh);\n  }\n\n  @override\n  void didUpdateWidget(SpeedLabel oldWidget) {\n    super.didUpdateWidget(oldWidget);\n    if (oldWidget.source == widget.source) return;\n    oldWidget.source.removeListener(refresh);\n    widget.source.addListener(refresh);\n  }\n\n  @override\n  void dispose() {\n    widget.source.removeListener(refresh);\n    super.dispose();\n  }\n\n  @override\n  Widget build(BuildContext context) {\n    return Text('${widget.source.value} km/h');\n  }\n}\n",
+              "focus": "  @override\n  void didUpdateWidget(SpeedLabel oldWidget) {\n    super.didUpdateWidget(oldWidget);\n    if (oldWidget.source == widget.source) return;\n    oldWidget.source.removeListener(refresh);\n    widget.source.addListener(refresh);\n  }"
+            }
+          ],
+          "question": {
+            "question": "In `initState` ascolti `widget.stream`. Il genitore ne passa un altro. Che cosa succede?",
+            "options": [
+              "Lo `State` viene ricreato e `initState` riparte",
+              "Ascolti ancora il vecchio, finché non scrivi `didUpdateWidget`",
+              "L'ascolto passa da solo sul nuovo"
+            ],
+            "answer": 1,
+            "explanation": "Tipo e key non cambiano, quindi lo `State` è lo stesso. Devi essere tu ad annullare il vecchio ascolto e ad aprire il nuovo."
+          }
+        },
+        {
+          "title": "Tutti i metodi, in ordine",
+          "blocks": [
+            {
+              "type": "table",
+              "headers": [
+                "Metodo",
+                "Quando",
+                "Che cosa ci fai"
+              ],
+              "rows": [
+                [
+                  "`initState`",
+                  "una volta, prima del primo `build`",
+                  "apri le risorse"
+                ],
+                [
+                  "`didChangeDependencies`",
+                  "dopo `initState`, e se cambia un `InheritedWidget` usato",
+                  "leggi dal `context`"
+                ],
+                [
+                  "`build`",
+                  "ogni volta che serve",
+                  "descrivi l'interfaccia"
+                ],
+                [
+                  "`didUpdateWidget`",
+                  "il genitore ha passato un widget nuovo",
+                  "aggiorni le risorse"
+                ],
+                [
+                  "`reassemble`",
+                  "a ogni hot reload, solo in debug",
+                  "quasi mai niente"
+                ],
+                [
+                  "`deactivate`",
+                  "esce dall'albero, forse rientra",
+                  "quasi mai niente"
+                ],
+                [
+                  "`dispose`",
+                  "una volta, alla fine",
+                  "chiudi le risorse"
+                ]
+              ]
+            }
+          ],
+          "question": {
+            "question": "Nascondi il widget e poi lo mostri di nuovo. Che cosa leggi per primo quando ricompare?",
+            "options": [
+              "`initState`",
+              "`didUpdateWidget`",
+              "`build`"
+            ],
+            "answer": 0,
+            "explanation": "Quando il widget è sparito, il vecchio `State` è terminato con `dispose`. Quello che ricompare è un altro `State`, che riparte dall'inizio."
+          }
+        },
+        {
+          "title": "Dopo un await, controlla mounted",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Può capitare che l'utente chiuda la pagina mentre aspettiamo dei dati. In questo caso la risposta arriva quando lo `State` è già terminato, e chiamare `setState` è un errore.\n\nPer evitarlo, dopo ogni `await` scrivi `if (!mounted) return;`."
+            },
+            {
+              "type": "details",
+              "title": "Quando è vero mounted?",
+              "text": "`mounted` è vero da poco prima di `initState` fino a `dispose`."
+            }
+          ],
+          "question": {
+            "question": "Che cosa va al posto del buco?",
+            "options": [
+              "`!mounted`",
+              "`mounted`",
+              "`widget == null`"
+            ],
+            "answer": 0,
+            "explanation": "Se lo `State` non è più montato, il metodo termina prima di arrivare a `setState`.",
+            "code": "class NewsState extends State<StatefulWidget> {\n  String title = '';\n\n  Future<void> load(Future<String> answer) async {\n    final news = await answer;\n    if (___) return;\n    setState(() => title = news);\n  }\n\n  @override\n  Widget build(BuildContext context) => Text(title);\n}\n"
+          }
+        },
+        {
+          "title": "Quando serve uno StatefulWidget",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Di solito conviene partire da `StatelessWidget`. Serve uno `StatefulWidget` quando qualcosa cambia nel tempo **oppure** quando devi aprire e chiudere una risorsa."
+            },
+            {
+              "type": "details",
+              "title": "Creare la risorsa senza initState",
+              "text": "Un campo `late final timer = Timer(widget.delay, ...)` viene inizializzato al **primo uso**, quando `widget` è già disponibile. È comodo, ma se nessuno legge il campo il timer non parte mai."
+            }
+          ],
+          "question": {
+            "question": "Un widget mostra un testo fisso, ma ascolta una connessione finché è visibile. Quale scegli?",
+            "options": [
+              "`StatefulWidget`: gli servono `initState` e `dispose`",
+              "`StatelessWidget`: quello che mostra non cambia",
+              "`StatelessWidget`, aprendo l'ascolto in `build`"
+            ],
+            "answer": 0,
+            "explanation": "Nella scelta conta anche il ciclo di vita, oltre a ciò che si vede. In `build` apriresti un ascolto a ogni ridisegno, senza chiuderne nessuno."
+          }
+        }
+      ],
+      "takeaways": [
+        "Apri le risorse in `initState`, aggiornale in `didUpdateWidget` e chiudile in `dispose`.",
+        "Dopo un `await` scrivi `if (!mounted) return;`.",
+        "Uno `StatefulWidget` serve anche quando ti interessa solo il ciclo di vita."
+      ],
+      "updates": [],
+      "exercise": {
+        "prompt": "`Pulse` fa pulsare un cuore al ritmo di `beat`, ma ha due difetti. Sistemali nello `State`:\n\n- alla chiusura non rilascia l'`AnimationController`: quando «Mostra o nascondi» lo toglie, in console non devono restare errori\n- se `beat` cambia, il ritmo resta quello vecchio: «Cambia ritmo» deve accelerarlo e rallentarlo davvero\n\nPer cambiare ritmo assegna `controller.duration` e richiama `controller.repeat(reverse: true)`.",
+        "runtime": "flutter",
+        "starter": "import 'package:material_ui/material_ui.dart';\n\nvoid main() => runApp(const MaterialApp(home: HeartPage()));\n\nclass HeartPage extends StatefulWidget {\n  const HeartPage({super.key});\n\n  @override\n  State<HeartPage> createState() => _HeartPageState();\n}\n\nclass _HeartPageState extends State<HeartPage> {\n  bool fast = false;\n  bool visible = false;\n\n  @override\n  Widget build(BuildContext context) {\n    return Scaffold(\n      body: Center(\n        child: Column(\n          mainAxisSize: .min,\n          children: [\n            if (visible)\n              Pulse(beat: Duration(milliseconds: fast ? 200 : 900)),\n            TextButton(\n              onPressed: () => setState(() => fast = !fast),\n              child: const Text('Cambia ritmo'),\n            ),\n            TextButton(\n              onPressed: () => setState(() => visible = !visible),\n              child: const Text('Mostra o nascondi'),\n            ),\n          ],\n        ),\n      ),\n    );\n  }\n}\n\nclass Pulse extends StatefulWidget {\n  const Pulse({super.key, required this.beat});\n\n  final Duration beat;\n\n  @override\n  State<Pulse> createState() => _PulseState();\n}\n\nclass _PulseState extends State<Pulse>\n    with SingleTickerProviderStateMixin {\n  late final AnimationController controller;\n\n  @override\n  void initState() {\n    super.initState();\n    controller = AnimationController(\n      vsync: this,\n      duration: widget.beat,\n    )..repeat(reverse: true);\n  }\n\n  // Qui mancano due metodi\n\n  @override\n  Widget build(BuildContext context) {\n    return FadeTransition(\n      opacity: controller,\n      child: const Icon(Icons.favorite, size: 96),\n    );\n  }\n}\n",
+        "solution": "import 'package:material_ui/material_ui.dart';\n\nvoid main() => runApp(const MaterialApp(home: HeartPage()));\n\nclass HeartPage extends StatefulWidget {\n  const HeartPage({super.key});\n\n  @override\n  State<HeartPage> createState() => _HeartPageState();\n}\n\nclass _HeartPageState extends State<HeartPage> {\n  bool fast = false;\n  bool visible = false;\n\n  @override\n  Widget build(BuildContext context) {\n    return Scaffold(\n      body: Center(\n        child: Column(\n          mainAxisSize: .min,\n          children: [\n            if (visible)\n              Pulse(beat: Duration(milliseconds: fast ? 200 : 900)),\n            TextButton(\n              onPressed: () => setState(() => fast = !fast),\n              child: const Text('Cambia ritmo'),\n            ),\n            TextButton(\n              onPressed: () => setState(() => visible = !visible),\n              child: const Text('Mostra o nascondi'),\n            ),\n          ],\n        ),\n      ),\n    );\n  }\n}\n\nclass Pulse extends StatefulWidget {\n  const Pulse({super.key, required this.beat});\n\n  final Duration beat;\n\n  @override\n  State<Pulse> createState() => _PulseState();\n}\n\nclass _PulseState extends State<Pulse>\n    with SingleTickerProviderStateMixin {\n  late final AnimationController controller;\n\n  @override\n  void initState() {\n    super.initState();\n    controller = AnimationController(\n      vsync: this,\n      duration: widget.beat,\n    )..repeat(reverse: true);\n  }\n\n  @override\n  void didUpdateWidget(Pulse oldWidget) {\n    super.didUpdateWidget(oldWidget);\n    if (oldWidget.beat == widget.beat) return;\n    controller.duration = widget.beat;\n    controller.repeat(reverse: true);\n  }\n\n  @override\n  void dispose() {\n    controller.dispose();\n    super.dispose();\n  }\n\n  @override\n  Widget build(BuildContext context) {\n    return FadeTransition(\n      opacity: controller,\n      child: const Icon(Icons.favorite, size: 96),\n    );\n  }\n}\n"
+      }
+    },
+    {
+      "id": "10-05",
+      "title": "Le key",
+      "goal": "Dare un'identità ai widget di una lista, e scegliere il tipo di key.",
+      "bookSections": [
+        "10.2.3"
+      ],
+      "bookPages": "328-330",
+      "steps": [
+        {
+          "title": "Senza key, lo stato segue la posizione",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Se spunti Ada e poi la togli dalla lista, la spunta finisce su Bruno.\n\nA ogni rebuild Flutter deve abbinare i widget nuovi a quelli vecchi, per assegnare a ognuno il suo `State`. Per farlo guarda **tipo e posizione**, quindi quando gli altri avanzano di un posto ognuno riceve lo stato del precedente."
+            },
+            {
+              "type": "code",
+              "title": "La spunta è salvata nello State",
+              "runtime": "flutter",
+              "code": "import 'package:material_ui/material_ui.dart';\n\nvoid main() => runApp(const MaterialApp(home: GuestList()));\n\nclass GuestList extends StatefulWidget {\n  const GuestList({super.key});\n\n  @override\n  State<GuestList> createState() => _GuestListState();\n}\n\nclass _GuestListState extends State<GuestList> {\n  final guests = ['Ada', 'Bruno', 'Carla', 'Dino'];\n  bool useKeys = false;\n\n  @override\n  Widget build(BuildContext context) {\n    return Scaffold(\n      body: Column(\n        children: [\n          SwitchListTile(\n            title: const Text('Usa le key'),\n            value: useKeys,\n            onChanged: (value) => setState(() => useKeys = value),\n          ),\n          for (final name in guests)\n            GuestTile(\n              key: useKeys ? ValueKey(name) : null,\n              name: name,\n            ),\n          FilledButton(\n            onPressed: guests.isEmpty\n                ? null\n                : () => setState(() => guests.removeAt(0)),\n            child: const Text('Togli il primo'),\n          ),\n        ],\n      ),\n    );\n  }\n}\n\nclass GuestTile extends StatefulWidget {\n  const GuestTile({super.key, required this.name});\n\n  final String name;\n\n  @override\n  State<GuestTile> createState() => _GuestTileState();\n}\n\nclass _GuestTileState extends State<GuestTile> {\n  bool arrived = false;\n\n  @override\n  Widget build(BuildContext context) {\n    return CheckboxListTile(\n      title: Text(widget.name),\n      value: arrived,\n      onChanged: (value) => setState(() => arrived = value!),\n    );\n  }\n}\n",
+              "focus": "class _GuestTileState extends State<GuestTile> {\n  bool arrived = false;\n\n  @override\n  Widget build(BuildContext context) {\n    return CheckboxListTile(\n      title: Text(widget.name),\n      value: arrived,\n      onChanged: (value) => setState(() => arrived = value!),\n    );\n  }"
+            },
+            {
+              "type": "note",
+              "text": "Per provarlo, spunta Ada e premi «Togli il primo»."
+            }
+          ],
+          "question": {
+            "question": "Hai scritto qualcosa in tutti e tre i campi, poi togli la prima etichetta dalla lista. Quale testo digitato sparisce?",
+            "options": [
+              "Il primo",
+              "Tutti e tre",
+              "L'ultimo",
+              "Nessuno"
+            ],
+            "answer": 2,
+            "explanation": "Gli stati vengono abbinati per posizione: il primo va al nuovo primo widget, il secondo al nuovo secondo. L'ultimo resta senza widget, e il suo testo sparisce.",
+            "code": "Widget form(List<String> labels) => Column(\n  children: [\n    for (final label in labels)\n      TextField(decoration: InputDecoration(labelText: label)),\n  ],\n);\n"
+          }
+        },
+        {
+          "title": "Una key dà un'identità al widget",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Una `key` dà al widget un'identità che non dipende dalla posizione, quindi lo stato di Ada resta legato ad Ada anche se si sposta.\n\nMettila sugli elementi **con stato** di una lista che si riordina, cresce o si accorcia. Se gli elementi hanno un id, quasi sempre basta `ValueKey(id)`."
+            },
+            {
+              "type": "code",
+              "title": "Con e senza key",
+              "runtime": "flutter",
+              "code": "import 'package:material_ui/material_ui.dart';\n\nvoid main() => runApp(const MaterialApp(home: GuestList()));\n\nclass GuestList extends StatefulWidget {\n  const GuestList({super.key});\n\n  @override\n  State<GuestList> createState() => _GuestListState();\n}\n\nclass _GuestListState extends State<GuestList> {\n  final guests = ['Ada', 'Bruno', 'Carla', 'Dino'];\n  bool useKeys = false;\n\n  @override\n  Widget build(BuildContext context) {\n    return Scaffold(\n      body: Column(\n        children: [\n          SwitchListTile(\n            title: const Text('Usa le key'),\n            value: useKeys,\n            onChanged: (value) => setState(() => useKeys = value),\n          ),\n          for (final name in guests)\n            GuestTile(\n              key: useKeys ? ValueKey(name) : null,\n              name: name,\n            ),\n          FilledButton(\n            onPressed: guests.isEmpty\n                ? null\n                : () => setState(() => guests.removeAt(0)),\n            child: const Text('Togli il primo'),\n          ),\n        ],\n      ),\n    );\n  }\n}\n\nclass GuestTile extends StatefulWidget {\n  const GuestTile({super.key, required this.name});\n\n  final String name;\n\n  @override\n  State<GuestTile> createState() => _GuestTileState();\n}\n\nclass _GuestTileState extends State<GuestTile> {\n  bool arrived = false;\n\n  @override\n  Widget build(BuildContext context) {\n    return CheckboxListTile(\n      title: Text(widget.name),\n      value: arrived,\n      onChanged: (value) => setState(() => arrived = value!),\n    );\n  }\n}\n",
+              "focus": "          for (final name in guests)\n            GuestTile(\n              key: useKeys ? ValueKey(name) : null,\n              name: name,\n            ),"
+            },
+            {
+              "type": "note",
+              "text": "Riavvia l'esempio, accendi l'interruttore e ripeti la prova: la spunta sparisce insieme ad Ada."
+            }
+          ],
+          "question": {
+            "question": "Ogni testo deve seguire la sua etichetta. Che cosa va al posto del buco?",
+            "options": [
+              "`ValueKey(label)`",
+              "`const ValueKey('campo')`",
+              "`null`"
+            ],
+            "answer": 0,
+            "explanation": "La key deve essere diversa per ogni fratello. Se è uguale per tutti si ottiene un errore, mentre `null` equivale a non metterla.",
+            "code": "Widget form(List<String> labels) => Column(\n  children: [\n    for (final label in labels)\n      TextField(\n        key: ___,\n        decoration: InputDecoration(labelText: label),\n      ),\n  ],\n);\n"
+          }
+        },
+        {
+          "title": "Senza stato la key non serve",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Le key servono a conservare lo **stato**. Se le righe mostrano solo i parametri che ricevono, ogni widget nuovo contiene già i suoi, quindi il risultato è giusto anche con l'abbinamento per posizione.\n\nLa key non serve nemmeno quando la lista non cambia mai, perché ogni elemento resta al suo posto."
+            }
+          ],
+          "question": {
+            "question": "Una lista di `Text` viene rimescolata, senza key. Che cosa vedi?",
+            "options": [
+              "I testi vecchi, nelle posizioni vecchie",
+              "I testi giusti, nell'ordine nuovo",
+              "Un errore: mancano le key"
+            ],
+            "answer": 1,
+            "explanation": "Un `Text` non ha uno stato da perdere, perché mostra solo ciò che riceve."
+          }
+        },
+        {
+          "title": "Ogni key ha un criterio di uguaglianza",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Le key **locali** devono essere uniche tra fratelli, mentre una `GlobalKey` deve esserlo in tutta l'app. Ogni tipo di key stabilisce in modo diverso se due key sono uguali:"
+            },
+            {
+              "type": "table",
+              "headers": [
+                "Key",
+                "Uguale quando",
+                "Usala per"
+              ],
+              "rows": [
+                [
+                  "`ValueKey(v)`",
+                  "i valori sono `==`",
+                  "elementi con un id: quasi sempre"
+                ],
+                [
+                  "`ObjectKey(o)`",
+                  "è lo stesso oggetto (`identical`)",
+                  "oggetti senza un id"
+                ],
+                [
+                  "`UniqueKey()`",
+                  "mai, solo con sé stessa",
+                  "forzare uno `State` nuovo"
+                ],
+                [
+                  "`PageStorageKey(v)`",
+                  "come `ValueKey`",
+                  "ritrovare la posizione di uno scroll"
+                ],
+                [
+                  "`GlobalKey()`",
+                  "è la stessa key",
+                  "raggiungere `State` e `context` da fuori"
+                ]
+              ]
+            }
+          ],
+          "question": {
+            "question": "A ogni risposta del server gli ordini sono oggetti nuovi, con lo stesso `id`. Quale key li riconosce?",
+            "options": [
+              "`ObjectKey(order)`",
+              "`UniqueKey()`",
+              "`ValueKey(order.id)`"
+            ],
+            "answer": 2,
+            "explanation": "Tra una risposta e l'altra l'`id` resta uguale, ma l'oggetto è diverso. `ObjectKey` richiede proprio lo stesso oggetto, e una `UniqueKey` è uguale solo a sé stessa."
+          }
+        },
+        {
+          "title": "Un record unisce più campi nella key",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Quando un elemento è identificato da nome **e** versione, puoi usare un record. I record si confrontano per valore, quindi `ValueKey((name, version))` funziona senza scrivere una classe.\n\n`Key('id')` è una scorciatoia per `ValueKey<String>('id')`, comoda nei test per ritrovare un widget."
+            },
+            {
+              "type": "code",
+              "title": "Quando due key sono uguali",
+              "runtime": "flutter",
+              "code": "import 'package:material_ui/material_ui.dart';\n\nclass Release {\n  Release(this.name, this.version);\n\n  final String name;\n  final int version;\n}\n\nfinal checks = <String, bool>{\n  'ValueKey con lo stesso testo':\n      const ValueKey('a') == const ValueKey('a'),\n  'Key e ValueKey<String>':\n      const Key('a') == const ValueKey<String>('a'),\n  'ValueKey con record uguali':\n      const ValueKey(('Dart', 3)) == const ValueKey(('Dart', 3)),\n  'ValueKey<int> e ValueKey<num>':\n      const ValueKey<int>(1) == const ValueKey<num>(1),\n  'ObjectKey di due oggetti gemelli':\n      ObjectKey(Release('Dart', 3)) == ObjectKey(Release('Dart', 3)),\n  'Due UniqueKey': UniqueKey() == UniqueKey(),\n};\n\nvoid main() {\n  runApp(\n    MaterialApp(\n      home: Scaffold(\n        body: ListView(\n          children: [\n            for (final MapEntry(:key, :value) in checks.entries)\n              ListTile(\n                title: Text(key),\n                trailing: Icon(value ? Icons.check : Icons.close),\n              ),\n          ],\n        ),\n      ),\n    ),\n  );\n}\n",
+              "focus": "final checks = <String, bool>{\n  'ValueKey con lo stesso testo':\n      const ValueKey('a') == const ValueKey('a'),\n  'Key e ValueKey<String>':\n      const Key('a') == const ValueKey<String>('a'),\n  'ValueKey con record uguali':\n      const ValueKey(('Dart', 3)) == const ValueKey(('Dart', 3)),\n  'ValueKey<int> e ValueKey<num>':\n      const ValueKey<int>(1) == const ValueKey<num>(1),\n  'ObjectKey di due oggetti gemelli':\n      ObjectKey(Release('Dart', 3)) == ObjectKey(Release('Dart', 3)),\n  'Due UniqueKey': UniqueKey() == UniqueKey(),\n};"
+            }
+          ],
+          "question": {
+            "question": "Premi **Prova** e guarda la quarta riga. `ValueKey<int>(1)` e `ValueKey<num>(1)` sono la stessa key?",
+            "options": [
+              "Sì: 1 è uguale a 1",
+              "No: conta anche il tipo tra `< >`",
+              "Solo se sono `const`"
+            ],
+            "answer": 1,
+            "explanation": "Due key di tipo diverso non sono mai uguali, anche se hanno lo stesso valore. Tienilo presente quando è Dart a dedurre il tipo."
+          }
+        },
+        {
+          "title": "La key va sul figlio diretto",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Flutter confronta tra loro i **fratelli**, cioè i figli diretti della lista, e non i nipoti. Se avvolgi la riga in un `Padding`, la key va messa sul `Padding`."
+            }
+          ],
+          "question": {
+            "question": "Questa riga si trova in una lista. Quando riordini la lista, i testi digitati spariscono. Perché?",
+            "options": [
+              "La key è sul nipote: va spostata sul `Padding`",
+              "`ValueKey` non funziona con i `TextField`",
+              "Serve una key anche alla lista"
+            ],
+            "answer": 0,
+            "explanation": "La lista contiene solo dei `Padding` senza key, che vengono abbinati per posizione. Al loro interno la key non coincide più, e il campo viene ricreato vuoto.",
+            "code": "Widget row(String name) => Padding(\n  padding: const EdgeInsets.all(8),\n  child: TextField(key: ValueKey(name)),\n);\n"
+          }
+        },
+        {
+          "title": "Una key creata in build azzera lo stato",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Una `UniqueKey()` è uguale solo a sé stessa. Se la crei dentro `build` è diversa ogni volta, quindi Flutter elimina lo stato che volevi conservare. Lo stesso vale per una `GlobalKey`.\n\nQuesta tecnica va bene solo quando vuoi **apposta** uno `State` nuovo."
+            }
+          ],
+          "question": {
+            "question": "Scrivi una nota e premi invio. Che cosa succede al testo?",
+            "options": [
+              "Resta: è lo stesso `TextField`",
+              "Resta, ma perdi il cursore",
+              "Sparisce: per Flutter il campo è un altro"
+            ],
+            "answer": 2,
+            "explanation": "`setState` provoca un nuovo `build`, che crea una key diversa da quella di prima. Per questo lo `State` viene ricreato da zero.",
+            "code": "class NoteState extends State<StatefulWidget> {\n  @override\n  Widget build(BuildContext context) => TextField(\n    key: UniqueKey(),\n    onSubmitted: (_) => setState(() {}),\n  );\n}\n"
+          }
+        }
+      ],
+      "takeaways": [
+        "Senza key Flutter abbina i widget per tipo e posizione.",
+        "Metti una `ValueKey` con l'id sugli elementi con stato di una lista che cambia.",
+        "La key va sul figlio diretto della lista. `UniqueKey` e `GlobalKey` non si creano dentro `build`."
+      ],
+      "updates": [],
+      "exercise": {
+        "prompt": "Abbiamo due campi, «Partenza» e «Arrivo», e un bottone che li scambia di posto. Se scrivi in entrambi e lo premi, le etichette si scambiano ma il testo digitato resta fermo.\n\nFai in modo che ogni testo segua la sua etichetta. Basta aggiungere una riga.",
+        "runtime": "flutter",
+        "starter": "import 'package:material_ui/material_ui.dart';\n\nvoid main() => runApp(const MaterialApp(home: TripForm()));\n\nclass TripForm extends StatefulWidget {\n  const TripForm({super.key});\n\n  @override\n  State<TripForm> createState() => _TripFormState();\n}\n\nclass _TripFormState extends State<TripForm> {\n  List<String> labels = ['Partenza', 'Arrivo'];\n\n  @override\n  Widget build(BuildContext context) {\n    return Scaffold(\n      body: Column(\n        children: [\n          for (final label in labels)\n            TextField(\n              decoration: InputDecoration(labelText: label),\n            ),\n          IconButton(\n            tooltip: 'Scambia',\n            icon: const Icon(Icons.swap_vert),\n            onPressed: () => setState(\n              () => labels = labels.reversed.toList(),\n            ),\n          ),\n        ],\n      ),\n    );\n  }\n}\n",
+        "solution": "import 'package:material_ui/material_ui.dart';\n\nvoid main() => runApp(const MaterialApp(home: TripForm()));\n\nclass TripForm extends StatefulWidget {\n  const TripForm({super.key});\n\n  @override\n  State<TripForm> createState() => _TripFormState();\n}\n\nclass _TripFormState extends State<TripForm> {\n  List<String> labels = ['Partenza', 'Arrivo'];\n\n  @override\n  Widget build(BuildContext context) {\n    return Scaffold(\n      body: Column(\n        children: [\n          for (final label in labels)\n            TextField(\n              key: ValueKey(label),\n              decoration: InputDecoration(labelText: label),\n            ),\n          IconButton(\n            tooltip: 'Scambia',\n            icon: const Icon(Icons.swap_vert),\n            onPressed: () => setState(\n              () => labels = labels.reversed.toList(),\n            ),\n          ),\n        ],\n      ),\n    );\n  }\n}\n"
+      }
+    },
+    {
+      "id": "10-06",
+      "title": "Tre alberi: widget, element e render object",
+      "goal": "Prevedere che cosa Flutter riusa e che cosa ricrea quando un build cambia.",
+      "bookSections": [
+        "10.3",
+        "10.3.1"
+      ],
+      "bookPages": "332-338",
+      "steps": [
+        {
+          "title": "Flutter ricrea i widget e conserva il resto",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Ricreare tutti i widget a ogni build può sembrare uno spreco, ma costa poco. I widget sono come i fogli di un progetto, facili da rifare. La parte costosa è l'edificio, che Flutter conserva.\n\nPer questo motivo ci sono **tre alberi**, e gli oggetti di ognuno hanno una durata diversa."
+            },
+            {
+              "type": "table",
+              "headers": [
+                "",
+                "Widget",
+                "Element",
+                "RenderObject"
+              ],
+              "rows": [
+                [
+                  "Che cos’è",
+                  "la configurazione",
+                  "il posto nell’albero",
+                  "chi misura e disegna"
+                ],
+                [
+                  "Quanto vive",
+                  "un build",
+                  "finché il posto resta suo",
+                  "quanto il suo element"
+                ],
+                [
+                  "Mutabile",
+                  "no",
+                  "sì",
+                  "sì"
+                ],
+                [
+                  "Contiene",
+                  "parametri",
+                  "widget attuale, figli, `State`",
+                  "dimensioni, posizione, colori"
+                ],
+                [
+                  "Chi lo scrive",
+                  "tu",
+                  "Flutter",
+                  "Flutter, tu di rado"
+                ]
+              ]
+            }
+          ],
+          "question": {
+            "question": "Il genitore si ridisegna cento volte, e il tuo widget resta al suo posto. Quanti element vengono creati per lui?",
+            "options": [
+              "Cento, uno per build",
+              "Uno solo",
+              "Nessuno: l'element è del genitore"
+            ],
+            "answer": 1,
+            "explanation": "Il widget viene ricreato cento volte, ma il suo posto nell'albero non cambia. L'element vive finché quel posto resta suo, e lo stesso vale per lo `State`."
+          }
+        },
+        {
+          "title": "Solo alcuni widget hanno un render object",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "I widget che scrivi tu sono composti da altri widget. Il loro element è un `ComponentElement`, che non disegna nulla.\n\nI widget che occupano spazio hanno invece un `RenderObjectElement`, a cui è associato un render object. Per questo il terzo albero è più piccolo."
+            },
+            {
+              "type": "code",
+              "title": "Gli element dentro un Container",
+              "runtime": "flutter",
+              "code": "import 'package:material_ui/material_ui.dart';\n\nvoid main() => runApp(const MaterialApp(home: XRay()));\n\nclass XRay extends StatefulWidget {\n  const XRay({super.key});\n\n  @override\n  State<XRay> createState() => _XRayState();\n}\n\nclass _XRayState extends State<XRay> {\n  final target = GlobalKey();\n  String report = '';\n\n  void scan() {\n    final lines = <String>[];\n    void visit(Element element, int depth) {\n      final widget = element.widget.runtimeType;\n      final render = element is RenderObjectElement\n          ? ' = ${element.renderObject.runtimeType}'\n          : '';\n      lines.add('${'  ' * depth}$widget$render');\n      element.visitChildElements((child) => visit(child, depth + 1));\n    }\n\n    target.currentContext!.visitChildElements((e) => visit(e, 0));\n    setState(() => report = lines.join('\\n'));\n  }\n\n  @override\n  Widget build(BuildContext context) {\n    return Scaffold(\n      body: Column(\n        children: [\n          Container(\n            key: target,\n            color: Colors.amber,\n            padding: const EdgeInsets.all(12),\n            child: const Row(\n              children: [Icon(Icons.forest), Text('Bosco')],\n            ),\n          ),\n          TextButton(onPressed: scan, child: const Text('Analizza')),\n          Text(report),\n        ],\n      ),\n    );\n  }\n}\n",
+              "focus": "          Container(\n            key: target,\n            color: Colors.amber,\n            padding: const EdgeInsets.all(12),\n            child: const Row(\n              children: [Icon(Icons.forest), Text('Bosco')],\n            ),\n          ),\n          TextButton(onPressed: scan, child: const Text('Analizza')),\n          Text(report),"
+            },
+            {
+              "type": "note",
+              "text": "Se premi «Analizza», vedi che il framework ha aggiunto `ColoredBox` e `Padding` dentro `Container`, e `RichText` dentro `Text`."
+            }
+          ],
+          "question": {
+            "question": "Perché un tuo `StatelessWidget` non ha un render object suo?",
+            "options": [
+              "Perché è `const`",
+              "Perché nasce solo dopo il primo `setState`",
+              "Perché a disegnare sono i widget che restituisce"
+            ],
+            "answer": 2,
+            "explanation": "Il tuo widget si limita a comporne altri. Un render object appartiene ai widget che misurano e disegnano, come `Padding` o `RichText`."
+          }
+        },
+        {
+          "title": "L'element resta se tipo e key coincidono",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "A ogni rebuild l'element confronta il suo widget attuale con quello nuovo.\n\n- **Stesso tipo e stessa key**: l'element resta e passa al widget nuovo, mentre il render object riceve solo le proprietà cambiate.\n- **Tipo o key diversi**: l'element viene smontato e ne viene creato un altro, insieme a tutto ciò che sta sotto, cioè figli, render object e `State`."
+            }
+          ],
+          "question": {
+            "question": "Un build restituisce `Text('Ciao')`, quello dopo `Text('Addio')`. Che cosa viene creato da zero?",
+            "options": [
+              "Solo il widget",
+              "Il widget e l'element",
+              "Widget, element e render object"
+            ],
+            "answer": 0,
+            "explanation": "Tipo e key coincidono, quindi l'element resta. Il render object del paragrafo riceve solo il testo nuovo."
+          }
+        },
+        {
+          "title": "Cambiare il contenitore azzera il contenuto",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Se scrivi nel campo «Fragile» e premi «Evidenzia», il testo sparisce. Al posto del `TextField` ora c'è un `ColoredBox` che contiene un `TextField`. Il campo viene ricreato da zero, perché nella prima posizione il tipo è cambiato."
+            },
+            {
+              "type": "code",
+              "title": "Prima un TextField, poi un ColoredBox",
+              "runtime": "flutter",
+              "code": "import 'package:material_ui/material_ui.dart';\n\nvoid main() => runApp(const MaterialApp(home: NotePage()));\n\nclass NotePage extends StatefulWidget {\n  const NotePage({super.key});\n\n  @override\n  State<NotePage> createState() => _NotePageState();\n}\n\nclass _NotePageState extends State<NotePage> {\n  bool marked = false;\n\n  @override\n  Widget build(BuildContext context) {\n    const fragile = TextField(\n      decoration: InputDecoration(labelText: 'Fragile'),\n    );\n    const solid = TextField(\n      decoration: InputDecoration(labelText: 'Solido'),\n    );\n    final color = marked ? Colors.yellow : Colors.transparent;\n\n    return Scaffold(\n      body: Column(\n        children: [\n          // Il tipo cambia: TextField, poi ColoredBox\n          if (marked)\n            const ColoredBox(color: Colors.yellow, child: fragile)\n          else\n            fragile,\n          // Il tipo è sempre ColoredBox: cambia solo il colore\n          ColoredBox(color: color, child: solid),\n          TextButton(\n            onPressed: () => setState(() => marked = !marked),\n            child: const Text('Evidenzia'),\n          ),\n        ],\n      ),\n    );\n  }\n}\n",
+              "focus": "          // Il tipo cambia: TextField, poi ColoredBox\n          if (marked)\n            const ColoredBox(color: Colors.yellow, child: fragile)\n          else\n            fragile,"
+            },
+            {
+              "type": "details",
+              "title": "Che cosa dice il libro a pagina 338?",
+              "text": "Su questo punto il libro è impreciso. Quando `Center` prende il posto di `Container` viene ricreato anche il `Text` interno, perché il suo vecchio genitore è stato smontato con tutto ciò che conteneva."
+            }
+          ],
+          "question": {
+            "question": "`form` contiene campi già compilati. Che cosa accade quando `loading` cambia?",
+            "options": [
+              "Restano compilati: `form` è la stessa variabile",
+              "I campi si svuotano",
+              "Un errore: lo stesso widget è usato due volte"
+            ],
+            "answer": 1,
+            "explanation": "Il confronto parte dall'alto. `Center` e `Padding` hanno tipi diversi, quindi tutto ciò che sta sotto viene ricreato. Riusare lo stesso widget non basta a conservare il suo element.",
+            "code": "Widget page(bool loading, Widget form) => loading\n    ? Center(child: form)\n    : Padding(padding: const EdgeInsets.all(8), child: form);\n"
+          }
+        },
+        {
+          "title": "Cambia le proprietà, non la struttura",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Il campo «Solido» invece conserva il testo, perché il suo `ColoredBox` è **sempre** presente e cambia solo colore, da trasparente a giallo.\n\nDi solito conviene mantenere stabile la struttura dell'albero e cambiare le proprietà."
+            },
+            {
+              "type": "code",
+              "title": "Un ColoredBox sempre presente",
+              "runtime": "flutter",
+              "code": "import 'package:material_ui/material_ui.dart';\n\nvoid main() => runApp(const MaterialApp(home: NotePage()));\n\nclass NotePage extends StatefulWidget {\n  const NotePage({super.key});\n\n  @override\n  State<NotePage> createState() => _NotePageState();\n}\n\nclass _NotePageState extends State<NotePage> {\n  bool marked = false;\n\n  @override\n  Widget build(BuildContext context) {\n    const fragile = TextField(\n      decoration: InputDecoration(labelText: 'Fragile'),\n    );\n    const solid = TextField(\n      decoration: InputDecoration(labelText: 'Solido'),\n    );\n    final color = marked ? Colors.yellow : Colors.transparent;\n\n    return Scaffold(\n      body: Column(\n        children: [\n          // Il tipo cambia: TextField, poi ColoredBox\n          if (marked)\n            const ColoredBox(color: Colors.yellow, child: fragile)\n          else\n            fragile,\n          // Il tipo è sempre ColoredBox: cambia solo il colore\n          ColoredBox(color: color, child: solid),\n          TextButton(\n            onPressed: () => setState(() => marked = !marked),\n            child: const Text('Evidenzia'),\n          ),\n        ],\n      ),\n    );\n  }\n}\n",
+              "focus": "          // Il tipo è sempre ColoredBox: cambia solo il colore\n          ColoredBox(color: color, child: solid),"
+            },
+            {
+              "type": "details",
+              "title": "E se devo spostare un sottoalbero?",
+              "text": "Puoi usare una `GlobalKey`, che permette di spostare un sottoalbero intero senza perderne lo stato. Ne riparliamo nella lezione sul `BuildContext`."
+            }
+          ],
+          "question": {
+            "question": "Durante l'invio il modulo deve apparire sbiadito, senza perdere i testi. Che cosa scrivi?",
+            "options": [
+              "`loading ? Opacity(opacity: 0.4, child: form) : form`",
+              "`Opacity(opacity: loading ? 0.4 : 1, child: form)`",
+              "`Opacity(key: ValueKey(loading), opacity: 0.4, child: form)`"
+            ],
+            "answer": 1,
+            "explanation": "`Opacity` è presente in entrambi i casi, con lo stesso tipo e la stessa key. Con `form` da solo cambia il tipo, con `ValueKey(loading)` cambia la key, e il modulo riparte vuoto.",
+            "code": "Widget page(bool loading, Widget form) =>\n    ___;\n"
+          }
+        }
+      ],
+      "takeaways": [
+        "I widget vengono ricreati spesso, mentre element e render object restano. Per questo un rebuild costa poco.",
+        "Se tipo e key coincidono l'element si aggiorna, altrimenti viene ricreato con tutto ciò che sta sotto.",
+        "Cambia le proprietà e non la struttura, perché un contenitore aggiunto in un secondo momento azzera lo stato."
+      ],
+      "updates": [],
+      "exercise": {
+        "prompt": "Scrivi le due regole del confronto, in una versione semplificata di Flutter.\n\n- `canUpdate` è vero se i due nodi hanno lo stesso `type` e la stessa `key`.\n- `reused` conta quanti nodi di `after` possono riusare un element di `before`. Un nodo **senza** key si confronta con quello nella stessa posizione. Un nodo **con** la key si confronta con quello che ha la stessa key, ovunque si trovi.",
+        "runtime": "dart",
+        "starter": "class Node {\n  const Node(this.type, [this.key]);\n\n  final String type;\n  final String? key;\n}\n\nbool canUpdate(Node before, Node after) {\n  throw UnimplementedError('canUpdate');\n}\n\nint reused(List<Node> before, List<Node> after) {\n  throw UnimplementedError('reused');\n}\n\nvoid check(String what, Object actual, Object expected) {\n  if (actual == expected) return;\n  throw StateError('$what: atteso $expected, ottenuto $actual');\n}\n\nvoid main() {\n  check(\n    'stesso tipo, nessuna key',\n    canUpdate(const Node('Text'), const Node('Text')),\n    true,\n  );\n  check(\n    'stesso tipo, key diverse',\n    canUpdate(const Node('Text', 'a'), const Node('Text', 'b')),\n    false,\n  );\n  check(\n    'tipi scambiati, senza key',\n    reused(\n      const [Node('Icon'), Node('Text')],\n      const [Node('Text'), Node('Icon')],\n    ),\n    0,\n  );\n  check(\n    'tipi scambiati, con le key',\n    reused(\n      const [Node('Icon', 'i'), Node('Text', 't')],\n      const [Node('Text', 't'), Node('Icon', 'i')],\n    ),\n    2,\n  );\n  check(\n    'un nodo in più in fondo',\n    reused(const [Node('Text')], const [Node('Text'), Node('Text')]),\n    1,\n  );\n  print('✅ Ora sai che cosa sopravvive a un build');\n}\n",
+        "solution": "class Node {\n  const Node(this.type, [this.key]);\n\n  final String type;\n  final String? key;\n}\n\nbool canUpdate(Node before, Node after) =>\n    before.type == after.type && before.key == after.key;\n\nint reused(List<Node> before, List<Node> after) {\n  var count = 0;\n  for (final (index, node) in after.indexed) {\n    final old = node.key == null\n        ? before.elementAtOrNull(index)\n        : before.where((n) => n.key == node.key).firstOrNull;\n    if (old != null && canUpdate(old, node)) count++;\n  }\n  return count;\n}\n\nvoid check(String what, Object actual, Object expected) {\n  if (actual == expected) return;\n  throw StateError('$what: atteso $expected, ottenuto $actual');\n}\n\nvoid main() {\n  check(\n    'stesso tipo, nessuna key',\n    canUpdate(const Node('Text'), const Node('Text')),\n    true,\n  );\n  check(\n    'stesso tipo, key diverse',\n    canUpdate(const Node('Text', 'a'), const Node('Text', 'b')),\n    false,\n  );\n  check(\n    'tipi scambiati, senza key',\n    reused(\n      const [Node('Icon'), Node('Text')],\n      const [Node('Text'), Node('Icon')],\n    ),\n    0,\n  );\n  check(\n    'tipi scambiati, con le key',\n    reused(\n      const [Node('Icon', 'i'), Node('Text', 't')],\n      const [Node('Text', 't'), Node('Icon', 'i')],\n    ),\n    2,\n  );\n  check(\n    'un nodo in più in fondo',\n    reused(const [Node('Text')], const [Node('Text'), Node('Text')]),\n    1,\n  );\n  print('✅ Ora sai che cosa sopravvive a un build');\n}\n"
+      }
+    },
+    {
+      "id": "10-07",
+      "title": "Fermare i rebuild inutili",
+      "goal": "Far sì che un `setState` ricostruisca solo ciò che dipende da quel dato.",
+      "bookSections": [
+        "10.3.2"
+      ],
+      "bookPages": "338-344",
+      "steps": [
+        {
+          "title": "Il rebuild scende di figlio in figlio",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "`setState` segna il suo element come da ricostruire. Al frame successivo Flutter riesegue quel `build` e scende nei figli. Per ogni figlio il metodo `Element.updateChild` confronta il widget nuovo con quello di prima:"
+            },
+            {
+              "type": "table",
+              "headers": [
+                "Il widget nuovo è",
+                "Che cosa succede",
+                "Costo"
+              ],
+              "rows": [
+                [
+                  "la **stessa istanza** di prima",
+                  "niente: il sottoalbero viene saltato",
+                  "nullo"
+                ],
+                [
+                  "un altro, con stesso tipo e key",
+                  "l’element si aggiorna e la discesa continua",
+                  "basso"
+                ],
+                [
+                  "di tipo o key diversi",
+                  "il vecchio element viene smontato e ne viene creato uno nuovo",
+                  "alto"
+                ],
+                [
+                  "assente (`null`)",
+                  "l’element viene rimosso",
+                  "basso"
+                ]
+              ]
+            }
+          ],
+          "question": {
+            "question": "`Text('Passi: 3')` prende il posto di `Text('Passi: 2')`. In quale riga della tabella siamo?",
+            "options": [
+              "La prima: è la stessa istanza",
+              "La seconda: l'element si aggiorna",
+              "La terza: l'element viene ricreato"
+            ],
+            "answer": 1,
+            "explanation": "È un oggetto nuovo, con lo stesso tipo e nessuna key. Il costo è basso ma non nullo, perché la discesa continua."
+          }
+        },
+        {
+          "title": "La stessa istanza ferma la discesa",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Se il figlio è **la stessa istanza** di prima, Flutter salta tutto ciò che sta sotto. Puoi ottenerla in tre modi:\n\n- con un widget `const`, che per definizione è un'unica istanza\n- con un widget salvato in un campo dello `State`\n- con un `child` ricevuto da fuori, creato da chi non si sta ricostruendo"
+            },
+            {
+              "type": "code",
+              "title": "Contare i build",
+              "runtime": "flutter",
+              "code": "import 'package:material_ui/material_ui.dart';\n\nvoid main() => runApp(const MaterialApp(home: MeterPage()));\n\nclass BuildMeter extends StatelessWidget {\n  const BuildMeter(this.label, {super.key});\n\n  final String label;\n\n  static final counts = <String, int>{};\n\n  @override\n  Widget build(BuildContext context) {\n    final count = (counts[label] ?? 0) + 1;\n    counts[label] = count;\n    return Text('$label: $count build');\n  }\n}\n\nclass MeterPage extends StatefulWidget {\n  const MeterPage({super.key});\n\n  @override\n  State<MeterPage> createState() => _MeterPageState();\n}\n\nclass _MeterPageState extends State<MeterPage> {\n  final Widget cached = BuildMeter('in un campo');\n\n  @override\n  Widget build(BuildContext context) {\n    return Scaffold(\n      body: Center(\n        child: Column(\n          mainAxisSize: .min,\n          children: [\n            BuildMeter('creato in build'), // istanza nuova ogni volta\n            const BuildMeter('const'),\n            cached,\n            FilledButton(\n              onPressed: () => setState(() {}),\n              child: const Text('setState'),\n            ),\n          ],\n        ),\n      ),\n    );\n  }\n}\n",
+              "focus": "  final Widget cached = BuildMeter('in un campo');\n\n  @override\n  Widget build(BuildContext context) {\n    return Scaffold(\n      body: Center(\n        child: Column(\n          mainAxisSize: .min,\n          children: [\n            BuildMeter('creato in build'), // istanza nuova ogni volta\n            const BuildMeter('const'),\n            cached,\n            FilledButton(\n              onPressed: () => setState(() {}),\n              child: const Text('setState'),\n            ),"
+            },
+            {
+              "type": "note",
+              "text": "Premi il bottone e osserva quali contatori aumentano."
+            }
+          ],
+          "question": {
+            "question": "Dopo un `setState`, quale dei due `Text` viene saltato?",
+            "options": [
+              "Il secondo",
+              "Il primo",
+              "Tutti e due"
+            ],
+            "answer": 0,
+            "explanation": "Con `const` il secondo è sempre lo stesso oggetto, quindi Flutter lo salta. Il primo è nuovo a ogni build.",
+            "code": "class StepsState extends State<StatefulWidget> {\n  int steps = 0;\n\n  @override\n  Widget build(BuildContext context) => Column(\n    children: [Text('$steps passi'), const Text('Dolomiti')],\n  );\n}\n"
+          }
+        },
+        {
+          "title": "Un widget in un campo va aggiornato",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Se un widget dipende da un parametro non può essere `const`. Puoi però salvarlo in un campo dello `State` e ricrearlo in `didUpdateWidget` quando il parametro cambia. Se non lo fai, continuerà a mostrare il primo valore."
+            },
+            {
+              "type": "code",
+              "title": "Una mappa salvata in un campo",
+              "runtime": "flutter",
+              "code": "import 'package:material_ui/material_ui.dart';\n\nvoid main() {\n  runApp(\n    const MaterialApp(\n      home: Scaffold(body: ExpandableMap(place: 'Dolomiti')),\n    ),\n  );\n}\n\nclass ExpandableMap extends StatefulWidget {\n  const ExpandableMap({super.key, required this.place});\n\n  final String place;\n\n  @override\n  State<ExpandableMap> createState() => _ExpandableMapState();\n}\n\nclass _ExpandableMapState extends State<ExpandableMap> {\n  late Widget map = BigMap(place: widget.place);\n  bool open = false;\n\n  @override\n  void didUpdateWidget(ExpandableMap oldWidget) {\n    super.didUpdateWidget(oldWidget);\n    if (oldWidget.place != widget.place) {\n      map = BigMap(place: widget.place);\n    }\n  }\n\n  @override\n  Widget build(BuildContext context) {\n    return InkWell(\n      onTap: () => setState(() => open = !open),\n      child: SizedBox(height: open ? 300 : 120, child: map),\n    );\n  }\n}\n\nclass BigMap extends StatelessWidget {\n  const BigMap({super.key, required this.place});\n\n  final String place;\n\n  @override\n  Widget build(BuildContext context) {\n    debugPrint('BigMap ricostruita'); // solo se cambia place\n    return Center(child: Text('Mappa: $place'));\n  }\n}\n",
+              "focus": "  late Widget map = BigMap(place: widget.place);\n  bool open = false;\n\n  @override\n  void didUpdateWidget(ExpandableMap oldWidget) {\n    super.didUpdateWidget(oldWidget);\n    if (oldWidget.place != widget.place) {\n      map = BigMap(place: widget.place);\n    }\n  }"
+            }
+          ],
+          "question": {
+            "question": "Il genitore passa un titolo nuovo. Che cosa si vede?",
+            "options": [
+              "Il titolo nuovo: `widget.title` è cambiato",
+              "Un errore: `widget` non si usa in un campo `late`",
+              "Il titolo vecchio"
+            ],
+            "answer": 2,
+            "explanation": "`late` rimanda il calcolo al primo uso, ma da quel momento il valore resta lo stesso. Per aggiornarlo devi riassegnare il campo in `didUpdateWidget`, quindi non può essere `final`.",
+            "code": "class Header extends StatefulWidget {\n  const Header({super.key, required this.title});\n  final String title;\n\n  @override\n  State<Header> createState() => HeaderState();\n}\n\nclass HeaderState extends State<Header> {\n  late final Widget label = Text(widget.title);\n\n  @override\n  Widget build(BuildContext context) => label;\n}\n"
+          }
+        },
+        {
+          "title": "Estrai un widget, non un metodo",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Quando un `build` diventa lungo conviene dividerlo. Se però usi un metodo `Widget buildHeader()`, questo viene eseguito ogni volta insieme al `build` che lo contiene.\n\nUn **widget** ha invece il suo element, può essere `const` e si ricostruisce in modo indipendente."
+            },
+            {
+              "type": "details",
+              "title": "È più veloce uno stateless o uno stateful?",
+              "text": "Non c'è differenza, perché si ricostruiscono allo stesso modo. La scelta dipende da ciò che il widget deve ricordare, non dalle prestazioni."
+            }
+          ],
+          "question": {
+            "question": "Cambia solo `n`. Con quale opzione il titolo viene saltato?",
+            "options": [
+              "`buildTitle()`",
+              "`PageTitle()`",
+              "`const PageTitle()`"
+            ],
+            "answer": 2,
+            "explanation": "Solo con `const` si ottiene la stessa istanza di prima. Le altre due opzioni creano un oggetto nuovo a ogni chiamata di `page`.",
+            "code": "class PageTitle extends StatelessWidget {\n  const PageTitle({super.key});\n\n  @override\n  Widget build(BuildContext context) => Text('Diario');\n}\n\nWidget buildTitle() => Text('Diario');\n\nWidget page(int n) => Column(\n  children: [___, Text('$n')],\n);\n"
+          }
+        },
+        {
+          "title": "Un widget const segue comunque il tema",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "`const` evita i rebuild che arrivano **dal genitore**. Il widget si ricostruisce comunque quando la richiesta è sua, cioè dopo un suo `setState` o quando cambia un `InheritedWidget` che usa, come il tema."
+            }
+          ],
+          "question": {
+            "question": "Nella pagina c'è `const Legend()`, e il tema passa da chiaro a scuro. Che cosa succede?",
+            "options": [
+              "`Legend` si ricostruisce con il colore nuovo",
+              "Niente: è `const`, non si ricostruisce mai",
+              "Cambia solo se il genitore chiama `setState`"
+            ],
+            "answer": 0,
+            "explanation": "Quando chiama `Theme.of(context)`, `Legend` diventa dipendente dal tema. Chi dipende da un `InheritedWidget` viene avvisato comunque dei suoi cambiamenti.",
+            "code": "class Legend extends StatelessWidget {\n  const Legend({super.key});\n\n  @override\n  Widget build(BuildContext context) => Text(\n    'Sentieri',\n    style: TextStyle(color: Theme.of(context).colorScheme.primary),\n  );\n}\n"
+          }
+        },
+        {
+          "title": "Prima misura, poi ottimizza",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Ricostruire un widget è economico, quindi non devi preoccupartene troppo. Nelle app reali il team di Flutter non ha misurato vantaggi significativi dal mettere `const` ovunque.\n\nConviene intervenire dove il profiler mostra un problema. Di solito la causa è un `setState` chiamato troppo in alto nell'albero."
+            }
+          ],
+          "question": {
+            "question": "Un orologio nell'angolo chiama `setState` ogni secondo, e si ricostruisce tutta la pagina. Che cosa fai?",
+            "options": [
+              "Aggiorni l'orologio ogni dieci secondi",
+              "Lo sposti in un widget suo, con il suo `setState`",
+              "Trasformi la pagina in uno `StatelessWidget`"
+            ],
+            "answer": 1,
+            "explanation": "Il rebuild parte dal punto in cui chiami `setState` e scende. Più quel punto è in basso, meno widget vengono ricostruiti: nel nostro caso, solo l'orologio."
+          }
+        }
+      ],
+      "takeaways": [
+        "Se il figlio è la stessa istanza di prima, Flutter salta tutto ciò che sta sotto.",
+        "La stessa istanza si ottiene con `const`, con un campo dello `State` o con un `child` ricevuto da fuori.",
+        "Per dividere un build lungo estrai dei widget, non dei metodi che restituiscono widget.",
+        "Misura in profile prima di ottimizzare."
+      ],
+      "updates": [
+        {
+          "kind": "changed",
+          "since": "flutter_lints 5.0",
+          "text": "Il libro consiglia `const` ovunque per le prestazioni. I lint che lo imponevano (`prefer_const_constructors` e altri due) sono stati tolti da `flutter_lints`, perché nei benchmark su app reali la differenza non era statisticamente significativa. `const` resta una buona abitudine, e puoi riattivare i lint.",
+          "url": "https://github.com/dart-lang/core/issues/833"
+        }
+      ],
+      "exercise": {
+        "prompt": "`ParkingPage` disegna la mappa con un metodo, quindi la mappa viene ricostruita a ogni auto che entra.\n\nEstraila in un widget `ParkingMap`. Dopo qualche tocco su «Entra un'auto», a schermo si deve leggere ancora «Mappa: 1 build».",
+        "runtime": "flutter",
+        "starter": "import 'package:material_ui/material_ui.dart';\n\nint mapBuilds = 0;\n\nvoid main() => runApp(const MaterialApp(home: ParkingPage()));\n\nclass ParkingPage extends StatefulWidget {\n  const ParkingPage({super.key});\n\n  @override\n  State<ParkingPage> createState() => _ParkingPageState();\n}\n\nclass _ParkingPageState extends State<ParkingPage> {\n  int cars = 0;\n\n  Widget buildMap() {\n    mapBuilds++;\n    return Text('Mappa: $mapBuilds build');\n  }\n\n  @override\n  Widget build(BuildContext context) {\n    return Scaffold(\n      body: Center(\n        child: Column(\n          mainAxisSize: .min,\n          children: [\n            buildMap(),\n            Text('Auto: $cars'),\n            FilledButton(\n              onPressed: () => setState(() => cars++),\n              child: const Text('Entra un’auto'),\n            ),\n          ],\n        ),\n      ),\n    );\n  }\n}\n",
+        "solution": "import 'package:material_ui/material_ui.dart';\n\nint mapBuilds = 0;\n\nvoid main() => runApp(const MaterialApp(home: ParkingPage()));\n\nclass ParkingPage extends StatefulWidget {\n  const ParkingPage({super.key});\n\n  @override\n  State<ParkingPage> createState() => _ParkingPageState();\n}\n\nclass _ParkingPageState extends State<ParkingPage> {\n  int cars = 0;\n\n  @override\n  Widget build(BuildContext context) {\n    return Scaffold(\n      body: Center(\n        child: Column(\n          mainAxisSize: .min,\n          children: [\n            const ParkingMap(),\n            Text('Auto: $cars'),\n            FilledButton(\n              onPressed: () => setState(() => cars++),\n              child: const Text('Entra un’auto'),\n            ),\n          ],\n        ),\n      ),\n    );\n  }\n}\n\nclass ParkingMap extends StatelessWidget {\n  const ParkingMap({super.key});\n\n  @override\n  Widget build(BuildContext context) {\n    mapBuilds++;\n    return Text('Mappa: $mapBuilds build');\n  }\n}\n"
+      }
+    },
+    {
+      "id": "10-08",
+      "title": "BuildContext e GlobalKey",
+      "goal": "Sapere dove cerca un context, quando non è più valido e come raggiungere uno `State` da fuori.",
+      "bookSections": [
+        "10.3.3"
+      ],
+      "bookPages": "344-345",
+      "steps": [
+        {
+          "title": "Il context è un posto nell'albero",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Il `context` che ricevi in `build` è l'**element** del tuo widget, visto attraverso un'interfaccia che nasconde i metodi pericolosi. In pratica rappresenta il posto del widget nell'albero.\n\nDi solito si usa per cercare qualcosa **verso l'alto**, come il tema, il `Navigator` o lo `Scaffold` più vicino."
+            }
+          ],
+          "question": {
+            "question": "Sopra il tuo widget ci sono due `Theme`: uno subito sopra, uno in cima all'app. Quale trova `Theme.of(context)`?",
+            "options": [
+              "Quello in cima all'app",
+              "Il primo che incontra salendo",
+              "Un errore: deve essercene uno solo"
+            ],
+            "answer": 1,
+            "explanation": "La ricerca parte dal tuo posto, sale e si ferma al primo risultato. Per questo un `Theme` messo a metà dell'albero cambia i colori solo dei widget che contiene."
+          }
+        },
+        {
+          "title": "Il context sta sopra ciò che build crea",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Il `context` di `build` sta **sopra** i widget che `build` restituisce. L'errore più comune è usarlo per cercare un `Theme` creato lì dentro, che da quel punto non si può trovare.\n\nServe un context più in basso, come quello di un widget estratto o di un `Builder`."
+            },
+            {
+              "type": "code",
+              "title": "Due context che trovano temi diversi",
+              "runtime": "flutter",
+              "code": "import 'package:material_ui/material_ui.dart';\n\nvoid main() {\n  runApp(\n    MaterialApp(\n      theme: ThemeData(\n        colorScheme: .fromSeed(seedColor: Colors.blue),\n      ),\n      home: const Scaffold(body: GreenArea()),\n    ),\n  );\n}\n\nclass GreenArea extends StatelessWidget {\n  const GreenArea({super.key});\n\n  @override\n  Widget build(BuildContext context) {\n    return Theme(\n      data: ThemeData(\n        colorScheme: .fromSeed(seedColor: Colors.green),\n      ),\n      child: Column(\n        children: [\n          Text(\n            'context di build: ancora blu',\n            style: TextStyle(\n              color: Theme.of(context).colorScheme.primary,\n            ),\n          ),\n          Builder(\n            builder: (inner) => Text(\n              'context di Builder: verde',\n              style: TextStyle(\n                color: Theme.of(inner).colorScheme.primary,\n              ),\n            ),\n          ),\n        ],\n      ),\n    );\n  }\n}\n",
+              "focus": "          Text(\n            'context di build: ancora blu',\n            style: TextStyle(\n              color: Theme.of(context).colorScheme.primary,\n            ),\n          ),\n          Builder(\n            builder: (inner) => Text(\n              'context di Builder: verde',\n              style: TextStyle(\n                color: Theme.of(inner).colorScheme.primary,\n              ),\n            ),\n          ),"
+            }
+          ],
+          "question": {
+            "question": "Tocchi «Menu». Che cosa succede?",
+            "options": [
+              "Il drawer si apre",
+              "Niente, senza errori",
+              "Un errore: lo `Scaffold` sta sotto quel context"
+            ],
+            "answer": 2,
+            "explanation": "Lo `Scaffold` viene creato da `build`, mentre la ricerca va solo verso l'alto. Per trovarlo devi avvolgere il bottone in un `Builder` e usare il suo context.",
+            "code": "class Home extends StatelessWidget {\n  const Home({super.key});\n\n  @override\n  Widget build(BuildContext context) => Scaffold(\n    drawer: const Drawer(),\n    body: TextButton(\n      onPressed: () => Scaffold.of(context).openDrawer(),\n      child: const Text('Menu'),\n    ),\n  );\n}\n"
+          }
+        },
+        {
+          "title": "Dopo un await, controlla context.mounted",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Supponiamo che l'utente prenoti e poi esca dalla pagina mentre aspettiamo la risposta. Quel context non è più nell'albero, quindi `Navigator.of(context)` fallisce.\n\nPrima di riusarlo controlla **`context.mounted`**. Se te ne dimentichi, te lo segnala il lint `use_build_context_synchronously`, attivo in `flutter_lints`."
+            },
+            {
+              "type": "code",
+              "title": "Usare il context dopo un'attesa",
+              "runtime": "flutter",
+              "code": "import 'package:material_ui/material_ui.dart';\n\nvoid main() {\n  runApp(\n    const MaterialApp(\n      home: Scaffold(body: Center(child: BookButton())),\n    ),\n  );\n}\n\nclass BookButton extends StatelessWidget {\n  const BookButton({super.key});\n\n  @override\n  Widget build(BuildContext context) {\n    return FilledButton(\n      onPressed: () async {\n        await Future<void>.delayed(const Duration(seconds: 1));\n        if (!context.mounted) return;\n        ScaffoldMessenger.of(context).showSnackBar(\n          const SnackBar(content: Text('Rifugio prenotato')),\n        );\n      },\n      child: const Text('Prenota'),\n    );\n  }\n}\n",
+              "focus": "    return FilledButton(\n      onPressed: () async {\n        await Future<void>.delayed(const Duration(seconds: 1));\n        if (!context.mounted) return;\n        ScaffoldMessenger.of(context).showSnackBar(\n          const SnackBar(content: Text('Rifugio prenotato')),\n        );\n      },\n      child: const Text('Prenota'),\n    );"
+            }
+          ],
+          "question": {
+            "question": "Che cosa va al posto del buco?",
+            "options": [
+              "`!context.mounted`",
+              "`!mounted`",
+              "`context == null`"
+            ],
+            "answer": 0,
+            "explanation": "Il context non diventa mai nullo, ma può essere smontato. `mounted` da solo è una proprietà di `State`, e in questa funzione non c'è nessuno `State`.",
+            "code": "Future<void> saveAndClose(BuildContext context) async {\n  await Future<void>.delayed(Durations.long1);\n  if (___) return;\n  Navigator.of(context).pop();\n}\n"
+          }
+        },
+        {
+          "title": "Una GlobalKey raggiunge uno State da fuori",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Di norma i dati scendono con i parametri e risalgono con le callback. Una **`GlobalKey`** è un'eccezione: se la assegni a un widget, puoi leggere da qualsiasi punto il suo `currentContext` e, se è stateful, il suo `currentState`.\n\nEntrambi possono essere `null`, perché quel widget potrebbe non essere montato."
+            },
+            {
+              "type": "code",
+              "title": "Lanciare il dado dal genitore",
+              "runtime": "flutter",
+              "code": "import 'dart:math';\n\nimport 'package:material_ui/material_ui.dart';\n\nvoid main() => runApp(const MaterialApp(home: DicePage()));\n\nclass DicePage extends StatefulWidget {\n  const DicePage({super.key});\n\n  @override\n  State<DicePage> createState() => _DicePageState();\n}\n\nclass _DicePageState extends State<DicePage> {\n  final diceKey = GlobalKey<DiceState>(); // un campo, mai in build\n\n  @override\n  Widget build(BuildContext context) {\n    return Scaffold(\n      body: Center(child: Dice(key: diceKey)),\n      floatingActionButton: FloatingActionButton(\n        onPressed: () => diceKey.currentState?.roll(),\n        child: const Icon(Icons.casino),\n      ),\n    );\n  }\n}\n\nclass Dice extends StatefulWidget {\n  const Dice({super.key});\n\n  @override\n  State<Dice> createState() => DiceState();\n}\n\nclass DiceState extends State<Dice> {\n  int face = 1;\n\n  void roll() => setState(() => face = Random().nextInt(6) + 1);\n\n  @override\n  Widget build(BuildContext context) => Text('Dado: $face');\n}\n",
+              "focus": "  final diceKey = GlobalKey<DiceState>(); // un campo, mai in build\n\n  @override\n  Widget build(BuildContext context) {\n    return Scaffold(\n      body: Center(child: Dice(key: diceKey)),\n      floatingActionButton: FloatingActionButton(\n        onPressed: () => diceKey.currentState?.roll(),\n        child: const Icon(Icons.casino),\n      ),\n    );\n  }"
+            },
+            {
+              "type": "details",
+              "title": "Dove la incontrerai più spesso?",
+              "text": "La userai soprattutto con `Form`, il widget dei moduli, dove `formKey.currentState!.validate()` controlla tutti i campi. Negli altri casi valuta prima se bastano parametri e callback."
+            }
+          ],
+          "question": {
+            "question": "Togli il `Dice` dalla pagina e tocchi il pulsante. Che cosa fa `diceKey.currentState?.roll()`?",
+            "options": [
+              "Lancia il dado lo stesso",
+              "Niente: `currentState` è `null`",
+              "Lancia un'eccezione"
+            ],
+            "answer": 1,
+            "explanation": "La key è solo un'etichetta. Se nessun widget montato la usa, o se quello che la usa non è stateful, non c'è uno `State` da raggiungere e `?.` non esegue la chiamata."
+          }
+        },
+        {
+          "title": "Non conservare un BuildContext",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Evita di conservare un `BuildContext` in un singleton, in un controller o in una variabile statica, perché prima o poi farà riferimento a un widget smontato.\n\nIn uno `State` non serve salvarlo, perché c'è già la proprietà `context`."
+            },
+            {
+              "type": "details",
+              "title": "Perché un context smette di essere valido?",
+              "text": "Basta che il widget cambi posto nell'albero. Senza una `GlobalKey`, infatti, nel posto nuovo viene creato un altro element.\n\nEvita anche di trasformare il context in `Element` con un cast per chiamarne i metodi, perché gli element sono gestiti dal framework."
+            }
+          ],
+          "question": {
+            "question": "La prima pagina salva il suo context in `saved`, poi si chiude. Perché da quel momento `show` fallisce?",
+            "options": [
+              "Una variabile statica si svuota tra una pagina e l'altra",
+              "`showSnackBar` vuole un `await`",
+              "Quel context appartiene a un widget smontato"
+            ],
+            "answer": 2,
+            "explanation": "Il widget a cui si riferiva quel context non è più nell'albero. Passa a `show` il context di chi la chiama, al momento della chiamata.",
+            "code": "class Messages {\n  static late BuildContext saved;\n\n  static void show(String text) {\n    ScaffoldMessenger.of(saved).showSnackBar(\n      SnackBar(content: Text(text)),\n    );\n  }\n}\n"
+          }
+        }
+      ],
+      "takeaways": [
+        "Il `context` è il posto del widget nell'albero, e da lì la ricerca va verso l'alto.",
+        "Il `context` di `build` non trova i widget creati da `build`. Usa un `Builder` o estrai un widget.",
+        "Dopo un `await` scrivi `if (!context.mounted) return;`.",
+        "Usa una `GlobalKey` solo quando parametri e callback non bastano."
+      ],
+      "updates": [],
+      "exercise": {
+        "prompt": "`ThemeDemo` crea un tema scuro, ma il testo legge i colori di quello chiaro esterno, perché usa il context sbagliato.\n\nCorreggi il codice senza toccare `MaterialApp`. A schermo si deve leggere «Tema scuro».",
+        "runtime": "flutter",
+        "starter": "import 'package:material_ui/material_ui.dart';\n\nvoid main() {\n  runApp(\n    MaterialApp(\n      theme: ThemeData.light(),\n      home: const Scaffold(body: Center(child: ThemeDemo())),\n    ),\n  );\n}\n\nclass ThemeDemo extends StatelessWidget {\n  const ThemeDemo({super.key});\n\n  @override\n  Widget build(BuildContext context) {\n    final dark = Theme.of(context).brightness == .dark;\n    return Theme(\n      data: ThemeData.dark(),\n      child: Text(dark ? 'Tema scuro' : 'Tema chiaro'),\n    );\n  }\n}\n",
+        "solution": "import 'package:material_ui/material_ui.dart';\n\nvoid main() {\n  runApp(\n    MaterialApp(\n      theme: ThemeData.light(),\n      home: const Scaffold(body: Center(child: ThemeDemo())),\n    ),\n  );\n}\n\nclass ThemeDemo extends StatelessWidget {\n  const ThemeDemo({super.key});\n\n  @override\n  Widget build(BuildContext context) {\n    return Theme(\n      data: ThemeData.dark(),\n      child: Builder(\n        builder: (inner) {\n          final dark = Theme.of(inner).brightness == .dark;\n          return Text(dark ? 'Tema scuro' : 'Tema chiaro');\n        },\n      ),\n    );\n  }\n}\n"
+      }
+    },
+    {
+      "id": "10-09",
+      "title": "Approfondimento: come nasce un frame",
+      "goal": "Seguire un frame dalle animazioni ai pixel, e capire perché un calcolo lungo lo fa saltare.",
+      "bookSections": [
+        "10.D1"
+      ],
+      "bookPages": "345-352",
+      "steps": [
+        {
+          "title": "Hai 16 millisecondi per frame",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Il movimento a schermo è una sequenza di immagini ferme, chiamate **frame**. A 60 Hz ne serve una ogni 16,7 millisecondi circa, a 120 Hz una ogni 8,3.\n\nSe il tuo codice impiega più tempo, quel frame non viene mostrato e l'utente percepisce uno scatto, chiamato **jank**."
+            }
+          ],
+          "question": {
+            "question": "Su uno schermo a 60 Hz eseguiamo un calcolo da 50 millisecondi. Quanti frame saltano, più o meno?",
+            "options": [
+              "Nessuno",
+              "Cinquanta",
+              "Tre"
+            ],
+            "answer": 2,
+            "explanation": "In 50 millisecondi ci sono circa tre intervalli da 16,7. A 120 Hz i frame saltati sarebbero il doppio."
+          }
+        },
+        {
+          "title": "Un calcolo lungo blocca anche i frame",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Il lavoro di un frame passa per l'event loop di Dart, in coda con tocchi, timer e risposte di rete. L'event loop esegue **una cosa alla volta**, quindi un calcolo sincrono lungo blocca tutto il resto.\n\nNel nostro esempio lo schermo è simulato da un timer da 16 ms."
+            },
+            {
+              "type": "code",
+              "title": "Un calcolo che fa saltare i frame",
+              "runtime": "dart",
+              "code": "import 'dart:async';\n\nFuture<void> main() async {\n  final clock = Stopwatch()..start();\n  var last = 0;\n  const interval = Duration(milliseconds: 16);\n  final screen = Timer.periodic(interval, (_) {\n    final gap = clock.elapsedMilliseconds - last;\n    last = clock.elapsedMilliseconds;\n    if (gap > 60) print('Scatto: $gap ms senza un frame');\n  });\n\n  await Future<void>.delayed(const Duration(milliseconds: 100));\n  print('Fin qui tutto liscio, ora un calcolo da 200 ms');\n\n  final end = clock.elapsedMilliseconds + 200;\n  while (clock.elapsedMilliseconds < end) {} // l'event loop è fermo\n\n  await Future<void>.delayed(const Duration(milliseconds: 100));\n  screen.cancel();\n  print('Fine');\n}\n",
+              "focus": "  final clock = Stopwatch()..start();\n  var last = 0;\n  const interval = Duration(milliseconds: 16);\n  final screen = Timer.periodic(interval, (_) {\n    final gap = clock.elapsedMilliseconds - last;\n    last = clock.elapsedMilliseconds;\n    if (gap > 60) print('Scatto: $gap ms senza un frame');\n  });\n\n  await Future<void>.delayed(const Duration(milliseconds: 100));\n  print('Fin qui tutto liscio, ora un calcolo da 200 ms');\n\n  final end = clock.elapsedMilliseconds + 200;\n  while (clock.elapsedMilliseconds < end) {} // l'event loop è fermo\n\n  await Future<void>.delayed(const Duration(milliseconds: 100));"
+            }
+          ],
+          "question": {
+            "question": "Che cosa stampa?",
+            "options": [
+              "`calcolo finito / frame`",
+              "`frame / calcolo finito`",
+              "`calcolo finito`"
+            ],
+            "answer": 0,
+            "explanation": "Il timer è pronto subito, ma la sua callback deve aspettare in coda. Viene eseguita solo quando il codice sincrono è terminato.",
+            "code": "import 'dart:async';\n\nFuture<void> main() async {\n  Timer(Duration.zero, () => print('frame'));\n  for (var i = 0; i < 1000000; i++) {} // il calcolo\n  print('calcolo finito');\n  await Future<void>.delayed(const Duration(milliseconds: 20));\n}\n"
+          }
+        },
+        {
+          "title": "async non esegue il lavoro in parallelo",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "`async` serve ad **aspettare** un risultato, ma non esegue il codice in parallelo. Un calcolo lungo va spostato in un altro isolate, con `compute` o `Isolate.run`.\n\nSul web gli isolate non esistono, e `compute` lavora sul thread principale. Lì conviene dividere il lavoro in parti, così tra una e l'altra l'event loop può gestire gli altri eventi."
+            }
+          ],
+          "question": {
+            "question": "Mentre questa funzione decodifica il JSON, l'animazione scatta. Perché?",
+            "options": [
+              "`async` lavora a bassa priorità",
+              "`jsonDecode` è sincrono e blocca l'event loop",
+              "Manca un `await` davanti a `jsonDecode`"
+            ],
+            "answer": 1,
+            "explanation": "Un `await` non cambierebbe nulla, perché mentre `jsonDecode` lavora non viene gestito nessun altro evento, frame compresi. Un JSON enorme va decodificato in un isolate.",
+            "code": "Future<Object?> load(String hugeJson) async {\n  return jsonDecode(hugeJson);\n}\n"
+          }
+        },
+        {
+          "title": "setState rimanda il build al frame successivo",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "`setState` aggiunge l'element a una lista di element da ricostruire, tenuta dal `BuildOwner`. Al frame successivo vengono ricostruiti tutti insieme, quindi cento `setState` tra due frame costano un solo build.\n\nLo stesso principio, **segnare ora e aggiornare dopo**, vale a ogni livello. Il `PipelineOwner` lo applica al layout e al disegno."
+            }
+          ],
+          "question": {
+            "question": "Chiami `bonus()`. Quante volte viene eseguito `build`?",
+            "options": [
+              "Tre, una per chiamata",
+              "Nessuna, si annullano",
+              "Una, al frame successivo"
+            ],
+            "answer": 2,
+            "explanation": "La prima chiamata segna l'element, e le altre due lo trovano già segnato. A schermo leggi direttamente 3.",
+            "code": "class ScoreState extends State<StatefulWidget> {\n  int points = 0;\n\n  void bonus() {\n    setState(() => points++);\n    setState(() => points++);\n    setState(() => points++);\n  }\n\n  @override\n  Widget build(BuildContext context) => Text('$points');\n}\n"
+          }
+        },
+        {
+          "title": "Ogni frame ha le stesse fasi",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Quando lo schermo chiede un frame, il framework esegue sempre queste fasi, in quest'ordine:"
+            },
+            {
+              "type": "table",
+              "headers": [
+                "Fase",
+                "Che cosa succede"
+              ],
+              "rows": [
+                [
+                  "1. Animazioni",
+                  "avanzano i `Ticker`, cioè gli orologi delle animazioni, poi vengono eseguiti i microtask che ne derivano"
+                ],
+                [
+                  "2. Build",
+                  "il `BuildOwner` ricostruisce gli element segnati da `setState`"
+                ],
+                [
+                  "3. Layout",
+                  "il `PipelineOwner` ricalcola le misure dei render object cambiati"
+                ],
+                [
+                  "4. Compositing e paint",
+                  "i render object registrano i comandi di disegno in un albero di layer"
+                ],
+                [
+                  "5. Scena",
+                  "l’albero di layer va all’engine, il motore di Flutter, che lo trasforma in pixel"
+                ],
+                [
+                  "6. Semantica",
+                  "si aggiorna la descrizione per screen reader e simili"
+                ],
+                [
+                  "7. Chiusura",
+                  "viene chiamato `dispose` sugli `State` usciti dall'albero, poi vengono eseguite le callback post-frame"
+                ]
+              ]
+            }
+          ],
+          "question": {
+            "question": "Hai cambiato un testo. Da quale fase in poi la sua larghezza nuova è nota?",
+            "options": [
+              "Dal layout",
+              "Dalla fase di build",
+              "Dalla scena"
+            ],
+            "answer": 0,
+            "explanation": "La fase di build stabilisce **che cosa** mostrare. Le misure vengono calcolate subito dopo, nel layout, e il disegno le usa."
+          }
+        },
+        {
+          "title": "Una misura esiste solo dopo il layout",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Supponiamo di voler sapere quanto è largo un testo. In `initState` è troppo presto, perché non c'è ancora stato né un build né un layout.\n\nCon `addPostFrameCallback` puoi registrare una funzione che viene eseguita **una volta sola**, alla fine del frame."
+            },
+            {
+              "type": "code",
+              "title": "Leggere una dimensione dopo il layout",
+              "runtime": "flutter",
+              "code": "import 'package:material_ui/material_ui.dart';\n\nvoid main() => runApp(const MaterialApp(home: MeasurePage()));\n\nclass MeasurePage extends StatefulWidget {\n  const MeasurePage({super.key});\n\n  @override\n  State<MeasurePage> createState() => _MeasurePageState();\n}\n\nclass _MeasurePageState extends State<MeasurePage> {\n  final boxKey = GlobalKey();\n  Size? size;\n\n  @override\n  void initState() {\n    super.initState();\n    // Qui non c'è ancora stato né un build né un layout\n    WidgetsBinding.instance.addPostFrameCallback((_) {\n      if (!mounted) return;\n      setState(() => size = boxKey.currentContext?.size);\n    });\n  }\n\n  @override\n  Widget build(BuildContext context) {\n    return Scaffold(\n      body: Center(\n        child: Column(\n          mainAxisSize: .min,\n          children: [\n            Text('Quanto sono largo?', key: boxKey),\n            Text(size == null ? 'Misuro...' : '$size'),\n          ],\n        ),\n      ),\n    );\n  }\n}\n",
+              "focus": "  void initState() {\n    super.initState();\n    // Qui non c'è ancora stato né un build né un layout\n    WidgetsBinding.instance.addPostFrameCallback((_) {\n      if (!mounted) return;\n      setState(() => size = boxKey.currentContext?.size);\n    });\n  }"
+            },
+            {
+              "type": "details",
+              "title": "Quando non usarla?",
+              "text": "Questo metodo non chiede un nuovo frame, quindi la callback resta in attesa finché qualcos'altro non ne provoca uno.\n\nNon va usato nemmeno per aggirare un errore di «`setState` durante il build». Di solito quell'errore indica che il dato andava calcolato prima."
+            }
+          ],
+          "question": {
+            "question": "Che cosa mostra a schermo?",
+            "options": [
+              "La larghezza del testo",
+              "`null`",
+              "`Size(0.0, 0.0)`"
+            ],
+            "answer": 1,
+            "explanation": "Lo `State` è montato, ma i suoi figli vengono creati nel primo `build` e hanno una misura solo dopo il layout. In `initState` la key non è ancora associata a nessun widget.",
+            "code": "class BoxState extends State<StatefulWidget> {\n  final boxKey = GlobalKey();\n  Size? size;\n\n  @override\n  void initState() {\n    super.initState();\n    size = boxKey.currentContext?.size;\n  }\n\n  @override\n  Widget build(BuildContext context) =>\n      Text('$size', key: boxKey);\n}\n"
+          }
+        },
+        {
+          "title": "Il disegno avviene su un altro thread",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Il tuo codice Dart viene eseguito sul **thread principale** dell'app. I pixel vengono prodotti sul **raster thread**, dove lavora il motore grafico.\n\nDevTools mostra i due tempi separati. Se è alto il primo, il problema è nel tuo codice. Se è alto il secondo, la scena è troppo complessa."
+            },
+            {
+              "type": "details",
+              "title": "Chi disegna i pixel?",
+              "text": "I pixel vengono disegnati da **Impeller**, o da Skia sul web. Impeller usa shader (i programmi della scheda grafica) già compilati, e per questo un'animazione non scatta alla prima esecuzione."
+            },
+            {
+              "type": "details",
+              "title": "Quale oggetto collega framework ed engine?",
+              "text": "Se ne occupa `WidgetsFlutterBinding`, un singleton composto da sette mixin, ciascuno collegato a una parte dell'engine:\n\n- `GestureBinding`: i tocchi\n- `SchedulerBinding`: i frame\n- `ServicesBinding`: la piattaforma\n- `PaintingBinding`: le immagini\n- `SemanticsBinding`: l'accessibilità\n- `RendererBinding`: i render object\n- `WidgetsBinding`: i widget\n\n`runApp` lo crea, gli passa il tuo widget come radice e prenota subito il primo frame, senza aspettare che lo chieda lo schermo. Se ti serve prima, per esempio per usare un plugin, chiama `WidgetsFlutterBinding.ensureInitialized()`."
+            }
+          ],
+          "question": {
+            "question": "Un'animazione scatta, e DevTools mostra 3 ms sul thread principale e 30 ms sul raster thread. Da dove cominci?",
+            "options": [
+              "Sposti i calcoli in un isolate",
+              "Riduci i `setState`",
+              "Semplifichi ciò che viene disegnato"
+            ],
+            "answer": 2,
+            "explanation": "Il tuo codice Dart finisce in tempo. Il disegno invece supera il limite, perché la scena è troppo complessa."
+          }
+        }
+      ],
+      "takeaways": [
+        "A 60 Hz hai circa 16 ms per frame, quindi il lavoro sincrono lungo va spostato in un isolate o diviso in parti.",
+        "L'ordine delle fasi è animazioni, build, layout, disegno, scena, semantica, chiusura.",
+        "`setState` prenota il lavoro, che viene eseguito una volta sola al frame successivo.",
+        "Per eseguire del codice a layout finito usa `addPostFrameCallback`."
+      ],
+      "updates": [
+        {
+          "kind": "changed",
+          "since": "Flutter 3.29",
+          "text": "Quando è stato scritto il libro, Dart girava su un thread separato da quello principale della piattaforma. Ora i due sono uniti: da Flutter 3.29 su Android e iOS, dalla 3.35 su macOS e Windows, dalla 3.41 su Linux. Di conseguenza un calcolo lungo in Dart occupa proprio il thread principale dell'app.",
+          "url": "https://docs.flutter.dev/release/breaking-changes/linux-merged-threads"
+        },
+        {
+          "kind": "changed",
+          "since": "Flutter 3.47",
+          "text": "Il libro parla in modo generico di engine e GPU. Oggi il disegno è affidato a Impeller, che è l'unico motore su iOS e quello predefinito su Android da API 29 e, dalla 3.47, su macOS, Windows e Linux. Il web usa ancora Skia.",
+          "url": "https://docs.flutter.dev/perf/impeller"
+        },
+        {
+          "kind": "added",
+          "since": "Flutter 3.22",
+          "text": "Oltre a `runApp` c'è `runWidget`, che non crea una vista da sé: devi indicarla tu con il widget `View`. Serve alle app con più viste, per esempio Flutter dentro più elementi di una pagina web.",
+          "url": "https://api.flutter.dev/flutter/widgets/runWidget.html"
+        }
+      ],
+      "exercise": {
+        "prompt": "`countPrimes` è marcata `async`, ma non si interrompe mai. Durante il conto il «frame», simulato da un timer, non viene mai eseguito.\n\nDividi il lavoro in parti: ogni 5000 numeri lascia spazio all'event loop con `await Future<void>.delayed(Duration.zero)`. Il risultato non deve cambiare.",
+        "runtime": "dart",
+        "starter": "import 'dart:async';\n\nbool isPrime(int n) {\n  for (var d = 2; d * d <= n; d++) {\n    if (n % d == 0) return false;\n  }\n  return n > 1;\n}\n\nFuture<int> countPrimes(int limit) async {\n  var count = 0;\n  for (var n = 1; n <= limit; n++) {\n    if (isPrime(n)) count++;\n  }\n  return count;\n}\n\nFuture<void> main() async {\n  var frames = 0;\n  final screen = Timer.periodic(\n    const Duration(milliseconds: 1),\n    (_) => frames++,\n  );\n  final primes = await countPrimes(200000);\n  screen.cancel();\n\n  if (primes != 17984) {\n    throw StateError('I primi fino a 200000 sono 17984, non $primes');\n  }\n  if (frames < 3) {\n    throw StateError('Durante il conto sono passati $frames frame');\n  }\n  print('✅ $primes primi, e $frames frame disegnati nel frattempo');\n}\n",
+        "solution": "import 'dart:async';\n\nbool isPrime(int n) {\n  for (var d = 2; d * d <= n; d++) {\n    if (n % d == 0) return false;\n  }\n  return n > 1;\n}\n\nFuture<int> countPrimes(int limit) async {\n  var count = 0;\n  for (var n = 1; n <= limit; n++) {\n    if (isPrime(n)) count++;\n    if (n % 5000 == 0) await Future<void>.delayed(Duration.zero);\n  }\n  return count;\n}\n\nFuture<void> main() async {\n  var frames = 0;\n  final screen = Timer.periodic(\n    const Duration(milliseconds: 1),\n    (_) => frames++,\n  );\n  final primes = await countPrimes(200000);\n  screen.cancel();\n\n  if (primes != 17984) {\n    throw StateError('I primi fino a 200000 sono 17984, non $primes');\n  }\n  if (frames < 3) {\n    throw StateError('Durante il conto sono passati $frames frame');\n  }\n  print('✅ $primes primi, e $frames frame disegnati nel frattempo');\n}\n"
+      }
+    }
+  ]
+}

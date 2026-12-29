@@ -7,8 +7,9 @@ DartPad in an iframe.
 * The stack, layers and style are those of `braintex_client`: pine and
   provider for injection, cubits, repositories over services, auto_route,
   freezed models, `context.t?.key ?? 'KEY'` for texts, tokens in `K`.
-* The lessons are data, in `assets/content/`. Read `docs/content_guide.md`
-  before touching them, and check them with
+* The source knows no book: whatever belongs to this one is in `lib/l10n/it/`,
+  and `lib/l10n/app_it.arb` has the words of the interface, good for any.
+* Read `docs/content_guide.md` before touching the lessons, and check them with
   `dart run tool/check_content.dart <chapter>`.
 * Material comes from `package:material_ui`, never from the SDK.
 * `bookSections` and `bookPages` point to the book; its text and its listings

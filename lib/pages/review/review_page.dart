@@ -2,13 +2,12 @@ import 'dart:async';
 
 import 'package:auto_route/auto_route.dart';
 import 'package:flutter_study/cubits/progress/progress_cubit.dart';
-import 'package:flutter_study/extensions/chapters_extensions.dart';
+import 'package:flutter_study/extensions/book_extensions.dart';
 import 'package:flutter_study/extensions/context_utils.dart';
 import 'package:flutter_study/misc/constants.dart';
-import 'package:flutter_study/widgets/app_back_button.dart';
-import 'package:flutter_study/widgets/chapters_builder.dart';
+import 'package:flutter_study/widgets/book_builder.dart';
+import 'package:flutter_study/widgets/card_page.dart';
 import 'package:flutter_study/widgets/empty_state.dart';
-import 'package:flutter_study/widgets/main_app_bar.dart';
 import 'package:flutter_study/widgets/quiz_card.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -17,21 +16,12 @@ class ReviewPage extends StatelessWidget {
   const ReviewPage({super.key});
 
   @override
-  Widget build(BuildContext context) => ChaptersBuilder(
-    builder: (context, chapters) => Scaffold(
-      appBar: MainAppBar(
-        leading: const AppBackButton(),
-        title: context.t?.review ?? 'REVIEW',
-      ),
-      body: Card(
-        margin: EdgeInsets.zero,
-        child: SafeArea(
-          top: false,
-          child: _Review(
-            // Read once: a right answer leaves the pile, not the screen.
-            questions: chapters.missedIn(context.progressCubit.state),
-          ),
-        ),
+  Widget build(BuildContext context) => BookBuilder(
+    builder: (context, book) => CardPage(
+      title: context.t?.review ?? 'REVIEW',
+      child: _Review(
+        // Read once: a right answer leaves the pile, not the screen.
+        questions: book.missedIn(context.progressCubit.state),
       ),
     ),
   );

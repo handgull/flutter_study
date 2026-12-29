@@ -42,7 +42,7 @@ flutter:
   uses-material-design: true
 
   assets:
-    - assets/content/
+    - lib/l10n/it/
 
   fonts:
     # CanvasKit does not see the fonts of the system.

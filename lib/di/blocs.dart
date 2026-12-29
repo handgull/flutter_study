@@ -1,9 +1,9 @@
 part of 'dependency_injector.dart';
 
 final List<BlocProvider> _blocs = [
-  BlocProvider<ChaptersCubit>(
+  BlocProvider<BookCubit>(
     create: (context) {
-      final cubit = ChaptersCubit(contentRepository: context.read());
+      final cubit = BookCubit(contentRepository: context.read());
       unawaited(cubit.load());
       return cubit;
     },

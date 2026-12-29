@@ -8,7 +8,7 @@ import 'package:flutter_study/routers/app_router.gr.dart';
 import 'package:flutter_study/widgets/support/playground_frame.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import '../fixtures/models/chapter_fixtures.dart';
+import '../fixtures/models/book_fixtures.dart';
 import '../utils/test_app.dart';
 
 const _next = 'Lezione 01-02';
@@ -28,7 +28,7 @@ void main() {
     final progress = await pumpApp(
       tester,
       route: LessonRoute(id: '01-01'),
-      chapters: chaptersFixture,
+      book: bookFixture,
     );
 
     await tapText(tester, 'errata prima');
@@ -52,7 +52,7 @@ void main() {
     await pumpApp(
       tester,
       route: LessonRoute(id: '01-01'),
-      chapters: chaptersFixture,
+      book: bookFixture,
     );
     expect(find.text('Passo uno'), findsOneWidget);
     expect(find.text('Rispondi per continuare'), findsOneWidget);
@@ -79,7 +79,7 @@ void main() {
     await pumpApp(
       tester,
       route: LessonRoute(id: '01-01'),
-      chapters: chaptersFixture,
+      book: bookFixture,
     );
     expect(find.text('print(1);'), findsOneWidget);
     await tapText(tester, 'Mostra tutto il codice (3 righe)');
@@ -99,7 +99,7 @@ void main() {
       await pumpApp(
         tester,
         route: LessonRoute(id: '01-01'),
-        chapters: chaptersFixture,
+        book: bookFixture,
       );
       expect(find.byType(PlaygroundFrame), findsNothing);
 
@@ -129,7 +129,7 @@ void main() {
     await pumpApp(
       tester,
       route: LessonRoute(id: '01-01'),
-      chapters: chaptersFixture,
+      book: bookFixture,
     );
     await tapText(tester, 'Prova');
     expect(find.byType(PlaygroundFrame), findsOneWidget);
@@ -146,7 +146,7 @@ void main() {
     await pumpApp(
       tester,
       route: LessonRoute(id: '01-01'),
-      chapters: chaptersFixture,
+      book: bookFixture,
     );
     expect(tester.getBottomLeft(find.text('Continua')).dy, lessThan(900 - 48));
   });
@@ -158,7 +158,7 @@ void main() {
     await pumpApp(
       tester,
       route: LessonRoute(id: '01-01'),
-      chapters: chaptersFixture,
+      book: bookFixture,
       progress: _firstDone,
     );
     String shown() =>
@@ -176,7 +176,7 @@ void main() {
     final progress = await pumpApp(
       tester,
       route: const ReviewRoute(),
-      chapters: chaptersFixture,
+      book: bookFixture,
       progress: const StudyProgress(missedQuestions: {'01-01#0', '02-01#2'}),
     );
 
@@ -197,7 +197,7 @@ void main() {
     await pumpApp(
       tester,
       route: const HomeRoute(),
-      chapters: chaptersFixture,
+      book: bookFixture,
       progress: const StudyProgress(
         completedLessons: {'01-01'},
         missedQuestions: {'01-01#0'},
@@ -206,6 +206,9 @@ void main() {
 
     expect(find.text('1 lezione completata su 4'), findsOneWidget);
     expect(find.text('Sommario di codice 1'), findsOneWidget);
+    expect(find.text('Che cosa insegna.'), findsOneWidget);
+    expect(find.text('Capitolo 1'), findsOneWidget);
+    expect(find.text('Appendice'), findsOneWidget);
     expect(find.text('Ripassa 1 domanda'), findsOneWidget);
     await tapText(tester, 'Prossima: Lezione 01-02');
     expect(find.text('Obiettivo 01-02'), findsOneWidget);
@@ -233,7 +236,7 @@ void main() {
       final progress = await pumpApp(
         tester,
         route: LessonRoute(id: '01-01'),
-        chapters: chaptersFixture,
+        book: bookFixture,
         progress: _firstDone,
       );
       await tapText(tester, 'Prova');
@@ -256,7 +259,7 @@ void main() {
     await pumpApp(
       tester,
       route: LessonRoute(id: '99-99'),
-      chapters: chaptersFixture,
+      book: bookFixture,
     );
     expect(find.text('Questa pagina non esiste.'), findsOneWidget);
   });

@@ -10,6 +10,8 @@ extension ContextUtils on BuildContext {
   /// Secondary text on light surfaces, still 4.5:1 on the input fill.
   Color get mutedTextColor => theme.primaryColor.withAlpha(K.mutedTextAlpha);
 
+  bool get isCompact => MediaQuery.widthOf(this) < K.compactWidth;
+
   /// Scrolls this widget into view, at once where animations are turned off.
   Future<void> scrollIntoView({
     ScrollPositionAlignmentPolicy policy = .explicit,

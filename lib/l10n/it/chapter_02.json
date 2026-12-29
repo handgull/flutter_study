@@ -1,0 +1,1920 @@
+{
+  "number": 2,
+  "title": "Variabili e tipi",
+  "summary": "In questo capitolo vediamo variabili, costanti, numeri, testo, enum e operatori, cioè gli elementi di base di ogni programma Dart. L'ultima lezione è dedicata alla null safety, che ritroverai in tutti i capitoli successivi.",
+  "lessons": [
+    {
+      "id": "02-01",
+      "title": "Dichiarare una variabile",
+      "goal": "Scegliere tra `var`, un tipo scritto a mano, `Object` e `dynamic`, conoscendo i rischi di ogni scelta.",
+      "bookSections": [
+        "2.1",
+        "2.D2"
+      ],
+      "bookPages": "33-34, 64-66",
+      "steps": [
+        {
+          "title": "var deduce il tipo una volta sola",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Quando scrivi `var piano = 3`, il compilatore deduce dal valore che il tipo è `int`. Da quel momento il tipo non può più cambiare, come se avessi scritto `int piano = 3`.\n\nPer le variabili locali conviene usare `var` (o `final`) e lasciare che il tipo venga dedotto."
+            }
+          ],
+          "question": {
+            "question": "Che cosa succede?",
+            "options": [
+              "Stampa `20.5`: ora è un `double`",
+              "Stampa `20`: il valore viene arrotondato",
+              "Non compila: `temperatura` è un `int`"
+            ],
+            "answer": 2,
+            "explanation": "Il tipo viene dedotto solo dal primo valore, e `20` è un intero. Dart non cambia il tipo in seguito e non arrotonda i valori in modo implicito.",
+            "code": "void main() {\n  var temperatura = 20;\n  temperatura = 20.5;\n  print(temperatura);\n}\n"
+          }
+        },
+        {
+          "title": "Scrivi il tipo quando quello dedotto non basta",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Scrivi il tipo a mano in due casi:\n\n- quando dal valore non si capisce che cos'è\n- quando il tipo dedotto è troppo stretto: `var x = 3` non accetta `4.5`, mentre `num x = 3` sì"
+            }
+          ],
+          "question": {
+            "question": "La temperatura parte intera, ma può diventare decimale. Che cosa va nel buco?",
+            "options": [
+              "`num`",
+              "`int`",
+              "`var`"
+            ],
+            "answer": 0,
+            "explanation": "`num` accetta interi e decimali. Se i valori saranno sempre decimali puoi anche partire da `20.0`, così `var` dedurrà `double`.",
+            "code": "void main() {\n  ___ temperatura = 20;\n  temperatura = 20.5;\n  print(temperatura);\n}\n"
+          }
+        },
+        {
+          "title": "Object richiede un controllo, dynamic no",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "A volte non conosciamo il tipo di un valore, per esempio quando decodifichiamo un JSON. In questo caso possiamo usare:\n\n- `Object`, che accetta tutto tranne `null`. Prima di usare il valore devi controllarne il tipo\n- `dynamic`, che disattiva i controlli del compilatore. Gli errori emergono solo durante l'esecuzione\n\nQuando puoi, evitali entrambi."
+            },
+            {
+              "type": "code",
+              "title": "Object e dynamic a confronto",
+              "runtime": "dart",
+              "code": "void main() {\n  var citta = 'Trieste'; // dedotto: String\n  String regione = 'Friuli'; // esplicito, stesso effetto\n  citta = 'Udine';\n  // citta = 33100; // Errore: un int non è una String.\n  print('$citta, $regione');\n\n  Object prudente = 'ciao';\n  prudente = 42;\n  // print(prudente.isEven); // Errore: Object non ha isEven.\n  if (prudente is int) print(prudente.isEven); // true\n\n  dynamic spericolata = 'ciao';\n  try {\n    print(spericolata.isEven); // compila lo stesso...\n  } on NoSuchMethodError {\n    print('...ma fallisce qui, a runtime');\n  }\n}\n",
+              "focus": "  Object prudente = 'ciao';\n  prudente = 42;\n  // print(prudente.isEven); // Errore: Object non ha isEven.\n  if (prudente is int) print(prudente.isEven); // true\n\n  dynamic spericolata = 'ciao';\n  try {\n    print(spericolata.isEven); // compila lo stesso...\n  } on NoSuchMethodError {\n    print('...ma fallisce qui, a runtime');\n  }"
+            }
+          ],
+          "question": {
+            "question": "C'è un errore di battitura: `lenght`. Che cosa stampa?",
+            "options": [
+              "Niente: non compila",
+              "`Scoperto solo adesso`",
+              "`4`"
+            ],
+            "answer": 1,
+            "explanation": "Con `dynamic` il compilatore non controlla i nomi, né in debug né in release, e l'errore arriva solo quando la riga viene eseguita. Con `String` o `Object` l'avresti visto già nell'editor.",
+            "code": "void main() {\n  dynamic voto = 'otto';\n  try {\n    print(voto.lenght);\n  } on NoSuchMethodError {\n    print('Scoperto solo adesso');\n  }\n}\n"
+          }
+        },
+        {
+          "title": "Con var ogni variabile ha il suo tipo",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Con `double base = 2.5, altezza = 1.5;` crei due variabili, entrambe `double`.\n\nSe usi `var`, invece, il tipo di ognuna viene dedotto dal **suo** valore iniziale. Una variabile senza valore iniziale diventa `dynamic` e vale `null`."
+            }
+          ],
+          "question": {
+            "question": "Che cosa stampa?",
+            "options": [
+              "`null / 1`",
+              "`1 / 1`",
+              "`0 / 1`"
+            ],
+            "answer": 0,
+            "explanation": "`a` non ha un valore iniziale, quindi è `dynamic` e vale `null`, qualunque sia il tipo di `b`. Con `int a, b = 1;` sarebbero entrambe `int`.",
+            "code": "void main() {\n  var a, b = 1;\n  print(a);\n  print(b);\n}\n"
+          }
+        },
+        {
+          "title": "Usa _ per i parametri che ignori",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Una callback può passarti due valori quando te ne serve uno solo. Chiama `_` il parametro che vuoi ignorare. È un segnaposto che non crea una variabile, e puoi ripeterlo quante volte vuoi."
+            },
+            {
+              "type": "code",
+              "title": "Ignorare un parametro, o tutti",
+              "runtime": "dart",
+              "code": "void main() {\n  double base = 2.5, altezza = 1.5;\n  print(base * altezza); // 3.75\n\n  // _ è un segnaposto: non crea una variabile, e può ripetersi.\n  final prezzi = {'pane': 2, 'latte': 1};\n  prezzi.forEach((_, prezzo) => print('Prezzo: $prezzo'));\n  void Function(int, int) alTocco = (_, _) => print('Toccato');\n  alTocco(10, 20);\n\n  // Il tipo di un oggetto è a sua volta un oggetto, di classe Type.\n  Type tipo = 'testo'.runtimeType;\n  print(tipo); // String\n  print(tipo == String); // true\n}\n",
+              "focus": "  // _ è un segnaposto: non crea una variabile, e può ripetersi.\n  final prezzi = {'pane': 2, 'latte': 1};\n  prezzi.forEach((_, prezzo) => print('Prezzo: $prezzo'));\n  void Function(int, int) alTocco = (_, _) => print('Toccato');\n  alTocco(10, 20);"
+            }
+          ],
+          "question": {
+            "question": "Che cosa succede?",
+            "options": [
+              "Stampa `10`, il primo valore",
+              "Stampa `20`, l'ultimo valore",
+              "Non compila: `_` non è una variabile"
+            ],
+            "answer": 2,
+            "explanation": "`_` non crea una variabile, quindi non c'è niente da leggere. Se il valore ti serve, dagli un nome.",
+            "code": "void main() {\n  void Function(int, int) alTocco = (_, _) => print(_);\n  alTocco(10, 20);\n}\n"
+          }
+        },
+        {
+          "title": "Per controllare un tipo usa is",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "`x is num` controlla se `x` è un numero, e vale anche per i sottotipi `int` e `double`.\n\n`x.runtimeType` restituisce invece il tipo **esatto**. Il confronto con `num` è sempre falso, perché nessun valore ha `num` come tipo esatto. Per prendere una decisione in base al tipo usa `is`."
+            },
+            {
+              "type": "details",
+              "title": "A che cosa serve allora runtimeType?",
+              "text": "Serve a stampare un tipo nei log. Il tipo di un oggetto è a sua volta un oggetto, di classe `Type`, che puoi solo confrontare e stampare. Lo ottieni anche scrivendo un nome come `String` o `bool` dove serve un valore: `'testo'.runtimeType == String` è vero."
+            },
+            {
+              "type": "details",
+              "title": "E la parola covariant?",
+              "text": "Potresti incontrarla davanti a un campo o a un parametro. Riguarda l'override dei metodi, che vedremo con l'ereditarietà."
+            }
+          ],
+          "question": {
+            "question": "Che cosa stampa?",
+            "options": [
+              "`true / true`",
+              "`true / false`",
+              "`false / false`"
+            ],
+            "answer": 1,
+            "explanation": "`3` è un `int`, e ogni `int` è anche un `num`. Il suo tipo esatto però non è `num`, e il secondo confronto è falso.",
+            "code": "void main() {\n  Object x = 3;\n  print(x is num);\n  print(x.runtimeType == num);\n}\n"
+          }
+        }
+      ],
+      "takeaways": [
+        "`var` deduce il tipo dal primo valore, e quel tipo non cambia più.",
+        "`Object` ti obbliga a controllare il tipo, mentre con `dynamic` gli errori emergono a runtime.",
+        "`_` è un segnaposto per i parametri che ignori.",
+        "Per scegliere in base al tipo usa `is`, non `runtimeType`."
+      ],
+      "updates": [
+        {
+          "kind": "added",
+          "since": "Dart 3.7",
+          "text": "Le variabili locali e i parametri di nome `_` non creano più una variabile: puoi ripeterli senza conflitti, ma non puoi leggerli. Nella versione del libro, per ignorare due parametri si scriveva `(_, __)`.",
+          "url": "https://dart.dev/language/variables#wildcard-variables"
+        }
+      ],
+      "exercise": {
+        "prompt": "Completa `descrivi`, che riceve un valore qualsiasi:\n\n- un intero diventa `intero 4`\n- una stringa diventa `testo di 3 caratteri`\n- tutto il resto è `sconosciuto`\n\nUsa `is`: dopo il controllo puoi usare i membri di quel tipo.",
+        "runtime": "dart",
+        "starter": "String descrivi(Object valore) {\n  // Scrivi qui.\n  throw UnimplementedError('Completa descrivi');\n}\n\nvoid main() {\n  verifica(descrivi(4), 'intero 4');\n  verifica(descrivi('sei'), 'testo di 3 caratteri');\n  verifica(descrivi(true), 'sconosciuto');\n  print('✅ Tipi riconosciuti');\n}\n\nvoid verifica(Object? ottenuto, Object? atteso) {\n  if (ottenuto != atteso) {\n    throw StateError('Atteso \"$atteso\", ottenuto \"$ottenuto\"');\n  }\n}\n",
+        "solution": "String descrivi(Object valore) {\n  if (valore is int) return 'intero $valore';\n  if (valore is String) return 'testo di ${valore.length} caratteri';\n  return 'sconosciuto';\n}\n\nvoid main() {\n  verifica(descrivi(4), 'intero 4');\n  verifica(descrivi('sei'), 'testo di 3 caratteri');\n  verifica(descrivi(true), 'sconosciuto');\n  print('✅ Tipi riconosciuti');\n}\n\nvoid verifica(Object? ottenuto, Object? atteso) {\n  if (ottenuto != atteso) {\n    throw StateError('Atteso \"$atteso\", ottenuto \"$ottenuto\"');\n  }\n}\n"
+      }
+    },
+    {
+      "id": "02-02",
+      "title": "final, const e valori da fuori",
+      "goal": "Scegliere tra `var`, `final` e `const`, e passare una configurazione quando compili.",
+      "bookSections": [
+        "2.1.1",
+        "2.2.6"
+      ],
+      "bookPages": "34-36, 52",
+      "steps": [
+        {
+          "title": "La scelta dipende da quando conosci il valore",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Per scegliere come dichiarare una variabile, chiediti se il suo valore cambierà e quando lo conoscerai:\n\n- se cambierà, usa `var`\n- se si assegna una volta sola e lo scopri durante l'esecuzione (l'ora, la risposta di un server), usa `final`\n- se lo conosci già in compilazione (un numero, un testo, un calcolo tra costanti), usa `const`"
+            }
+          ],
+          "question": {
+            "question": "L'ora di avvio non deve cambiare più. Che cosa va nel buco?",
+            "options": [
+              "`const`",
+              "`final`",
+              "`var`"
+            ],
+            "answer": 1,
+            "explanation": "`const` non compila, perché l'ora si conosce solo quando il programma parte. `var` compila, ma permette di riassegnare la variabile.",
+            "code": "void main() {\n  ___ avvio = DateTime.now();\n  print('Partito alle ${avvio.hour}');\n}\n"
+          }
+        },
+        {
+          "title": "const è più restrittivo di final",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Una variabile `const` non si può riassegnare, proprio come una `final`, ma il suo valore deve anche essere noto in compilazione. Per questo puoi assegnare un valore costante a una `final`, mentre il contrario non è possibile."
+            },
+            {
+              "type": "table",
+              "headers": [
+                "",
+                "`var`",
+                "`final`",
+                "`const`"
+              ],
+              "rows": [
+                [
+                  "Si riassegna",
+                  "sì",
+                  "no",
+                  "no"
+                ],
+                [
+                  "Valore noto",
+                  "a runtime",
+                  "a runtime",
+                  "in compilazione"
+                ],
+                [
+                  "L'oggetto può cambiare",
+                  "sì",
+                  "sì",
+                  "no"
+                ],
+                [
+                  "Due uguali sono lo stesso oggetto",
+                  "no",
+                  "no",
+                  "sì"
+                ]
+              ]
+            },
+            {
+              "type": "details",
+              "title": "Che cosa può essere const?",
+              "text": "Possono essere costanti i numeri e le stringhe, ma anche liste, mappe, enum e gli oggetti con un costruttore costante.\n\nPuoi sempre scrivere il tipo. Con `const double iva = 22`, il numero intero diventa un `double`."
+            }
+          ],
+          "question": {
+            "question": "Che cosa succede?",
+            "options": [
+              "Non compila: `base` non è costante",
+              "Stampa `20`",
+              "Stampa `10`"
+            ],
+            "answer": 0,
+            "explanation": "Una costante si può calcolare solo a partire da altre costanti. `10` lo è, ma la variabile `base` no. Se la dichiari `const`, il codice compila.",
+            "code": "void main() {\n  final base = 10;\n  const doppio = base * 2;\n  print(doppio);\n}\n"
+          }
+        },
+        {
+          "title": "final blocca la variabile, const anche l'oggetto",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Una variabile `final` è come un cartellino incollato su una scatola: non puoi spostarlo su un'altra scatola, ma puoi ancora cambiare ciò che c'è dentro. Con `const` anche il contenuto della scatola è bloccato."
+            },
+            {
+              "type": "code",
+              "title": "La lista cambia, la variabile no",
+              "runtime": "dart",
+              "code": "const secondiAlGiorno = 24 * 60 * 60; // calcolato in compilazione\n\nvoid main() {\n  final anno = DateTime.now().year; // si scopre eseguendo\n  // const oggi = DateTime.now(); // Errore: non è costante.\n  print('$anno: $secondiAlGiorno secondi al giorno');\n\n  final spesa = ['pane'];\n  spesa.add('latte'); // la lista può cambiare...\n  // spesa = []; // Errore: ...la variabile no.\n  print(spesa);\n\n  const festivi = ['sabato', 'domenica'];\n  try {\n    festivi.add('lunedì');\n  } on UnsupportedError {\n    print('Una lista const non si modifica');\n  }\n\n  print(identical([1, 2], [1, 2])); // false: due oggetti\n  print(identical(const [1, 2], const [1, 2])); // true: uno solo\n}\n",
+              "focus": "  final spesa = ['pane'];\n  spesa.add('latte'); // la lista può cambiare...\n  // spesa = []; // Errore: ...la variabile no.\n  print(spesa);\n\n  const festivi = ['sabato', 'domenica'];\n  try {\n    festivi.add('lunedì');\n  } on UnsupportedError {\n    print('Una lista const non si modifica');\n  }"
+            }
+          ],
+          "question": {
+            "question": "Che cosa stampa?",
+            "options": [
+              "`[7, 8]`",
+              "Niente: non compila",
+              "`[7, 8, 9]`"
+            ],
+            "answer": 2,
+            "explanation": "`final` impedisce di riassegnare la variabile, per esempio con `voti = [9]`. Qui invece stai aggiungendo un elemento alla stessa lista, ed è permesso. Con `const [7, 8]` anche `add` fallirebbe, a runtime.",
+            "code": "void main() {\n  final voti = [7, 8];\n  voti.add(9);\n  print(voti);\n}\n"
+          }
+        },
+        {
+          "title": "Due const uguali sono lo stesso oggetto",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Se scrivi due volte la stessa costante, Dart ne crea **una sola** e la riusa. In Flutter un widget identico al precedente non va ricostruito, quindi conviene usare `const` ogni volta che puoi.\n\n`final` invece non è più veloce di `var`. Serve a chi legge il codice e ti segnala un errore se riassegni la variabile per sbaglio."
+            }
+          ],
+          "question": {
+            "question": "`identical` controlla se due valori sono lo stesso oggetto. Che cosa stampa?",
+            "options": [
+              "`true / true`",
+              "`false / true`",
+              "`false / false`"
+            ],
+            "answer": 1,
+            "explanation": "Senza `const`, ogni `[1, 2]` crea una lista nuova, anche se il contenuto è uguale. Con `const` le due liste sono lo stesso oggetto.",
+            "code": "void main() {\n  print(identical([1, 2], [1, 2]));\n  print(identical(const [1, 2], const [1, 2]));\n}\n"
+          }
+        },
+        {
+          "title": "Configura l'app mentre la compili",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Spesso lo stesso codice deve usare un server in prova e un altro in produzione. Puoi indicarlo con `--define` (o `-D`), un'opzione di `dart run` e `dart compile`, e leggere il valore con `fromEnvironment`. Un valore passato così si chiama **dichiarazione d'ambiente**.\n\nUsa `fromEnvironment` sempre con `const`, perché solo così il risultato è garantito."
+            },
+            {
+              "type": "code",
+              "title": "Costanti decise al momento della build",
+              "runtime": "dart",
+              "code": "// dart run --define=AMBIENTE=prova -DTENTATIVI=5 bin/app.dart\nconst ambiente = String.fromEnvironment(\n  'AMBIENTE',\n  defaultValue: 'locale',\n);\nconst tentativi = int.fromEnvironment(\n  'TENTATIVI',\n  defaultValue: 3,\n);\nconst diagnostica = bool.fromEnvironment('DIAGNOSTICA');\n\nvoid main() {\n  print('Ambiente: $ambiente');\n  print('Tentativi: $tentativi');\n  print('Diagnostica: $diagnostica'); // false se manca\n\n  const impostato = bool.hasEnvironment('AMBIENTE');\n  print('Passato da fuori? $impostato');\n}\n",
+              "focus": "// dart run --define=AMBIENTE=prova -DTENTATIVI=5 bin/app.dart\nconst ambiente = String.fromEnvironment(\n  'AMBIENTE',\n  defaultValue: 'locale',\n);\nconst tentativi = int.fromEnvironment(\n  'TENTATIVI',\n  defaultValue: 3,\n);\nconst diagnostica = bool.fromEnvironment('DIAGNOSTICA');"
+            },
+            {
+              "type": "details",
+              "title": "Come si fa in Flutter, e perché usarle poco?",
+              "text": "In Flutter l'opzione è `--dart-define`, oppure `--dart-define-from-file` per leggere i valori da un file. A differenza delle variabili d'ambiente del sistema operativo, questi valori vengono fissati in compilazione. `bool.hasEnvironment` dice se un valore è stato passato.\n\nConviene usare queste dichiarazioni con parsimonia, perché leggendo il codice non si sa che valore avranno. Una regola facoltativa del linter, `do_not_use_environment`, le sconsiglia proprio per questo motivo. Per un programma da terminale sono spesso preferibili gli argomenti di `main` o un file di configurazione."
+            }
+          ],
+          "question": {
+            "question": "Avvii il programma senza passare `SERVER`. Che cosa stampa?",
+            "options": [
+              "`null`",
+              "`SERVER`",
+              "`locale`"
+            ],
+            "answer": 2,
+            "explanation": "Se il valore non viene passato, si usa `defaultValue`. Con `dart run --define=SERVER=prova` il programma stamperebbe `prova`.",
+            "code": "const server = String.fromEnvironment(\n  'SERVER',\n  defaultValue: 'locale',\n);\n\nvoid main() {\n  print(server);\n}\n"
+          }
+        },
+        {
+          "title": "Non passare segreti con --define",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Il valore di `--define` finisce **dentro** l'app compilata, come un testo scritto nel codice, e chi ha l'app può estrarlo. Le chiavi segrete e le password devono restare sul server."
+            }
+          ],
+          "question": {
+            "question": "Quale di questi valori puoi passare con `--dart-define`?",
+            "options": [
+              "La password del database",
+              "L'indirizzo del server di prova",
+              "La chiave segreta per i pagamenti"
+            ],
+            "answer": 1,
+            "explanation": "L'opzione va bene per scegliere l'ambiente o attivare i log. Password e chiavi non devono mai entrare nell'app, perché si possono estrarre."
+          }
+        }
+      ],
+      "takeaways": [
+        "Usa `const` se il valore è noto in compilazione, `final` se si assegna una volta, `var` se cambia.",
+        "`final` blocca la variabile, mentre `const` blocca anche l'oggetto e ne crea uno solo.",
+        "`fromEnvironment` legge i valori di `--define`. È utile per la configurazione, ma non va usato per i segreti."
+      ],
+      "updates": [
+        {
+          "kind": "changed",
+          "since": "Dart 3.13",
+          "text": "Con Dart 3.0 potevi scrivere `final` o `var` davanti al parametro di una normale funzione. Ora è un errore, perché in quella posizione le due parole dichiarano i campi nei nuovi primary constructor. Per vietare la riassegnazione dei parametri puoi usare la regola `parameter_assignments`.",
+          "url": "https://github.com/dart-lang/sdk/blob/main/CHANGELOG.md#3130"
+        }
+      ],
+      "exercise": {
+        "prompt": "Completa `tariffe`, che restituisce la lista 5, 8, 12.\n\nNessuno deve poterla modificare, e ogni chiamata deve restituire lo stesso identico oggetto. Basta una parola nel posto giusto.",
+        "runtime": "dart",
+        "starter": "List<int> tariffe() {\n  // Scrivi qui.\n  throw UnimplementedError('Completa tariffe');\n}\n\nvoid main() {\n  verifica(tariffe().join(' '), '5 8 12');\n  if (!identical(tariffe(), tariffe())) {\n    throw StateError('Ogni chiamata crea una lista nuova');\n  }\n  var bloccata = false;\n  try {\n    tariffe().add(99);\n  } on UnsupportedError {\n    bloccata = true;\n  }\n  if (!bloccata) throw StateError('La lista si può modificare');\n  print('✅ Una sola lista, immutabile');\n}\n\nvoid verifica(Object? ottenuto, Object? atteso) {\n  if (ottenuto != atteso) {\n    throw StateError('Atteso \"$atteso\", ottenuto \"$ottenuto\"');\n  }\n}\n",
+        "solution": "List<int> tariffe() {\n  return const [5, 8, 12];\n}\n\nvoid main() {\n  verifica(tariffe().join(' '), '5 8 12');\n  if (!identical(tariffe(), tariffe())) {\n    throw StateError('Ogni chiamata crea una lista nuova');\n  }\n  var bloccata = false;\n  try {\n    tariffe().add(99);\n  } on UnsupportedError {\n    bloccata = true;\n  }\n  if (!bloccata) throw StateError('La lista si può modificare');\n  print('✅ Una sola lista, immutabile');\n}\n\nvoid verifica(Object? ottenuto, Object? atteso) {\n  if (ottenuto != atteso) {\n    throw StateError('Atteso \"$atteso\", ottenuto \"$ottenuto\"');\n  }\n}\n"
+      }
+    },
+    {
+      "id": "02-03",
+      "title": "Nullable, non-nullable e late",
+      "goal": "Decidere quando un valore può mancare, e usare `late` e `!` solo dove servono.",
+      "bookSections": [
+        "2.1.2"
+      ],
+      "bookPages": "36-40",
+      "steps": [
+        {
+          "title": "Con il ? un valore può mancare",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "`int` contiene sempre un intero. `int?` può contenere un intero **oppure** `null`, che è anche il suo valore iniziale. I tipi come questo si chiamano **nullable**, e il `?` avvisa chi legge che il valore può mancare.\n\nUsali solo se l'assenza ha un significato suo. Per indicare \"zero\" o \"vuoto\" non servono."
+            }
+          ],
+          "question": {
+            "question": "Quale di questi dati può davvero mancare?",
+            "options": [
+              "I messaggi non letti: `int? nonLetti`",
+              "La data di consegna, non ancora decisa: `DateTime? consegna`",
+              "I prodotti nel carrello: `List<String>? carrello`"
+            ],
+            "answer": 1,
+            "explanation": "Una data non ancora decisa è un valore che manca davvero. Nessun messaggio invece è `0`, e un carrello senza prodotti è una lista vuota."
+          }
+        },
+        {
+          "title": "Puoi assegnare dopo, ma su ogni strada",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Una variabile senza `?`, cioè **non-nullable**, non ha un valore iniziale e deve riceverne uno prima di essere letta. Non è necessario assegnarlo subito: se la variabile è locale, il compilatore segue ogni strada del codice e controlla che il valore venga assegnato."
+            },
+            {
+              "type": "code",
+              "title": "Tre strade, tre assegnazioni",
+              "runtime": "dart",
+              "code": "String fascia(double peso) {\n  final String nome; // ancora senza valore\n  if (peso < 2) {\n    nome = 'busta';\n  } else if (peso < 10) {\n    nome = 'pacco';\n  } else {\n    nome = 'collo';\n  }\n  return nome; // ok: tutte le strade l'hanno assegnato\n}\n\nvoid main() {\n  print(fascia(1.2));\n  print(fascia(14));\n\n  // int colli;\n  // print(colli); // Errore: letta prima di essere assegnata.\n\n  String? corriere; // vale già null\n  print(corriere);\n  corriere = 'Rossi';\n  print(corriere.length); // qui il compilatore sa che c'è\n}\n",
+              "focus": "String fascia(double peso) {\n  final String nome; // ancora senza valore\n  if (peso < 2) {\n    nome = 'busta';\n  } else if (peso < 10) {\n    nome = 'pacco';\n  } else {\n    nome = 'collo';\n  }\n  return nome; // ok: tutte le strade l'hanno assegnato\n}"
+            }
+          ],
+          "question": {
+            "question": "Che cosa succede con `fascia(5)`?",
+            "options": [
+              "Restituisce `null`",
+              "Restituisce una stringa vuota",
+              "Non compila: senza `else`, `nome` può restare senza valore"
+            ],
+            "answer": 2,
+            "explanation": "Se `peso` non è minore di 2, `nome` non riceve alcun valore. Il compilatore individua questa strada e segnala un errore, che puoi correggere aggiungendo un `else`.",
+            "code": "String fascia(double peso) {\n  final String nome;\n  if (peso < 2) {\n    nome = 'busta';\n  }\n  return nome;\n}\n"
+          }
+        },
+        {
+          "title": "Con ! dichiari che il valore c'è",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Puoi usare un `int` dove serve un `int?`, perché il valore c'è di sicuro. Per il contrario devi prima gestire il `null`, con un controllo o un valore di riserva: `n ?? 0`.\n\nSe scrivi `!` dopo il valore, dichiari che non è `null`. Il compilatore lo accetta, ma il controllo avviene a runtime: se il valore è `null`, viene lanciata un'eccezione."
+            }
+          ],
+          "question": {
+            "question": "Che cosa stampa?",
+            "options": [
+              "`0`",
+              "`Promessa falsa`",
+              "`null`"
+            ],
+            "answer": 1,
+            "explanation": "`cerca()` restituisce `null`, quindi `!` lancia un'eccezione a runtime. Se vuoi ottenere `0` quando il valore manca, scrivi `cerca() ?? 0`.",
+            "code": "int? cerca() => null;\n\nvoid main() {\n  try {\n    int n = cerca()!;\n    print(n);\n  } on Error {\n    print('Promessa falsa');\n  }\n}\n"
+          }
+        },
+        {
+          "title": "Con late assegni un campo più tardi",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Un campo di una classe si può leggere da qualunque punto del programma, e il compilatore non può seguirli tutti. Per questo motivo un campo senza `?` deve ricevere un valore subito oppure dal costruttore.\n\nSe il valore arriverà più tardi, usa `late`. Sei tu a garantire che venga assegnato prima della lettura, altrimenti leggere il campo lancia un errore."
+            },
+            {
+              "type": "details",
+              "title": "Dove serve late, e dove no?",
+              "text": "Serve con i campi delle classi e con le variabili di primo livello, cioè quelle dichiarate fuori da ogni funzione.\n\nCon una variabile locale di solito non è necessario, perché il compilatore vede tutta la funzione e può verificare che l'assegnazione venga prima della lettura."
+            }
+          ],
+          "question": {
+            "question": "La firma arriva dopo la creazione. Che cosa va nel buco?",
+            "options": [
+              "`late`",
+              "`final`",
+              "`const`"
+            ],
+            "answer": 0,
+            "explanation": "`late` rimanda il controllo a runtime. Un campo `final` deve ricevere il valore quando l'oggetto viene creato, e poi `firma` non potrebbe più cambiarlo.",
+            "code": "class Rapporto {\n  ___ String autore;\n\n  void firma(String nome) => autore = nome;\n}\n"
+          }
+        },
+        {
+          "title": "Un valore late si calcola alla prima lettura",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "`late` ha anche un altro uso. Se accanto scrivi un valore, questo viene calcolato solo alla **prima lettura** e una volta sola. È utile quando il calcolo è costoso e il risultato potrebbe non servire."
+            },
+            {
+              "type": "code",
+              "title": "I due usi di late",
+              "runtime": "dart",
+              "code": "class Rapporto {\n  // Calcolato alla prima lettura, e una volta sola.\n  late final String testo = _componi();\n\n  // Promessa: qualcuno lo assegnerà prima di leggerlo.\n  late String autore;\n\n  String _componi() {\n    print('(sto componendo...)');\n    return 'Vendite in crescita';\n  }\n}\n\nvoid main() {\n  final rapporto = Rapporto();\n  print('Creato');\n  print(rapporto.testo); // compone adesso\n  print(rapporto.testo); // già pronto\n\n  try {\n    print(rapporto.autore);\n  } on Error {\n    print('autore letto troppo presto');\n  }\n  rapporto.autore = 'Ada';\n  print(rapporto.autore);\n}\n",
+              "focus": "  // Calcolato alla prima lettura, e una volta sola.\n  late final String testo = _componi();\n\n  // Promessa: qualcuno lo assegnerà prima di leggerlo.\n  late String autore;\n\n  String _componi() {\n    print('(sto componendo...)');\n    return 'Vendite in crescita';\n  }\n}"
+            }
+          ],
+          "question": {
+            "question": "Che cosa stampa?",
+            "options": [
+              "`compongo / creato / Vendite`",
+              "`creato / Vendite / compongo`",
+              "`creato / compongo / Vendite`"
+            ],
+            "answer": 2,
+            "explanation": "Quando crei l'oggetto non viene calcolato niente, perché `componi` viene chiamato solo quando leggi `testo`. Senza `late` il valore di un campo si calcola alla creazione, quando non si possono ancora chiamare i metodi dell'oggetto. Per ricalcolarlo a ogni lettura serve un getter.",
+            "code": "class Rapporto {\n  late final String testo = componi();\n\n  String componi() {\n    print('compongo');\n    return 'Vendite';\n  }\n}\n\nvoid main() {\n  final rapporto = Rapporto();\n  print('creato');\n  print(rapporto.testo);\n}\n"
+          }
+        }
+      ],
+      "takeaways": [
+        "Preferisci i tipi senza `?`, e quando puoi assegna subito un valore.",
+        "Una variabile locale può ricevere il valore dopo, purché su ogni strada.",
+        "`late` sposta il controllo a runtime. Se accanto c'è un valore, questo viene calcolato alla prima lettura.",
+        "`!` dichiara che il valore non è `null`. Se lo è, viene lanciata un'eccezione."
+      ],
+      "exercise": {
+        "prompt": "Completa `consegna`:\n\n- con `null` restituisce `da confermare`\n- con 0 restituisce `oggi`\n- altrimenti `tra 3 giorni`\n\nDichiara `final String testo;` senza valore e assegna la variabile in ogni ramo. Non usare `!` né `late`.",
+        "runtime": "dart",
+        "starter": "String consegna(int? giorni) {\n  // Scrivi qui.\n  throw UnimplementedError('Completa consegna');\n}\n\nvoid main() {\n  verifica(consegna(null), 'da confermare');\n  verifica(consegna(0), 'oggi');\n  verifica(consegna(3), 'tra 3 giorni');\n  print('✅ Ogni strada ha un valore');\n}\n\nvoid verifica(Object? ottenuto, Object? atteso) {\n  if (ottenuto != atteso) {\n    throw StateError('Atteso \"$atteso\", ottenuto \"$ottenuto\"');\n  }\n}\n",
+        "solution": "String consegna(int? giorni) {\n  final String testo;\n  if (giorni == null) {\n    testo = 'da confermare';\n  } else if (giorni == 0) {\n    testo = 'oggi';\n  } else {\n    testo = 'tra $giorni giorni';\n  }\n  return testo;\n}\n\nvoid main() {\n  verifica(consegna(null), 'da confermare');\n  verifica(consegna(0), 'oggi');\n  verifica(consegna(3), 'tra 3 giorni');\n  print('✅ Ogni strada ha un valore');\n}\n\nvoid verifica(Object? ottenuto, Object? atteso) {\n  if (ottenuto != atteso) {\n    throw StateError('Atteso \"$atteso\", ottenuto \"$ottenuto\"');\n  }\n}\n"
+      }
+    },
+    {
+      "id": "02-04",
+      "title": "Numeri e booleani",
+      "goal": "Usare numeri e booleani conoscendo i loro limiti, anche nel browser.",
+      "bookSections": [
+        "2.2",
+        "2.2.1",
+        "2.2.3"
+      ],
+      "bookPages": "41-42, 48-49",
+      "steps": [
+        {
+          "title": "La forma del numero decide il tipo",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Un valore scritto direttamente nel codice si chiama **letterale**, come `19`, `true`, `'ciao'` e `[1, 2]`. Nel caso dei numeri, il tipo dipende da come li scrivi:\n\n- `18` è un `int`\n- `18.0` è un `double`, cioè un decimale a 64 bit\n- anche `3e5` è un `double`, come ogni numero in notazione scientifica"
+            },
+            {
+              "type": "code",
+              "title": "Scrivere un numero",
+              "code": "void main() {\n  const abitanti = 1_350_000; // _ separa le cifre, e basta\n  const colore = 0xFF; // esadecimale: 255\n  print('$abitanti $colore');\n\n  // Anche un numero è un oggetto, e ha i suoi metodi.\n  print(7.isOdd); // true\n  print((-3).abs()); // 3\n}\n",
+              "runtime": "dart"
+            }
+          ],
+          "question": {
+            "question": "`2e3` vale 2000. Che cosa va nel buco?",
+            "options": [
+              "`int`",
+              "`String`",
+              "`double`"
+            ],
+            "answer": 2,
+            "explanation": "Il valore è intero, ma la notazione scientifica crea sempre un `double`. Nel playground non puoi verificarlo con `runtimeType`, perché nel browser restituisce `int`. Tra poco vedremo il motivo.",
+            "code": "___ x = 2e3;\n"
+          }
+        },
+        {
+          "title": "Un letterale si adatta, una variabile no",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "`double prezzo = 18` funziona perché un numero scritto nel codice si adatta al tipo richiesto. Una variabile `int` invece resta `int`, quindi devi convertirla con `toDouble()`.\n\n`int` e `double` sono sottotipi di `num`, che accetta entrambi. Il tipo `num` non viene mai dedotto da un letterale: scrivilo tu, quando ti servono davvero tutti e due."
+            }
+          ],
+          "question": {
+            "question": "Che cosa succede?",
+            "options": [
+              "Non compila: `c` è una variabile, non un letterale",
+              "Stampa `3.0`",
+              "Stampa `3`"
+            ],
+            "answer": 0,
+            "explanation": "Si adatta solo il numero scritto direttamente nel codice. Per convertire una variabile serve `c.toDouble()`.",
+            "code": "void main() {\n  int c = 3;\n  double d = c;\n  print(d);\n}\n"
+          }
+        },
+        {
+          "title": "Ci sono quattro modi per ottenere un intero",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Per passare da un decimale a un intero puoi usare quattro metodi, che non danno sempre lo stesso risultato."
+            },
+            {
+              "type": "table",
+              "headers": [
+                "Metodo",
+                "Che cosa fa",
+                "Esempio"
+              ],
+              "rows": [
+                [
+                  "`round()`",
+                  "arrotonda all'intero più vicino",
+                  "`2.7` diventa `3`"
+                ],
+                [
+                  "`toInt()`",
+                  "taglia i decimali",
+                  "`2.7` diventa `2`, `(-2.7)` diventa `-2`"
+                ],
+                [
+                  "`floor()`",
+                  "arrotonda all'intero più in basso",
+                  "`2.7` diventa `2`, `(-2.7)` diventa `-3`"
+                ],
+                [
+                  "`ceil()`",
+                  "arrotonda all'intero più in alto",
+                  "`2.2` diventa `3`"
+                ]
+              ]
+            }
+          ],
+          "question": {
+            "question": "Che cosa stampa?",
+            "options": [
+              "`10 / 10`",
+              "`9 / 10`",
+              "`9 / 9`"
+            ],
+            "answer": 1,
+            "explanation": "`toInt` elimina i decimali, anche quando il numero è vicinissimo a 10. `round` restituisce invece l'intero più vicino.",
+            "code": "void main() {\n  print(9.99.toInt());\n  print(9.99.round());\n}\n"
+          }
+        },
+        {
+          "title": "Con il denaro lavora in centesimi",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "In base 10 un terzo non si può scrivere per intero, perché le cifre non finiscono mai: `0,333...`. In binario succede lo stesso con `0.1`: il computer ne conserva un valore vicinissimo ma non esatto, in ogni linguaggio.\n\nIl risultato è che `0.1 + 0.2` dà `0.30000000000000004`. Con il denaro conviene usare gli interi e contare i centesimi."
+            },
+            {
+              "type": "details",
+              "title": "Come sono fatti i double?",
+              "text": "Occupano 64 bit e seguono lo standard IEEE 754, come negli altri linguaggi."
+            }
+          ],
+          "question": {
+            "question": "Che cosa stampa?",
+            "options": [
+              "`false / true`",
+              "`true / true`",
+              "`false / false`"
+            ],
+            "answer": 0,
+            "explanation": "I decimali contengono un errore minuscolo, che basta a rendere falso il confronto con `==`. I centesimi sono interi, e il risultato è sempre esatto.",
+            "code": "void main() {\n  print(0.1 + 0.2 == 0.3);\n  print(10 + 20 == 30);\n}\n"
+          }
+        },
+        {
+          "title": "Nel browser i numeri sono di JavaScript",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "JavaScript ha un solo tipo di numero, quindi nel browser `int` e `double` sono rappresentati allo stesso modo e alcuni risultati cambiano. Vale anche per il playground, che gira in un browser."
+            },
+            {
+              "type": "table",
+              "headers": [
+                "",
+                "Nativo",
+                "Web (JavaScript)"
+              ],
+              "rows": [
+                [
+                  "`int`",
+                  "da -2^63 a 2^63 - 1",
+                  "esatto fino a 2^53"
+                ],
+                [
+                  "`(18.0).toString()`",
+                  "`18.0`",
+                  "`18`"
+                ],
+                [
+                  "`18.0 is int`",
+                  "`false`",
+                  "`true`"
+                ],
+                [
+                  "`18.0.runtimeType`",
+                  "`double`",
+                  "`int`"
+                ],
+                [
+                  "`18.0 == 18`",
+                  "`true`",
+                  "`true`"
+                ]
+              ]
+            },
+            {
+              "type": "note",
+              "text": "Confronta i valori con `==`, e usa `toStringAsFixed` per scegliere tu il formato."
+            },
+            {
+              "type": "details",
+              "title": "Che cosa cambia con interi enormi e WebAssembly?",
+              "text": "Per gli interi enormi puoi usare `BigInt`, che si comporta allo stesso modo ovunque.\n\nLe differenze riguardano solo il web compilato in JavaScript. In WebAssembly `int` e `double` si comportano come sul nativo."
+            }
+          ],
+          "question": {
+            "question": "Un test si aspetta `20.0 km` da `etichetta(20.0)`. Passa sul telefono e fallisce nel browser. Come lo sistemi?",
+            "options": [
+              "Scrivo `20.00` nel test",
+              "Uso `num` al posto di `double`",
+              "Uso `km.toStringAsFixed(1)`"
+            ],
+            "answer": 2,
+            "explanation": "Nel browser un `double` senza decimali viene stampato come `20`. Se il formato lo decidi tu, il testo è lo stesso ovunque.",
+            "code": "String etichetta(double km) => '$km km';\n"
+          }
+        },
+        {
+          "title": "Un if accetta solo un bool",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "In JavaScript e in C++ lo zero vale \"falso\". In Dart un `bool` può essere solo `true` o `false`, quindi zero, stringa vuota e `null` non valgono \"falso\". Devi scrivere la condizione per intero, con `isEmpty`, `== 0` o `== null`."
+            },
+            {
+              "type": "code",
+              "title": "Condizioni scritte per intero",
+              "runtime": "dart",
+              "code": "void main() {\n  const maggiorenne = 17 >= 18;\n  const minorenne = !maggiorenne;\n  print('$maggiorenne $minorenne'); // false true\n\n  final carrello = <String>[];\n  // if (carrello.length) {} // Errore: un int non è un bool.\n  if (carrello.isEmpty) print('Carrello vuoto');\n\n  // bool attivo = 0; // Errore: servono true o false.\n  const attivo = false;\n  if (!attivo) print('Non attivo');\n}\n",
+              "focus": "  final carrello = <String>[];\n  // if (carrello.length) {} // Errore: un int non è un bool.\n  if (carrello.isEmpty) print('Carrello vuoto');\n\n  // bool attivo = 0; // Errore: servono true o false.\n  const attivo = false;\n  if (!attivo) print('Non attivo');"
+            }
+          ],
+          "question": {
+            "question": "Che cosa va nel buco?",
+            "options": [
+              "`length`",
+              "`isEmpty`",
+              "`first`"
+            ],
+            "answer": 1,
+            "explanation": "`isEmpty` è un `bool`, mentre `length` è un `int`. Per usare il secondo devi scrivere il confronto: `carrello.length == 0`.",
+            "code": "void main() {\n  final carrello = <String>[];\n  if (carrello.___) print('Carrello vuoto');\n}\n"
+          }
+        }
+      ],
+      "takeaways": [
+        "`int` e `double` sono sottotipi di `num`, e `3e5` è un `double`.",
+        "Un letterale intero può diventare `double`, mentre una variabile `int` va convertita.",
+        "Nel browser gli interi sono esatti solo fino a 2^53, e `18.0` si stampa `18`.",
+        "Una condizione deve essere un `bool`, perché gli altri valori non vengono convertiti."
+      ],
+      "updates": [
+        {
+          "kind": "added",
+          "since": "Dart 3.6",
+          "text": "Nei letterali numerici puoi separare le cifre con uno o più `_`, come in `1_000_000` o `0xFF_00_FF`, senza che il valore cambi. Non sono ammessi all'inizio, alla fine o accanto al punto.",
+          "url": "https://dart.dev/language/built-in-types#digit-separators"
+        }
+      ],
+      "exercise": {
+        "prompt": "Completa `centesimi`, che converte in centesimi un importo in euro. Per esempio `19.99` diventa `1999`.\n\n`19.99 * 100` però non fa esattamente 1999. Scegli bene come ottenere l'intero.",
+        "runtime": "dart",
+        "starter": "int centesimi(double euro) {\n  // Scrivi qui.\n  throw UnimplementedError('Completa centesimi');\n}\n\nvoid main() {\n  verifica(centesimi(5), 500);\n  verifica(centesimi(0.1), 10);\n  verifica(centesimi(19.99), 1999);\n  print('✅ Nemmeno un centesimo perso');\n}\n\nvoid verifica(Object? ottenuto, Object? atteso) {\n  if (ottenuto != atteso) {\n    throw StateError('Atteso \"$atteso\", ottenuto \"$ottenuto\"');\n  }\n}\n",
+        "solution": "int centesimi(double euro) {\n  return (euro * 100).round();\n}\n\nvoid main() {\n  verifica(centesimi(5), 500);\n  verifica(centesimi(0.1), 10);\n  verifica(centesimi(19.99), 1999);\n  print('✅ Nemmeno un centesimo perso');\n}\n\nvoid verifica(Object? ottenuto, Object? atteso) {\n  if (ottenuto != atteso) {\n    throw StateError('Atteso \"$atteso\", ottenuto \"$ottenuto\"');\n  }\n}\n"
+      }
+    },
+    {
+      "id": "02-05",
+      "title": "Stringhe e conversioni",
+      "goal": "Comporre, convertire e formattare un testo.",
+      "bookSections": [
+        "2.2.2",
+        "2.2.2.1"
+      ],
+      "bookPages": "43-47",
+      "steps": [
+        {
+          "title": "Metti i valori dentro il testo",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Per scrivere \"Ciao, Ada\" puoi inserire il valore direttamente nel testo, invece di unire i pezzi con `+`. Usa `$nome` per una variabile e `${...}` per qualsiasi altra espressione. È l'**interpolazione**, che chiama `toString()` automaticamente.\n\nSenza graffe viene letto solo il nome della variabile. Per accedere a un membro le graffe sono necessarie: `${persona.nome}`."
+            }
+          ],
+          "question": {
+            "question": "Che cosa stampa?",
+            "options": [
+              "`Ada.length / 3`",
+              "`3 / 3`",
+              "`Ada.length / Ada.length`"
+            ],
+            "answer": 0,
+            "explanation": "Nella prima riga Dart sostituisce solo `$nome`, e il resto è testo normale. Con le graffe viene calcolata tutta l'espressione.",
+            "code": "void main() {\n  const nome = 'Ada';\n  print('$nome.length');\n  print('${nome.length}');\n}\n"
+          }
+        },
+        {
+          "title": "Apici, righe e caratteri speciali",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Gli apici singoli e quelli doppi sono equivalenti. Di solito si usano i singoli, e si passa ai doppi se nel testo c'è un apostrofo: `\"L'ospite\"`.\n\nCon tre apici il testo può occupare più righe. Se metti una `r` davanti, la stringa è **grezza** e i caratteri `\\` e `$` non hanno alcun significato speciale."
+            },
+            {
+              "type": "code",
+              "title": "Tre apici, barre e stringhe grezze",
+              "runtime": "dart",
+              "code": "void main() {\n  const nome = 'Ada';\n  const eta = 36;\n  print(\"L'ospite è $nome, tra un anno ne avrà ${eta + 1}\");\n  print(nome[0]); // A\n\n  // Tre apici: più righe, con l'interpolazione attiva.\n  print('''\nOspite: $nome\nEtà: $eta\nTavolo: da decidere''');\n\n  // Due letterali vicini si uniscono: comodo per andare a capo.\n  print(\n    'Una frase lunga divisa '\n    'in due pezzi.',\n  );\n\n  // \\n va a capo, \\t è una tabulazione, \\$ è un dollaro.\n  print('Prezzo:\\t5 \\$');\n  // Con r davanti niente è speciale: né \\ né $.\n  print(r'C:\\nuovo\\$cartella');\n\n  print('ciao' == 'ci' 'ao'); // true: confronta il contenuto\n}\n",
+              "focus": "  // Tre apici: più righe, con l'interpolazione attiva.\n  print('''\nOspite: $nome\nEtà: $eta\nTavolo: da decidere''');\n\n  // Due letterali vicini si uniscono: comodo per andare a capo.\n  print(\n    'Una frase lunga divisa '\n    'in due pezzi.',\n  );\n\n  // \\n va a capo, \\t è una tabulazione, \\$ è un dollaro.\n  print('Prezzo:\\t5 \\$');\n  // Con r davanti niente è speciale: né \\ né $.\n  print(r'C:\\nuovo\\$cartella');"
+            }
+          ],
+          "question": {
+            "question": "Osserva la `r` davanti alla stringa. Che cosa stampa?",
+            "options": [
+              "`Totale: 5\\n`",
+              "`Totale: 5`",
+              "`Totale: $n\\n`"
+            ],
+            "answer": 2,
+            "explanation": "In una stringa grezza non c'è interpolazione, e `\\n` resta scritto così com'è. È utile per i percorsi e per le espressioni regolari.",
+            "code": "const n = 5;\n\nvoid main() {\n  print(r'Totale: $n\\n');\n}\n"
+          }
+        },
+        {
+          "title": "Una stringa non si può modificare",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Una `String` è **immutabile**, quindi `toUpperCase()`, `trim()` e `replaceAll()` non la modificano ma ne restituiscono una nuova. Se non usi il risultato, va perso."
+            },
+            {
+              "type": "details",
+              "title": "Che cos'è un singolo carattere?",
+              "text": "È una stringa lunga uno, perché un tipo per il singolo carattere non esiste. `'ciao'[0]` è `'c'`, e un indice fuori dai limiti lancia un'eccezione.\n\nUna `String` è una sequenza di unità di testo a 16 bit. Per ora possiamo chiamarle caratteri, ma nella prossima lezione vedremo quando non lo sono.\n\n`==` confronta il contenuto, quindi `'ciao' == 'ci' 'ao'` è vero."
+            }
+          ],
+          "question": {
+            "question": "Che cosa stampa?",
+            "options": [
+              "`CIAO`",
+              "`ciao`",
+              "Niente: `s` è `final`, e non compila"
+            ],
+            "answer": 1,
+            "explanation": "`toUpperCase` ha creato la stringa `CIAO`, ma il risultato non è stato usato. `final` non c'entra, perché non stai riassegnando `s`.",
+            "code": "void main() {\n  final s = 'ciao';\n  s.toUpperCase();\n  print(s);\n}\n"
+          }
+        },
+        {
+          "title": "Per molti pezzi usa StringBuffer o join",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Anche `+` crea una stringa nuova. In un ciclo è inefficiente, perché a ogni giro viene ricopiato tutto il testo accumulato fino a quel momento.\n\n`StringBuffer` raccoglie i pezzi e crea la stringa una volta sola, alla fine. Nel codice, `..` chiama più metodi di seguito sullo stesso oggetto.\n\nSe i pezzi sono già in una lista, basta `join`."
+            },
+            {
+              "type": "code",
+              "title": "Comporre testi lunghi",
+              "runtime": "dart",
+              "code": "void main() {\n  final scontrino = StringBuffer();\n  const prodotti = {'Pane': 2.5, 'Latte': 1.8};\n\n  for (final voce in prodotti.entries) {\n    scontrino\n      ..write(voce.key.padRight(8))\n      ..writeln(voce.value.toStringAsFixed(2));\n  }\n  scontrino.write('Grazie!');\n  print(scontrino); // qui nasce la stringa\n\n  print(prodotti.keys.join(' + '));\n}\n",
+              "focus": "  final scontrino = StringBuffer();\n  const prodotti = {'Pane': 2.5, 'Latte': 1.8};\n\n  for (final voce in prodotti.entries) {\n    scontrino\n      ..write(voce.key.padRight(8))\n      ..writeln(voce.value.toStringAsFixed(2));\n  }\n  scontrino.write('Grazie!');\n  print(scontrino); // qui nasce la stringa\n\n  print(prodotti.keys.join(' + '));"
+            }
+          ],
+          "question": {
+            "question": "Vuoi stampare `Pane + Latte`. Che cosa va nel buco?",
+            "options": [
+              "`write`",
+              "`join`",
+              "`padRight`"
+            ],
+            "answer": 1,
+            "explanation": "`join` unisce gli elementi e mette il separatore solo tra l'uno e l'altro. `write` è un metodo di `StringBuffer`, mentre `padRight` allunga una stringa.",
+            "code": "void main() {\n  const prodotti = ['Pane', 'Latte'];\n  print(prodotti.___(' + '));\n}\n"
+          }
+        },
+        {
+          "title": "Per il testo degli utenti usa tryParse",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "È normale che un utente scriva \"dodici\" dove ti aspetti un numero. Con `tryParse` ottieni `null` e puoi proporre un'alternativa.\n\n`parse` lancia invece una `FormatException`, e conviene usarlo quando un testo sbagliato è davvero un bug. Ricorda che il separatore dei decimali è il punto e che la virgola non è accettata."
+            },
+            {
+              "type": "code",
+              "title": "tryParse restituisce null, parse lancia un'eccezione",
+              "runtime": "dart",
+              "code": "void main() {\n  print(int.tryParse('42')); // 42\n  print(int.tryParse('quarantadue')); // null\n  print(int.tryParse('ff', radix: 16)); // 255\n  print(double.tryParse('3,14') ?? 'usa il punto');\n\n  try {\n    int.parse('12 euro');\n  } on FormatException {\n    print('parse non perdona');\n  }\n\n  const misura = 7.456;\n  print(misura.toStringAsFixed(1)); // 7.5: decimali\n  print(misura.toStringAsPrecision(2)); // 7.5: cifre in tutto\n  print(misura.toStringAsExponential(2)); // 7.46e+0\n  print(10.toRadixString(2)); // 1010\n}\n",
+              "focus": "  print(int.tryParse('42')); // 42\n  print(int.tryParse('quarantadue')); // null\n  print(int.tryParse('ff', radix: 16)); // 255\n  print(double.tryParse('3,14') ?? 'usa il punto');\n\n  try {\n    int.parse('12 euro');\n  } on FormatException {\n    print('parse non perdona');\n  }"
+            }
+          ],
+          "question": {
+            "question": "Che cosa stampa?",
+            "options": [
+              "`3.14`",
+              "`3`",
+              "`0`"
+            ],
+            "answer": 2,
+            "explanation": "Per Dart `3,14` non è un numero, perché contiene la virgola. `tryParse` restituisce `null` e `??` lo sostituisce con `0`, senza recuperare il 3 iniziale.",
+            "code": "void main() {\n  print(double.tryParse('3,14') ?? 0);\n}\n"
+          }
+        },
+        {
+          "title": "Scegli il formato con cui stampare un numero",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Un prezzo di `2.5` euro va scritto `2.50`. L'interpolazione non permette di scegliere il formato, ma puoi usare questi metodi."
+            },
+            {
+              "type": "table",
+              "headers": [
+                "Codice",
+                "Risultato",
+                "Che cosa decidi"
+              ],
+              "rows": [
+                [
+                  "`7.456.toStringAsFixed(1)`",
+                  "`7.5`",
+                  "i decimali"
+                ],
+                [
+                  "`7.456.toStringAsPrecision(2)`",
+                  "`7.5`",
+                  "le cifre in tutto"
+                ],
+                [
+                  "`7.456.toStringAsExponential(2)`",
+                  "`7.46e+0`",
+                  "i decimali, in notazione scientifica"
+                ],
+                [
+                  "`10.toRadixString(2)`",
+                  "`1010`",
+                  "la base: qui 2, il binario"
+                ]
+              ]
+            },
+            {
+              "type": "details",
+              "title": "Come si legge un numero in un'altra base?",
+              "text": "`int.tryParse('ff', radix: 16)` legge un numero esadecimale e restituisce `255`."
+            }
+          ],
+          "question": {
+            "question": "Vuoi stampare `12.50 euro`. Che cosa va nel buco?",
+            "options": [
+              "`toStringAsFixed`",
+              "`toStringAsPrecision`",
+              "`toRadixString`"
+            ],
+            "answer": 0,
+            "explanation": "`toStringAsFixed(2)` scrive sempre due decimali. `toStringAsPrecision(2)` conta invece le cifre in tutto, e restituirebbe `13`.",
+            "code": "void main() {\n  const prezzo = 12.5;\n  print('${prezzo.___(2)} euro');\n}\n"
+          }
+        }
+      ],
+      "takeaways": [
+        "Per comporre un testo usa l'interpolazione con `$` invece di concatenare con `+`.",
+        "Le stringhe sono immutabili, quindi ogni modifica ne crea un'altra.",
+        "In un ciclo componi il testo con `StringBuffer`, o con `join`.",
+        "Usa `tryParse` per ciò che scrive un utente, `parse` se un errore è davvero un bug."
+      ],
+      "exercise": {
+        "prompt": "Completa `totale`, che somma i numeri interi presenti in una lista di testi e ignora i testi non validi.\n\nCon la lista vuota restituisce 0.",
+        "runtime": "dart",
+        "starter": "int totale(List<String> testi) {\n  // Scrivi qui.\n  throw UnimplementedError('Completa totale');\n}\n\nvoid main() {\n  verifica(totale(['3', '4']), 7);\n  verifica(totale(['10', 'dieci', '', '-2']), 8);\n  verifica(totale([]), 0);\n  print('✅ Input ripulito');\n}\n\nvoid verifica(Object? ottenuto, Object? atteso) {\n  if (ottenuto != atteso) {\n    throw StateError('Atteso \"$atteso\", ottenuto \"$ottenuto\"');\n  }\n}\n",
+        "solution": "int totale(List<String> testi) {\n  var somma = 0;\n  for (final testo in testi) {\n    somma += int.tryParse(testo) ?? 0;\n  }\n  return somma;\n}\n\nvoid main() {\n  verifica(totale(['3', '4']), 7);\n  verifica(totale(['10', 'dieci', '', '-2']), 8);\n  verifica(totale([]), 0);\n  print('✅ Input ripulito');\n}\n\nvoid verifica(Object? ottenuto, Object? atteso) {\n  if (ottenuto != atteso) {\n    throw StateError('Atteso \"$atteso\", ottenuto \"$ottenuto\"');\n  }\n}\n"
+      }
+    },
+    {
+      "id": "02-06",
+      "title": "Unicode: code unit, rune, caratteri",
+      "goal": "Capire perché un'emoji può essere lunga 8, e tagliare un testo senza romperla.",
+      "bookSections": [
+        "2.2.2.2"
+      ],
+      "bookPages": "47-48",
+      "steps": [
+        {
+          "title": "Un'emoji può occupare due blocchi",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Unicode assegna a ogni simbolo di ogni scrittura un numero, il suo **code point**. Dart conserva le stringhe in UTF-16, cioè in blocchi da 16 bit.\n\nI primi 65.536 numeri entrano in un blocco. Gli altri, comprese quasi tutte le emoji, ne occupano due. La proprietà `length` conta i **blocchi**."
+            }
+          ],
+          "question": {
+            "question": "Che cosa stampa?",
+            "options": [
+              "`3`",
+              "`4`",
+              "`6`"
+            ],
+            "answer": 1,
+            "explanation": "`O` e `k` occupano un blocco ciascuno, il razzo due. `length` non conta i simboli e nemmeno i byte, che per il razzo in UTF-8 sarebbero quattro.",
+            "code": "void main() {\n  print('Ok🚀'.length);\n}\n"
+          }
+        },
+        {
+          "title": "\"Carattere\" vuol dire tre cose",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Quando in Dart parliamo di \"20 caratteri\", possiamo riferirci a tre unità diverse."
+            },
+            {
+              "type": "table",
+              "headers": [
+                "Unità",
+                "Come la leggi",
+                "Che cos'è"
+              ],
+              "rows": [
+                [
+                  "Code unit",
+                  "`length`, `[i]`, `codeUnitAt`",
+                  "un blocco UTF-16 da 16 bit"
+                ],
+                [
+                  "Runa",
+                  "`runes`",
+                  "un code point intero"
+                ],
+                [
+                  "Grafema",
+                  "`characters`",
+                  "ciò che una persona vede come un carattere"
+                ]
+              ]
+            }
+          ],
+          "question": {
+            "question": "Che cosa stampa?",
+            "options": [
+              "`4 / 2`",
+              "`2 / 2`",
+              "`4 / 4`"
+            ],
+            "answer": 0,
+            "explanation": "Ogni razzo occupa due blocchi, ma corrisponde a un solo code point. `length` conta i blocchi, `runes` i code point.",
+            "code": "void main() {\n  const testo = '🚀🚀';\n  print(testo.length);\n  print(testo.runes.length);\n}\n"
+          }
+        },
+        {
+          "title": "Un simbolo può contenere più rune",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Nemmeno le rune bastano per contare i simboli visibili. La famiglia qui sotto è composta da tre emoji unite da due caratteri invisibili, per un totale di cinque code point e otto blocchi. Sullo schermo però vediamo **una** sola figura."
+            },
+            {
+              "type": "code",
+              "title": "Stesso testo, conteggi diversi",
+              "runtime": "dart",
+              "code": "void main() {\n  print('O'.codeUnitAt(0)); // 79\n  print('Ok'.codeUnits); // [79, 107]\n\n  const razzo = '🚀';\n  print(razzo.length); // 2: due blocchi\n  print(razzo.codeUnits); // [55357, 56960]\n  print(razzo.runes.length); // 1: un solo code point\n\n  const famiglia = '👨‍👩‍👧'; // tre persone, unite\n  print(famiglia.length); // 8\n  print(famiglia.runes.length); // 5\n\n  // Dal numero al simbolo.\n  print(String.fromCharCode(79)); // O\n  print(String.fromCharCode(0x1F680)); // 🚀\n  print('\\u004F'); // O: quattro cifre esadecimali\n  print('\\u{1F680}'); // 🚀: con le graffe, quante servono\n\n  // In esadecimale, come nelle tabelle Unicode.\n  final runa = razzo.runes.first;\n  print(runa.toRadixString(16)); // 1f680\n}\n",
+              "focus": "  const razzo = '🚀';\n  print(razzo.length); // 2: due blocchi\n  print(razzo.codeUnits); // [55357, 56960]\n  print(razzo.runes.length); // 1: un solo code point\n\n  const famiglia = '👨‍👩‍👧'; // tre persone, unite\n  print(famiglia.length); // 8\n  print(famiglia.runes.length); // 5"
+            },
+            {
+              "type": "details",
+              "title": "Succede solo con le emoji?",
+              "text": "No. Anche una lettera accentata può essere scritta come lettera più accento, cioè con due code point per un carattere solo."
+            }
+          ],
+          "question": {
+            "question": "Un nickname può avere al massimo 20 caratteri. Un utente scrive tre famiglie. Che cosa controlli?",
+            "options": [
+              "`nick.length <= 20`",
+              "`nick.codeUnits.length <= 20`",
+              "`nick.characters.length <= 20`"
+            ],
+            "answer": 2,
+            "explanation": "L'utente vede tre simboli, e `characters` ne conta tre. Con `length` sarebbero 24, e il nickname verrebbe rifiutato senza un motivo visibile."
+          }
+        },
+        {
+          "title": "Puoi scrivere un simbolo dal suo numero",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Un simbolo si può scrivere anche a partire dal suo code point, in esadecimale come nelle tabelle Unicode. Dopo `\\u` servono esattamente **quattro** cifre. Se sono di più o di meno, devi metterle tra graffe: `\\u{1F680}`."
+            },
+            {
+              "type": "code",
+              "title": "Dal simbolo al numero, e viceversa",
+              "runtime": "dart",
+              "code": "void main() {\n  print('O'.codeUnitAt(0)); // 79\n  print('Ok'.codeUnits); // [79, 107]\n\n  const razzo = '🚀';\n  print(razzo.length); // 2: due blocchi\n  print(razzo.codeUnits); // [55357, 56960]\n  print(razzo.runes.length); // 1: un solo code point\n\n  const famiglia = '👨‍👩‍👧'; // tre persone, unite\n  print(famiglia.length); // 8\n  print(famiglia.runes.length); // 5\n\n  // Dal numero al simbolo.\n  print(String.fromCharCode(79)); // O\n  print(String.fromCharCode(0x1F680)); // 🚀\n  print('\\u004F'); // O: quattro cifre esadecimali\n  print('\\u{1F680}'); // 🚀: con le graffe, quante servono\n\n  // In esadecimale, come nelle tabelle Unicode.\n  final runa = razzo.runes.first;\n  print(runa.toRadixString(16)); // 1f680\n}\n",
+              "focus": "  // Dal numero al simbolo.\n  print(String.fromCharCode(79)); // O\n  print(String.fromCharCode(0x1F680)); // 🚀\n  print('\\u004F'); // O: quattro cifre esadecimali\n  print('\\u{1F680}'); // 🚀: con le graffe, quante servono\n\n  // In esadecimale, come nelle tabelle Unicode.\n  final runa = razzo.runes.first;\n  print(runa.toRadixString(16)); // 1f680"
+            }
+          ],
+          "question": {
+            "question": "Vuoi il razzo, code point 1F680. Che cosa va nel buco?",
+            "options": [
+              "`'\\u1F680'`",
+              "`'\\u{1F680}'`",
+              "`r'\\u{1F680}'`"
+            ],
+            "answer": 1,
+            "explanation": "Senza graffe Dart legge solo `1F68`, e lo `0` resta testo. Con la `r` davanti la stringa è grezza, quindi la sequenza non viene convertita.",
+            "code": "const razzo = ___;\n"
+          }
+        },
+        {
+          "title": "Taglia i testi degli utenti con characters",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "`substring` può tagliare un testo a metà di un'emoji, e in quel caso resta un simbolo rotto. Per un codice prodotto `substring` e `[i]` vanno bene, perché sai che cosa contiene. Per il testo scritto da un utente usa invece `characters`.\n\nÈ un pacchetto del team Dart, che in Flutter è già disponibile quando importi i widget."
+            },
+            {
+              "type": "code",
+              "title": "Contare e tagliare per simboli visibili",
+              "runtime": "flutter",
+              "code": "import 'package:flutter/widgets.dart';\n\nvoid main() => runApp(const Conteggi());\n\nclass Conteggi extends StatelessWidget {\n  const Conteggi({super.key});\n\n  static const testi = ['Ok', '🚀', 'Ciao 🇮🇹!', '👨‍👩‍👧'];\n  static const stile = TextStyle(\n    color: Color(0xFF000000),\n    fontSize: 16,\n  );\n\n  @override\n  Widget build(BuildContext context) {\n    return Directionality(\n      textDirection: TextDirection.ltr,\n      child: ColoredBox(\n        color: const Color(0xFFFFFFFF),\n        child: Center(\n          child: Column(\n            mainAxisSize: MainAxisSize.min,\n            children: [\n              for (final testo in testi)\n                Text(\n                  '$testo  length ${testo.length}, '\n                  'rune ${testo.runes.length}, '\n                  'caratteri ${testo.characters.length}',\n                  style: stile,\n                ),\n              Text(\n                'Primi 6: ${'Ciao 🇮🇹!'.characters.take(6)}',\n                style: stile,\n              ),\n            ],\n          ),\n        ),\n      ),\n    );\n  }\n}\n",
+              "focus": "              for (final testo in testi)\n                Text(\n                  '$testo  length ${testo.length}, '\n                  'rune ${testo.runes.length}, '\n                  'caratteri ${testo.characters.length}',\n                  style: stile,\n                ),\n              Text(\n                'Primi 6: ${'Ciao 🇮🇹!'.characters.take(6)}',\n                style: stile,\n              ),"
+            }
+          ],
+          "question": {
+            "question": "Mostra le prime 10 lettere di un nickname. Che cosa va nel buco?",
+            "options": [
+              "`characters.take(10)`",
+              "`substring(0, 10)`",
+              "`codeUnits.take(10)`"
+            ],
+            "answer": 0,
+            "explanation": "`characters` lavora sui simboli visibili. `substring` può spezzare un'emoji, e lancia un'eccezione se il testo è più corto. `codeUnits` restituisce numeri.",
+            "code": "String breve(String nick) => '${nick.___}';\n"
+          }
+        }
+      ],
+      "takeaways": [
+        "`length` conta blocchi UTF-16, non caratteri.",
+        "`runes` restituisce i code point, e un simbolo visibile può usarne più d'uno.",
+        "Per il testo scritto da persone usa `characters`."
+      ],
+      "exercise": {
+        "prompt": "Completa `inverti`, che capovolge una stringa senza spezzare le emoji.\n\nSe rovesci le code unit, scambi le due metà di un'emoji. Lavora sulle rune, e ricostruisci il testo con `String.fromCharCodes`.",
+        "runtime": "dart",
+        "starter": "String inverti(String testo) {\n  // Scrivi qui.\n  throw UnimplementedError('Completa inverti');\n}\n\nvoid main() {\n  verifica(inverti('Roma'), 'amoR');\n  verifica(inverti('ciao 🚀'), '🚀 oaic');\n  verifica(inverti(''), '');\n  print('✅ Emoji intera');\n}\n\nvoid verifica(Object? ottenuto, Object? atteso) {\n  if (ottenuto != atteso) {\n    throw StateError('Atteso \"$atteso\", ottenuto \"$ottenuto\"');\n  }\n}\n",
+        "solution": "String inverti(String testo) {\n  return String.fromCharCodes(testo.runes.toList().reversed);\n}\n\nvoid main() {\n  verifica(inverti('Roma'), 'amoR');\n  verifica(inverti('ciao 🚀'), '🚀 oaic');\n  verifica(inverti(''), '');\n  print('✅ Emoji intera');\n}\n\nvoid verifica(Object? ottenuto, Object? atteso) {\n  if (ottenuto != atteso) {\n    throw StateError('Atteso \"$atteso\", ottenuto \"$ottenuto\"');\n  }\n}\n"
+      }
+    },
+    {
+      "id": "02-07",
+      "title": "Enum e liste",
+      "goal": "Descrivere un insieme chiuso di valori con un enum, anche con dati e metodi, e usare le liste di base.",
+      "bookSections": [
+        "2.2.4",
+        "2.2.5"
+      ],
+      "bookPages": "49-51",
+      "steps": [
+        {
+          "title": "Un enum elenca tutti i casi",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Un ordine può essere in bozza, inviato o consegnato. Se salvi lo stato in una stringa, prima o poi qualcuno scriverà \"inviatto\".\n\nUn **enum** elenca tutti i valori possibili. Se usi un valore che non esiste, o ne dimentichi uno in uno `switch`, il codice non compila. Dove il tipo è chiaro puoi omettere il nome dell'enum e scrivere `.inviato`."
+            },
+            {
+              "type": "code",
+              "title": "Un enum semplice",
+              "runtime": "dart",
+              "code": "enum Stato { bozza, inviato, consegnato }\n\nString messaggio(Stato stato) => switch (stato) {\n  .bozza => 'Da completare',\n  .inviato => 'In viaggio',\n  .consegnato => 'Arrivato',\n};\n\nvoid main() {\n  Stato stato = .inviato; // il tipo è chiaro: basta il punto\n  print(stato); // Stato.inviato\n  print(stato.name); // inviato\n  print(stato.index); // 1\n  print(messaggio(stato));\n\n  print(Stato.values.byName('bozza')); // Stato.bozza\n  try {\n    Stato.values.byName('perso');\n  } on ArgumentError {\n    print('byName pretende un nome esistente');\n  }\n  print(Stato.values.asNameMap()['perso']); // null\n}\n",
+              "focus": "enum Stato { bozza, inviato, consegnato }\n\nString messaggio(Stato stato) => switch (stato) {\n  .bozza => 'Da completare',\n  .inviato => 'In viaggio',\n  .consegnato => 'Arrivato',\n};\n\nvoid main() {\n  Stato stato = .inviato; // il tipo è chiaro: basta il punto\n  print(stato); // Stato.inviato\n  print(stato.name); // inviato\n  print(stato.index); // 1\n  print(messaggio(stato));"
+            }
+          ],
+          "question": {
+            "question": "Che cosa succede?",
+            "options": [
+              "Non compila: manca `gialla`",
+              "`ordine(.gialla)` restituisce `null`",
+              "`ordine(.gialla)` lancia un'eccezione"
+            ],
+            "answer": 0,
+            "explanation": "Uno `switch` che restituisce un valore deve coprire tutti i casi. Se in futuro aggiungi un colore, il compilatore ti indica ogni `switch` da aggiornare. Con un caso predefinito questo avviso non ci sarebbe.",
+            "code": "enum Luce { rossa, gialla, verde }\n\nString ordine(Luce luce) => switch (luce) {\n  .rossa => 'Fermo',\n  .verde => 'Vai',\n};\n"
+          }
+        },
+        {
+          "title": "Salva il nome, non la posizione",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Ogni valore ha un `name`, che è il suo nome, e un `index`, che è la sua posizione a partire da zero. `values` è la lista di tutti i valori.\n\nSe inserisci un valore in mezzo, le posizioni di quelli successivi cambiano. In un database o in un file conviene salvare `name`, oppure un codice scelto da te."
+            }
+          ],
+          "question": {
+            "question": "Ieri `inviato` aveva indice 1, e l'hai salvato. Oggi hai aggiunto `pagato`. Che cosa stampa?",
+            "options": [
+              "`inviato`",
+              "`bozza`",
+              "`pagato`"
+            ],
+            "answer": 2,
+            "explanation": "In posizione 1 adesso c'è `pagato`. Tutti i dati salvati in precedenza hanno cambiato significato, senza che venga segnalato alcun errore.",
+            "code": "enum Stato { bozza, pagato, inviato }\n\nvoid main() {\n  const salvatoIeri = 1;\n  print(Stato.values[salvatoIeri].name);\n}\n"
+          }
+        },
+        {
+          "title": "Da testo a enum, senza eccezioni",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Supponiamo di ricevere dal server il testo `'bozza'` e di voler ottenere `Stato.bozza`. Ci sono due modi:\n\n- `values.byName(testo)`, che lancia un `ArgumentError` se il nome non esiste\n- `values.asNameMap()[testo]`, che in quel caso restituisce `null`, così puoi scegliere una riserva"
+            },
+            {
+              "type": "code",
+              "title": "Un nome giusto e uno sbagliato",
+              "runtime": "dart",
+              "code": "enum Stato { bozza, inviato, consegnato }\n\nString messaggio(Stato stato) => switch (stato) {\n  .bozza => 'Da completare',\n  .inviato => 'In viaggio',\n  .consegnato => 'Arrivato',\n};\n\nvoid main() {\n  Stato stato = .inviato; // il tipo è chiaro: basta il punto\n  print(stato); // Stato.inviato\n  print(stato.name); // inviato\n  print(stato.index); // 1\n  print(messaggio(stato));\n\n  print(Stato.values.byName('bozza')); // Stato.bozza\n  try {\n    Stato.values.byName('perso');\n  } on ArgumentError {\n    print('byName pretende un nome esistente');\n  }\n  print(Stato.values.asNameMap()['perso']); // null\n}\n",
+              "focus": "  print(Stato.values.byName('bozza')); // Stato.bozza\n  try {\n    Stato.values.byName('perso');\n  } on ArgumentError {\n    print('byName pretende un nome esistente');\n  }\n  print(Stato.values.asNameMap()['perso']); // null"
+            }
+          ],
+          "question": {
+            "question": "Che cosa stampa?",
+            "options": [
+              "`null`",
+              "`Taglia.m`",
+              "`xl`"
+            ],
+            "answer": 1,
+            "explanation": "`xl` non è tra i valori, quindi la mappa di `asNameMap()` restituisce `null` e `??` usa la riserva. Con `byName` verrebbe lanciata un'eccezione.",
+            "code": "enum Taglia { s, m, l }\n\nvoid main() {\n  final scelta = Taglia.values.asNameMap()['xl'];\n  print(scelta ?? Taglia.m);\n}\n"
+          }
+        },
+        {
+          "title": "Ogni valore può avere i suoi dati",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Una spedizione ha un'etichetta, un prezzo e un numero di giorni. Se l'enum non avesse campi, servirebbero tre `switch` da aggiornare a ogni valore nuovo. Conviene mettere i dati nell'enum, così restano insieme.\n\nScrivi prima i valori, chiusi da `;`, poi il costruttore e i campi, che devono essere sempre `final`."
+            },
+            {
+              "type": "code",
+              "title": "Una spedizione con etichetta, giorni e costo",
+              "runtime": "dart",
+              "code": "enum Spedizione {\n  standard('Standard', giorni: 4, costo: 5),\n  espressa('Espressa', giorni: 1, costo: 12),\n  ritiro('Ritiro in negozio', giorni: 2, costo: 0);\n\n  const Spedizione(\n    this.etichetta, {\n    required this.giorni,\n    required this.costo,\n  });\n\n  final String etichetta;\n  final int giorni;\n  final int costo;\n\n  bool get gratuita => costo == 0;\n\n  int totale(int spesa) => spesa + costo;\n\n  static Spedizione get veloce =>\n      values.reduce((a, b) => a.giorni <= b.giorni ? a : b);\n}\n\n// Con un primary constructor, campi e costruttore sono una riga.\nenum Taglia(final int centimetri) {\n  piccola(90),\n  grande(110),\n}\n\nvoid main() {\n  for (final tipo in Spedizione.values) {\n    final nota = tipo.gratuita ? 'gratis' : '${tipo.costo} €';\n    print('${tipo.etichetta}: $nota');\n  }\n  print(Spedizione.espressa.totale(30)); // 42\n  print(Spedizione.veloce.name); // espressa\n  print(Taglia.grande.centimetri); // 110\n}\n",
+              "focus": "enum Spedizione {\n  standard('Standard', giorni: 4, costo: 5),\n  espressa('Espressa', giorni: 1, costo: 12),\n  ritiro('Ritiro in negozio', giorni: 2, costo: 0);\n\n  const Spedizione(\n    this.etichetta, {\n    required this.giorni,\n    required this.costo,\n  });\n\n  final String etichetta;\n  final int giorni;\n  final int costo;"
+            }
+          ],
+          "question": {
+            "question": "Che cosa succede?",
+            "options": [
+              "Compila: ogni taglia ha i suoi centimetri",
+              "Non compila: `centimetri` deve essere `final`",
+              "Compila, ma `centimetri` vale sempre 0"
+            ],
+            "answer": 1,
+            "explanation": "Ogni valore di un enum è una sola costante, condivisa da tutto il programma. Se un campo potesse cambiare, cambierebbe per tutti.",
+            "code": "enum Taglia {\n  piccola(90),\n  grande(110);\n\n  const Taglia(this.centimetri);\n\n  int centimetri;\n}\n"
+          }
+        },
+        {
+          "title": "Anche la logica può stare nell'enum",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Un enum può avere metodi, getter e membri `static`. Dentro un metodo, `this` è il valore su cui lo chiami. In questo modo chi usa `Spedizione` non deve ripetere i calcoli."
+            },
+            {
+              "type": "code",
+              "title": "Metodi e getter di Spedizione",
+              "runtime": "dart",
+              "code": "enum Spedizione {\n  standard('Standard', giorni: 4, costo: 5),\n  espressa('Espressa', giorni: 1, costo: 12),\n  ritiro('Ritiro in negozio', giorni: 2, costo: 0);\n\n  const Spedizione(\n    this.etichetta, {\n    required this.giorni,\n    required this.costo,\n  });\n\n  final String etichetta;\n  final int giorni;\n  final int costo;\n\n  bool get gratuita => costo == 0;\n\n  int totale(int spesa) => spesa + costo;\n\n  static Spedizione get veloce =>\n      values.reduce((a, b) => a.giorni <= b.giorni ? a : b);\n}\n\n// Con un primary constructor, campi e costruttore sono una riga.\nenum Taglia(final int centimetri) {\n  piccola(90),\n  grande(110),\n}\n\nvoid main() {\n  for (final tipo in Spedizione.values) {\n    final nota = tipo.gratuita ? 'gratis' : '${tipo.costo} €';\n    print('${tipo.etichetta}: $nota');\n  }\n  print(Spedizione.espressa.totale(30)); // 42\n  print(Spedizione.veloce.name); // espressa\n  print(Taglia.grande.centimetri); // 110\n}\n",
+              "focus": "  bool get gratuita => costo == 0;\n\n  int totale(int spesa) => spesa + costo;\n\n  static Spedizione get veloce =>\n      values.reduce((a, b) => a.giorni <= b.giorni ? a : b);\n}"
+            },
+            {
+              "type": "details",
+              "title": "Che altro può fare un enum, e che cosa no?",
+              "text": "- può implementare interfacce e usare mixin\n- non può estendere una classe, né essere esteso\n- può avere più costruttori. Quelli che creano i valori sono costanti, anche se non scrivi `const`\n\nCon un **primary constructor** puoi scrivere campi e costruttore in una riga sola, come in `enum Taglia(final int centimetri)`, in fondo al codice completo."
+            }
+          ],
+          "question": {
+            "question": "Che cosa stampa?",
+            "options": [
+              "`true`",
+              "`false`",
+              "`0`"
+            ],
+            "answer": 0,
+            "explanation": "Il getter controlla il `costo` di `ritiro`, che è 0. Per `standard` restituirebbe `false`.",
+            "code": "enum Spedizione {\n  standard(5),\n  ritiro(0);\n\n  const Spedizione(this.costo);\n\n  final int costo;\n\n  bool get gratuita => costo == 0;\n}\n\nvoid main() => print(Spedizione.ritiro.gratuita);\n"
+          }
+        },
+        {
+          "title": "Un array in Dart è una List",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "`values` è una **lista**, cioè quella che altrove si chiama array. Il suo tipo è `List<T>`, dove `T` è il tipo degli elementi: `List<int>`, `List<String>`.\n\nCon le parentesi quadre la crei e la leggi. Gli indici partono da zero, e uno inesistente lancia un `RangeError`. Un elemento preceduto da `?` viene aggiunto solo se non è `null`.\n\nVedremo le collezioni in un capitolo dedicato."
+            },
+            {
+              "type": "code",
+              "title": "Le operazioni di base sulle liste",
+              "runtime": "dart",
+              "code": "void main() {\n  final voti = [7, 9, 6]; // dedotto: List<int>\n  voti.add(8);\n  print(voti[1]); // 9\n  print('${voti.length} voti, ultimo ${voti.last}');\n\n  try {\n    print(voti[10]);\n  } on RangeError {\n    print('Indice fuori dalla lista');\n  }\n\n  // Un elemento preceduto da ? entra solo se non è null.\n  String? secondoNome;\n  final nomi = ['Ada', ?secondoNome, 'Lovelace'];\n  print(nomi); // [Ada, Lovelace]\n}\n",
+              "focus": "  final voti = [7, 9, 6]; // dedotto: List<int>\n  voti.add(8);\n  print(voti[1]); // 9\n  print('${voti.length} voti, ultimo ${voti.last}');\n\n  try {\n    print(voti[10]);\n  } on RangeError {\n    print('Indice fuori dalla lista');\n  }\n\n  // Un elemento preceduto da ? entra solo se non è null.\n  String? secondoNome;\n  final nomi = ['Ada', ?secondoNome, 'Lovelace'];\n  print(nomi); // [Ada, Lovelace]"
+            }
+          ],
+          "question": {
+            "question": "Che cosa stampa?",
+            "options": [
+              "`3 / null`",
+              "`3 / Lovelace`",
+              "`2 / Lovelace`"
+            ],
+            "answer": 2,
+            "explanation": "Un elemento preceduto da `?` viene aggiunto solo se non è `null`. `secondoNome` è `null`, quindi la lista contiene due nomi.",
+            "code": "void main() {\n  String? secondoNome;\n  final nomi = ['Ada', ?secondoNome, 'Lovelace'];\n  print(nomi.length);\n  print(nomi[1]);\n}\n"
+          }
+        }
+      ],
+      "takeaways": [
+        "Un enum è un insieme chiuso di valori, e il compilatore controlla che gli `switch` li coprano tutti.",
+        "Un enum può avere campi `final` e metodi, così i dati di ogni valore restano insieme.",
+        "`byName` lancia un'eccezione se il nome non esiste, mentre con `asNameMap()` ottieni `null`.",
+        "Gli array di Dart sono `List<T>`, con indici da zero."
+      ],
+      "updates": [
+        {
+          "kind": "added",
+          "since": "Dart 3.10",
+          "text": "Dove il tipo atteso è chiaro puoi omettere il nome dell'enum e scrivere `.inviato` al posto di `Stato.inviato`. Questa sintassi si chiama dot shorthand, e vale anche per costruttori e membri statici.",
+          "url": "https://dart.dev/language/dot-shorthands"
+        },
+        {
+          "kind": "added",
+          "since": "Dart 3.13",
+          "text": "Un enum può dichiarare campi e costruttore nell'intestazione con un primary constructor, che è implicitamente `const`.",
+          "url": "https://dart.dev/language/primary-constructors#enum-primary-constructors"
+        },
+        {
+          "kind": "changed",
+          "since": "Dart 3.13",
+          "text": "Il libro scrive `const` davanti al costruttore di un enum, perché allora era obbligatorio. Adesso è superfluo, dato che il costruttore è comunque costante. La regola del linter `unnecessary_const_in_enum_constructor`, se la attivi, segnala quelli rimasti.",
+          "url": "https://github.com/dart-lang/sdk/blob/main/CHANGELOG.md#3130"
+        },
+        {
+          "kind": "added",
+          "since": "Dart 3.8",
+          "text": "Nelle collezioni `?valore` aggiunge l'elemento solo se non è `null`. Prima si scriveva `if (valore != null) valore`.",
+          "url": "https://dart.dev/language/collections#null-aware-element"
+        }
+      ],
+      "exercise": {
+        "prompt": "Completa due parti di `Priorita`:\n\n- `daTesto` trasforma un testo ricevuto dall'esterno in una `Priorita`. Se non corrisponde a nessun valore restituisce `Priorita.media`, senza lanciare eccezioni\n- il getter `urgente` è vero solo da 24 ore in giù",
+        "runtime": "dart",
+        "starter": "enum Priorita {\n  bassa(72),\n  media(48),\n  alta(24);\n\n  const Priorita(this.ore);\n\n  final int ore;\n\n  bool get urgente => throw UnimplementedError('urgente');\n\n  static Priorita daTesto(String testo) {\n    // Scrivi qui.\n    throw UnimplementedError('Completa daTesto');\n  }\n}\n\nvoid main() {\n  verifica(Priorita.daTesto('alta'), Priorita.alta);\n  verifica(Priorita.daTesto('bassa'), Priorita.bassa);\n  verifica(Priorita.daTesto('altissima'), Priorita.media);\n  verifica(Priorita.alta.urgente, true);\n  verifica(Priorita.media.urgente, false);\n  print('✅ Enum a prova di input');\n}\n\nvoid verifica(Object? ottenuto, Object? atteso) {\n  if (ottenuto != atteso) {\n    throw StateError('Atteso \"$atteso\", ottenuto \"$ottenuto\"');\n  }\n}\n",
+        "solution": "enum Priorita {\n  bassa(72),\n  media(48),\n  alta(24);\n\n  const Priorita(this.ore);\n\n  final int ore;\n\n  bool get urgente => ore <= 24;\n\n  static Priorita daTesto(String testo) {\n    return values.asNameMap()[testo] ?? media;\n  }\n}\n\nvoid main() {\n  verifica(Priorita.daTesto('alta'), Priorita.alta);\n  verifica(Priorita.daTesto('bassa'), Priorita.bassa);\n  verifica(Priorita.daTesto('altissima'), Priorita.media);\n  verifica(Priorita.alta.urgente, true);\n  verifica(Priorita.media.urgente, false);\n  print('✅ Enum a prova di input');\n}\n\nvoid verifica(Object? ottenuto, Object? atteso) {\n  if (ottenuto != atteso) {\n    throw StateError('Atteso \"$atteso\", ottenuto \"$ottenuto\"');\n  }\n}\n"
+      }
+    },
+    {
+      "id": "02-08",
+      "title": "Operatori",
+      "goal": "Leggere e scrivere espressioni con divisioni, resto, confronti e assegnazioni.",
+      "bookSections": [
+        "2.3",
+        "2.3.1",
+        "2.3.2",
+        "2.3.3",
+        "2.3.4",
+        "2.3.5",
+        "2.3.6"
+      ],
+      "bookPages": "53-56",
+      "steps": [
+        {
+          "title": "La divisione ha due operatori",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Vogliamo la metà di 10 come numero intero. In altri linguaggi basta `/`, mentre Dart ha due operatori di divisione e il tipo del risultato dipende da quale scegli."
+            },
+            {
+              "type": "table",
+              "headers": [
+                "Operatore",
+                "Che cosa fa",
+                "Esempio"
+              ],
+              "rows": [
+                [
+                  "`+` `-` `*`",
+                  "somma, differenza, prodotto",
+                  "`7 * 4` dà `28`"
+                ],
+                [
+                  "`/`",
+                  "divide, e dà sempre un `double`",
+                  "`7 / 2` dà `3.5`"
+                ],
+                [
+                  "`~/`",
+                  "divide, taglia i decimali e dà un `int`",
+                  "`7 ~/ 2` dà `3`"
+                ],
+                [
+                  "`%`",
+                  "il resto, mai negativo",
+                  "`7 % 2` dà `1`"
+                ]
+              ]
+            }
+          ],
+          "question": {
+            "question": "Che cosa succede?",
+            "options": [
+              "Stampa `5`",
+              "Non compila: `/` dà un `double`",
+              "Stampa `5.0`"
+            ],
+            "answer": 1,
+            "explanation": "Il risultato sarebbe esatto, ma il compilatore controlla i tipi e non i valori. Per ottenere un intero scrivi `10 ~/ 2`.",
+            "code": "void main() {\n  int meta = 10 / 2;\n  print(meta);\n}\n"
+          }
+        },
+        {
+          "title": "Il resto non è mai negativo",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Se un film dura 200 minuti, `200 ~/ 60` dà le ore e `200 % 60` i minuti che avanzano. I due operatori si usano insieme quando devi dividere qualcosa in gruppi.\n\nCon i numeri negativi, ricorda che in Dart il risultato di `%` è sempre maggiore o uguale a zero."
+            },
+            {
+              "type": "details",
+              "title": "E se voglio un resto negativo, come in Java?",
+              "text": "In Java o JavaScript `-7 % 3` dà `-1`. In Dart ottieni quel valore con il metodo `remainder`. L'operatore `~/` si comporta invece come la divisione di Java: tronca verso lo zero, quindi `-7 ~/ 3` dà `-2`."
+            }
+          ],
+          "question": {
+            "question": "Che cosa stampa?",
+            "options": [
+              "`-1`",
+              "`1`",
+              "`2`"
+            ],
+            "answer": 2,
+            "explanation": "-7 è uguale a 3 per -3 più 2, dove 2 è il resto. Dato che non è mai negativo, `%` va bene anche per scorrere valori che si ripetono, come i giorni della settimana.",
+            "code": "void main() {\n  print(-7 % 3);\n}\n"
+          }
+        },
+        {
+          "title": "n++ e ++n restituiscono valori diversi",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "`n++` e `++n` aumentano entrambi `n` di uno, ma il primo restituisce il valore **vecchio** e il secondo quello **nuovo**.\n\n`+=`, `*=` e `~/=` sono forme abbreviate: `punti += 4` equivale a `punti = punti + 4`. Tutti questi operatori riassegnano la variabile, quindi non puoi usarli con `final` e `const`."
+            },
+            {
+              "type": "code",
+              "title": "Incrementi e assegnazioni composte",
+              "runtime": "dart",
+              "code": "void main() {\n  const durata = 200; // minuti\n  print('${durata ~/ 60} ore e ${durata % 60} minuti');\n\n  var n = 10;\n  print(n++); // 10: restituisce il valore, poi incrementa\n  print(n); // 11\n  print(++n); // 12: incrementa, poi restituisce\n\n  var punti = 8;\n  punti += 4; // punti = punti + 4\n  punti *= 2;\n  punti ~/= 5;\n  print(punti); // 4\n  // punti /= 2; // Errore: / dà un double, punti è un int.\n\n  final colori = <String, int>{};\n  colori['blu'] ??= 1; // assegna, perché era null\n  colori['blu'] ??= 99; // c'è già: non fa nulla\n  print(colori); // {blu: 1}\n}\n",
+              "focus": "  var n = 10;\n  print(n++); // 10: restituisce il valore, poi incrementa\n  print(n); // 11\n  print(++n); // 12: incrementa, poi restituisce\n\n  var punti = 8;\n  punti += 4; // punti = punti + 4\n  punti *= 2;\n  punti ~/= 5;\n  print(punti); // 4\n  // punti /= 2; // Errore: / dà un double, punti è un int."
+            }
+          ],
+          "question": {
+            "question": "Che cosa stampa?",
+            "options": [
+              "`6 / 5`",
+              "`6 / 6`",
+              "`5 / 6`"
+            ],
+            "answer": 0,
+            "explanation": "`b` riceve il valore vecchio, 5, e poi `a` diventa 6. Con `++a` varrebbero entrambe 6.",
+            "code": "void main() {\n  var a = 5;\n  final b = a++;\n  print(a);\n  print(b);\n}\n"
+          }
+        },
+        {
+          "title": "??= assegna solo se il valore manca",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "A volte vogliamo dare un valore a una variabile solo quando non ne ha già uno. `x ??= 1` assegna il valore se `x` è `null`, altrimenti non fa niente."
+            }
+          ],
+          "question": {
+            "question": "Che cosa stampa?",
+            "options": [
+              "`{blu: 99, rosso: 7}`",
+              "`{blu: 1, rosso: 7}`",
+              "`{blu: 1}`"
+            ],
+            "answer": 1,
+            "explanation": "`blu` ha già un valore e resta 1. `rosso` non c'è: la mappa restituisce `null` e `??=` lo aggiunge.",
+            "code": "void main() {\n  final colori = {'blu': 1};\n  colori['blu'] ??= 99;\n  colori['rosso'] ??= 7;\n  print(colori);\n}\n"
+          }
+        },
+        {
+          "title": "Due liste uguali non sono ==",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Per numeri, stringhe ed enum `==` confronta il valore. Con le liste controlla invece se sono lo **stesso oggetto**, e due liste scritte separatamente non lo sono."
+            },
+            {
+              "type": "details",
+              "title": "Come funziona ==?",
+              "text": "`a == b` chiama il metodo `==` di `a`. Se uno dei due è `null`, il risultato è `true` solo quando lo sono entrambi.\n\nIl confronto tra tipi che non hanno nulla in comune, come `'5' == 5`, dà `false` e viene segnalato dal linter."
+            }
+          ],
+          "question": {
+            "question": "Che cosa stampa?",
+            "options": [
+              "`true / true`",
+              "`false / false`",
+              "`true / false`"
+            ],
+            "answer": 2,
+            "explanation": "Le stringhe si confrontano per contenuto. Le due liste hanno lo stesso contenuto, ma sono due oggetti diversi.",
+            "code": "void main() {\n  print('ab' == 'a' 'b');\n  print([1] == [1]);\n}\n"
+          }
+        },
+        {
+          "title": "is controlla il tipo, as può fallire",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "`x is String` controlla se `x` è una stringa. Se lo è, da quel punto in poi il compilatore tratta `x` come tale, e di solito `as` non serve.\n\n`x as String` dichiara invece che `x` è una stringa, e lancia un `TypeError` se il tipo è sbagliato."
+            },
+            {
+              "type": "table",
+              "headers": [
+                "Operatore",
+                "Significato",
+                "Esempio"
+              ],
+              "rows": [
+                [
+                  "`==` `!=`",
+                  "uguale, diverso",
+                  "`3 != 4` dà `true`"
+                ],
+                [
+                  "`<` `>` `<=` `>=`",
+                  "confronto",
+                  "`5 >= 8` dà `false`"
+                ],
+                [
+                  "`is` `is!`",
+                  "è, non è di quel tipo",
+                  "`3 is! String` dà `true`"
+                ],
+                [
+                  "`as`",
+                  "conversione di tipo, può fallire",
+                  "`valore as String`"
+                ],
+                [
+                  "`!` `&&` `||`",
+                  "negazione, e, oppure",
+                  "`true && false` dà `false`"
+                ]
+              ]
+            }
+          ],
+          "question": {
+            "question": "Un `Object` può essere un testo o no. Che cosa va nel buco, per non rischiare eccezioni?",
+            "options": [
+              "`x as String`",
+              "`x is String`",
+              "`x == String`"
+            ],
+            "answer": 1,
+            "explanation": "`is` restituisce un `bool` e, quando è vero, puoi usare `length`. `as` restituisce una stringa invece di un `bool`, e con un numero lancia un'eccezione.",
+            "code": "int lunghezza(Object x) {\n  if (___) return x.length;\n  return 0;\n}\n"
+          }
+        },
+        {
+          "title": "&& si ferma appena il risultato è deciso",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "`&&` e `||` vengono valutati da sinistra, e si fermano appena il risultato è deciso. Per questo motivo il controllo va scritto **prima**, come in `lista.isNotEmpty && lista.first > 0`."
+            },
+            {
+              "type": "note",
+              "text": "L'operatore `!` ha due usi. Davanti a un `bool` lo nega, come in `!pronto`. Dopo un valore dichiara che non è `null`, come in `valore!`."
+            }
+          ],
+          "question": {
+            "question": "La lista è vuota. Che cosa stampa?",
+            "options": [
+              "`false`",
+              "`null`",
+              "Niente: si ferma con un `RangeError`"
+            ],
+            "answer": 0,
+            "explanation": "`isNotEmpty` è `false`, quindi il risultato è già deciso e `lista[0]` non viene letto. Con l'ordine inverso verrebbe lanciato un errore.",
+            "code": "void main() {\n  final lista = <int>[];\n  print(lista.isNotEmpty && lista[0] == 1);\n}\n"
+          }
+        },
+        {
+          "title": "Un bit per ogni permesso",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Possiamo usare un numero come un insieme di interruttori, uno per bit. `|` ne accende uno o più, `&` controlla se uno è acceso, `^` lo inverte, mentre `<<` e `>>` fanno scorrere i bit. Questi operatori si usano di rado, ma conviene saperli leggere."
+            },
+            {
+              "type": "code",
+              "title": "Permessi salvati in un numero",
+              "runtime": "dart",
+              "code": "// Ogni permesso è un bit diverso.\nconst lettura = 1 << 0; // 001\nconst scrittura = 1 << 1; // 010\nconst esecuzione = 1 << 2; // 100\n\nvoid main() {\n  var permessi = lettura | scrittura; // OR: unisce\n  print(permessi.toRadixString(2).padLeft(3, '0')); // 011\n  print(permessi & scrittura != 0); // AND: c'è? true\n  print(permessi & esecuzione != 0); // false\n\n  permessi ^= scrittura; // XOR: inverte quel bit\n  permessi |= esecuzione;\n  print(permessi.toRadixString(2)); // 101\n  print(permessi.oneBitCount); // 2 bit accesi\n\n  print(0xF0 >> 4); // 15: scorre a destra\n}\n",
+              "focus": "// Ogni permesso è un bit diverso.\nconst lettura = 1 << 0; // 001\nconst scrittura = 1 << 1; // 010\nconst esecuzione = 1 << 2; // 100\n\nvoid main() {\n  var permessi = lettura | scrittura; // OR: unisce\n  print(permessi.toRadixString(2).padLeft(3, '0')); // 011\n  print(permessi & scrittura != 0); // AND: c'è? true\n  print(permessi & esecuzione != 0); // false\n\n  permessi ^= scrittura; // XOR: inverte quel bit\n  permessi |= esecuzione;\n  print(permessi.toRadixString(2)); // 101\n  print(permessi.oneBitCount); // 2 bit accesi"
+            },
+            {
+              "type": "details",
+              "title": "Quali sono gli altri operatori sui bit?",
+              "text": "- `~` inverte ogni bit\n- `>>>` scorre a destra e riempie di zeri, anche se il numero è negativo\n- le forme composte sono `&=`, `|=`, `^=`, `<<=`, `>>=`, `>>>=`\n\nNel browser questi operatori lavorano su 32 bit senza segno. Con numeri negativi o molto grandi il risultato può essere diverso da quello nativo."
+            },
+            {
+              "type": "details",
+              "title": "Servono le parentesi?",
+              "text": "Nel dubbio conviene metterle. In Dart `permessi & scrittura != 0` funziona perché `&` ha la precedenza su `!=`. In C e in Java invece non funziona, e chi legge il codice potrebbe essere abituato a quei linguaggi."
+            }
+          ],
+          "question": {
+            "question": "Che cosa stampa?",
+            "options": [
+              "`3 / false`",
+              "`12 / true`",
+              "`3 / true`"
+            ],
+            "answer": 2,
+            "explanation": "Se unisci `01` e `10` ottieni `11`, cioè 3. Il bit della scrittura è acceso, e `&` dà un risultato diverso da zero.",
+            "code": "const lettura = 1 << 0; // 01\nconst scrittura = 1 << 1; // 10\n\nvoid main() {\n  const permessi = lettura | scrittura;\n  print(permessi);\n  print(permessi & scrittura != 0);\n}\n"
+          }
+        }
+      ],
+      "takeaways": [
+        "`/` dà sempre un `double`, `~/` un `int`. Il risultato di `%` non è mai negativo.",
+        "`n++` restituisce il valore vecchio, `++n` quello nuovo.",
+        "`is` controlla il tipo, mentre `as` lancia un'eccezione se il tipo è sbagliato.",
+        "`??=` assegna solo se la variabile è `null`."
+      ],
+      "updates": [
+        {
+          "kind": "added",
+          "since": "Dart 3.13",
+          "text": "`int` ha due nuovi getter per lavorare sui bit: `oneBitCount` conta quelli a 1, `trailingZeroBitCount` gli zeri finali. Sul web considerano solo i 32 bit meno significativi.",
+          "url": "https://github.com/dart-lang/sdk/blob/main/CHANGELOG.md#3130"
+        }
+      ],
+      "exercise": {
+        "prompt": "Completa `orario`, che trasforma i secondi in ore, minuti e secondi. Per esempio 3725 diventa `1:02:05`.\n\nMinuti e secondi hanno sempre due cifre. Ti servono `~/`, `%` e `padLeft(2, '0')`.",
+        "runtime": "dart",
+        "starter": "String orario(int secondi) {\n  // Scrivi qui.\n  throw UnimplementedError('Completa orario');\n}\n\nvoid main() {\n  verifica(orario(3725), '1:02:05');\n  verifica(orario(59), '0:00:59');\n  verifica(orario(36000), '10:00:00');\n  print('✅ Puntuale');\n}\n\nvoid verifica(Object? ottenuto, Object? atteso) {\n  if (ottenuto != atteso) {\n    throw StateError('Atteso \"$atteso\", ottenuto \"$ottenuto\"');\n  }\n}\n",
+        "solution": "String orario(int secondi) {\n  final ore = secondi ~/ 3600;\n  final minuti = '${secondi % 3600 ~/ 60}'.padLeft(2, '0');\n  final resto = '${secondi % 60}'.padLeft(2, '0');\n  return '$ore:$minuti:$resto';\n}\n\nvoid main() {\n  verifica(orario(3725), '1:02:05');\n  verifica(orario(59), '0:00:59');\n  verifica(orario(36000), '10:00:00');\n  print('✅ Puntuale');\n}\n\nvoid verifica(Object? ottenuto, Object? atteso) {\n  if (ottenuto != atteso) {\n    throw StateError('Atteso \"$atteso\", ottenuto \"$ottenuto\"');\n  }\n}\n"
+      }
+    },
+    {
+      "id": "02-09",
+      "title": "Null safety a fondo",
+      "goal": "Scegliere lo strumento giusto quando un valore può mancare, e capire dove si trovano `Object?` e `Never` tra i tipi.",
+      "bookSections": [
+        "2.D1",
+        "2.D1.1"
+      ],
+      "bookPages": "57-64",
+      "steps": [
+        {
+          "title": "int non accetta null, int? sì",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "In passato `null` era valido per qualunque tipo. Una funzione che chiedeva un `int` poteva ricevere `null` e interrompersi a metà di un calcolo, e per evitarlo bisognava riempire il codice di `if`.\n\nOggi `null` esiste ancora, ed è il modo giusto di indicare un valore assente, ma è ammesso solo dove scrivi `?`."
+            },
+            {
+              "type": "details",
+              "title": "Che cosa è cambiato nel sistema dei tipi?",
+              "text": "Prima di Dart 2.12 il tipo `Null` era sottotipo di tutti gli altri, e quindi valido ovunque. La null safety lo ha **spostato fuori** dal ramo di `Object`.\n\n`int?` è il tipo che contiene gli `int` e `null`. Di conseguenza puoi usare un `int` come `int?`, mentre il contrario non è possibile.\n\nL'unica eccezione è `dynamic`, che accetta tutto. Da Dart 3 queste regole non si possono più disattivare."
+            }
+          ],
+          "question": {
+            "question": "Che cosa succede?",
+            "options": [
+              "Stampa `0`",
+              "Parte, e si ferma sulla moltiplicazione",
+              "Non compila: `null` non è un `int`"
+            ],
+            "answer": 2,
+            "explanation": "L'errore compare mentre scrivi, nel punto in cui passi `null`. Prima della null safety il codice compilava, e l'errore arrivava a runtime dentro la funzione.",
+            "code": "int doppio(int n) => n * 2;\n\nvoid main() {\n  print(doppio(null));\n}\n"
+          }
+        },
+        {
+          "title": "Quattro strumenti per un valore che manca",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Su un `String?` puoi usare solo i membri che anche `null` possiede: `==`, `hashCode`, `toString()` e `runtimeType`. Per usare gli altri devi prima gestire il `null` con uno di questi strumenti."
+            },
+            {
+              "type": "table",
+              "headers": [
+                "Strumento",
+                "Che cosa fa",
+                "Quando"
+              ],
+              "rows": [
+                [
+                  "`if (x != null)`",
+                  "nel blocco `x` c'è di sicuro",
+                  "devi fare qualcosa con il valore"
+                ],
+                [
+                  "`x?.membro`",
+                  "se `x` è `null` salta tutto e dà `null`",
+                  "va bene che il risultato manchi"
+                ],
+                [
+                  "`x ?? riserva`",
+                  "se `x` è `null` usa la riserva",
+                  "esiste un valore sensato"
+                ],
+                [
+                  "`x!`",
+                  "dichiara che non è `null`",
+                  "ne sei certo, ma il compilatore non può saperlo"
+                ]
+              ]
+            }
+          ],
+          "question": {
+            "question": "Se il testo manca, la risposta è 0. Che cosa va nel buco?",
+            "options": [
+              "`s.length`",
+              "`s?.length ?? 0`",
+              "`s?.length`"
+            ],
+            "answer": 1,
+            "explanation": "`s.length` non compila, perché `s` può mancare. `s?.length` da solo può restituire `null`, mentre la funzione deve restituire un `int`. Con `?? 0` il risultato è sempre un numero.",
+            "code": "int lettere(String? s) => ___;\n"
+          }
+        },
+        {
+          "title": "?. salta tutto quello che segue",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Se il valore manca, `?.` salta tutta la catena che segue, e non solo il primo membro."
+            },
+            {
+              "type": "code",
+              "title": "Cercare un numero che non c'è",
+              "runtime": "dart",
+              "code": "String? cercaTelefono(String nome) =>\n    {'Ada': '555-0101'}[nome];\n\nvoid main() {\n  final telefono = cercaTelefono('Bruno');\n  // print(telefono.length);\n  // Errore: telefono potrebbe essere null.\n\n  if (telefono != null) {\n    print(telefono.length);\n  } else {\n    print('Nessun numero');\n  }\n\n  // Se telefono è null, si salta anche isEven.\n  print(telefono?.length.isEven); // null\n  print(telefono ?? 'non disponibile');\n  print((telefono?.length ?? 0) + 1); // 1\n\n  final diAda = cercaTelefono('Ada')!; // Ada c'è di sicuro\n  print(diAda.length);\n}\n",
+              "focus": "  // Se telefono è null, si salta anche isEven.\n  print(telefono?.length.isEven); // null\n  print(telefono ?? 'non disponibile');\n  print((telefono?.length ?? 0) + 1); // 1\n\n  final diAda = cercaTelefono('Ada')!; // Ada c'è di sicuro\n  print(diAda.length);"
+            },
+            {
+              "type": "note",
+              "text": "Ogni `!` è un punto in cui il programma può fermarsi. Se ne scrivi molti, cerca la causa più a monte: potresti avere un tipo nullable che non dovrebbe esserlo, o un controllo fatto troppo tardi."
+            }
+          ],
+          "question": {
+            "question": "Che cosa stampa?",
+            "options": [
+              "`false / nessun numero`",
+              "`null / nessun numero`",
+              "Niente: `isEven` lancia un'eccezione"
+            ],
+            "answer": 1,
+            "explanation": "Quando il telefono manca viene saltato anche `isEven`, e il risultato è `null`. Nella seconda riga `??` usa il valore di riserva.",
+            "code": "String? cercaTelefono() => null;\n\nvoid main() {\n  print(cercaTelefono()?.length.isEven);\n  print(cercaTelefono() ?? 'nessun numero');\n}\n"
+          }
+        },
+        {
+          "title": "Dopo il controllo il tipo si restringe",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Se hai una variabile `String? x`, dentro un `if (x != null)` il compilatore la tratta come `String`, senza `?`. Questo meccanismo si chiama **promozione**.\n\nFunziona se il compilatore è sicuro che il valore non cambi tra il controllo e l'uso. Con una variabile locale succede quasi sempre. Un campo invece deve essere `final` e privato, cioè con un `_` davanti al nome."
+            },
+            {
+              "type": "code",
+              "title": "Un campo privato e final si promuove",
+              "runtime": "dart",
+              "code": "class Ospite {\n  Ospite(this._allergia, {this.tavolo});\n\n  final String? _allergia; // privato e final\n  int? tavolo; // pubblico e modificabile\n\n  String scheda() {\n    final righe = <String>[];\n    if (_allergia != null) {\n      righe.add('Allergia: ${_allergia.toUpperCase()}');\n    }\n\n    // if (tavolo != null) righe.add('${tavolo + 1}');\n    // Errore: tavolo potrebbe cambiare nel frattempo.\n    final tavolo = this.tavolo; // copia locale\n    if (tavolo != null) righe.add('Fila ${tavolo ~/ 10}');\n\n    return righe.join(', ');\n  }\n}\n\nvoid main() {\n  print(Ospite('noci', tavolo: 34).scheda());\n  print(Ospite(null, tavolo: 7).scheda());\n}\n",
+              "focus": "class Ospite {\n  Ospite(this._allergia, {this.tavolo});\n\n  final String? _allergia; // privato e final\n  int? tavolo; // pubblico e modificabile\n\n  String scheda() {\n    final righe = <String>[];\n    if (_allergia != null) {\n      righe.add('Allergia: ${_allergia.toUpperCase()}');\n    }"
+            },
+            {
+              "type": "details",
+              "title": "Un campo privato e final si promuove sempre?",
+              "text": "Quasi sempre. Non succede se nella stessa libreria un'altra classe ha un getter, o un campo modificabile, con lo stesso nome."
+            }
+          ],
+          "question": {
+            "question": "Che cosa succede con `fila()`?",
+            "options": [
+              "Non compila: `tavolo` potrebbe cambiare nel frattempo",
+              "Restituisce la fila, o 0 se manca il tavolo",
+              "Lancia un'eccezione se manca il tavolo"
+            ],
+            "answer": 0,
+            "explanation": "Il campo è modificabile, e una sottoclasse potrebbe persino sostituirlo con un getter. Il compilatore non può garantire che il valore resti lo stesso, quindi non promuove il tipo.",
+            "code": "class Ospite {\n  int? tavolo;\n\n  int fila() {\n    if (tavolo == null) return 0;\n    return tavolo ~/ 10;\n  }\n}\n"
+          }
+        },
+        {
+          "title": "Se un campo non si promuove, copialo",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Se il campo può cambiare, copialo in una variabile locale e controlla quella. Nessun altro codice può modificare la copia, quindi il compilatore la promuove."
+            },
+            {
+              "type": "code",
+              "title": "La copia locale di tavolo",
+              "runtime": "dart",
+              "code": "class Ospite {\n  Ospite(this._allergia, {this.tavolo});\n\n  final String? _allergia; // privato e final\n  int? tavolo; // pubblico e modificabile\n\n  String scheda() {\n    final righe = <String>[];\n    if (_allergia != null) {\n      righe.add('Allergia: ${_allergia.toUpperCase()}');\n    }\n\n    // if (tavolo != null) righe.add('${tavolo + 1}');\n    // Errore: tavolo potrebbe cambiare nel frattempo.\n    final tavolo = this.tavolo; // copia locale\n    if (tavolo != null) righe.add('Fila ${tavolo ~/ 10}');\n\n    return righe.join(', ');\n  }\n}\n\nvoid main() {\n  print(Ospite('noci', tavolo: 34).scheda());\n  print(Ospite(null, tavolo: 7).scheda());\n}\n",
+              "focus": "    // if (tavolo != null) righe.add('${tavolo + 1}');\n    // Errore: tavolo potrebbe cambiare nel frattempo.\n    final tavolo = this.tavolo; // copia locale\n    if (tavolo != null) righe.add('Fila ${tavolo ~/ 10}');\n\n    return righe.join(', ');"
+            }
+          ],
+          "question": {
+            "question": "Che cosa va nel buco?",
+            "options": [
+              "`tavolo`",
+              "`tavolo!`",
+              "`this.tavolo`"
+            ],
+            "answer": 2,
+            "explanation": "`this.tavolo` è il campo. Senza `this` il nome indica la variabile locale che stai creando, e non puoi leggerla prima che sia stata dichiarata.",
+            "code": "class Ospite {\n  int? tavolo;\n\n  int fila() {\n    final tavolo = ___;\n    if (tavolo == null) return 0;\n    return tavolo ~/ 10;\n  }\n}\n"
+          }
+        },
+        {
+          "title": "Object? in cima, Never in fondo",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Possiamo immaginare i tipi disposti in una piramide:\n\n- in cima c'è `Object?`, che accetta qualsiasi valore, anche `null`\n- `Object` accetta qualsiasi valore **tranne** `null`\n- in fondo c'è `Never`, che è sottotipo di tutti gli altri e non ha nessun valore"
+            },
+            {
+              "type": "details",
+              "title": "A che cosa servono una cima e un fondo?",
+              "text": "Servono all'inferenza. Con un tipo sopra a tutti gli altri e uno sotto a tutti, due tipi qualsiasi hanno sempre un tipo in comune."
+            }
+          ],
+          "question": {
+            "question": "Una variabile deve accettare un numero, un testo o `null`. Che cosa va nel buco?",
+            "options": [
+              "`Object?`",
+              "`Object`",
+              "`Never`"
+            ],
+            "answer": 0,
+            "explanation": "`Object` accetta numeri e testi, perché in Dart sono oggetti anche loro, ma non accetta `null`. A una variabile `Never` non si può assegnare nessun valore.",
+            "code": "void main() {\n  ___ risposta = 42;\n  risposta = 'quarantadue';\n  risposta = null;\n  print(risposta);\n}\n"
+          }
+        },
+        {
+          "title": "Never indica una funzione che non ritorna",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "`Never` ti servirà di rado. È utile come tipo di ritorno di una funzione che lancia **sempre** un'eccezione, o che non finisce mai: il compilatore sa che dopo la chiamata l'esecuzione non prosegue, e ne tiene conto nella promozione. Anche `throw` è un'espressione di tipo `Never`."
+            },
+            {
+              "type": "code",
+              "title": "Never aiuta la promozione",
+              "runtime": "dart",
+              "code": "Never rifiuta(String motivo) => throw FormatException(motivo);\n\nint leggiEta(String? testo) {\n  if (testo == null) rifiuta('Manca il testo');\n  // Qui testo è una String: il caso null si è fermato sopra.\n  return int.tryParse(testo) ?? rifiuta('\"$testo\" non va bene');\n}\n\nvoid main() {\n  print(leggiEta('36'));\n  try {\n    leggiEta(null);\n  } on FormatException catch (errore) {\n    print(errore.message);\n  }\n\n  Object? qualsiasi = null; // ok\n  // Object qualcosa = null; // Errore: Object esclude null.\n  print(qualsiasi);\n}\n",
+              "focus": "Never rifiuta(String motivo) => throw FormatException(motivo);\n\nint leggiEta(String? testo) {\n  if (testo == null) rifiuta('Manca il testo');\n  // Qui testo è una String: il caso null si è fermato sopra.\n  return int.tryParse(testo) ?? rifiuta('\"$testo\" non va bene');\n}"
+            }
+          ],
+          "question": {
+            "question": "`testo` deve diventare una `String` dopo l'`if`. Che cosa va nel buco?",
+            "options": [
+              "`void`",
+              "`Never`",
+              "`Null`"
+            ],
+            "answer": 1,
+            "explanation": "Con `Never` il caso `null` si ferma lì, e nella riga successiva `testo` ha di sicuro un valore. Con `void` la funzione potrebbe ritornare, e `int.parse(testo)` non compila.",
+            "code": "___ rifiuta(String motivo) => throw FormatException(motivo);\n\nint leggiEta(String? testo) {\n  if (testo == null) rifiuta('Manca il testo');\n  return int.parse(testo);\n}\n"
+          }
+        }
+      ],
+      "takeaways": [
+        "`null` è ammesso solo dove scrivi `?`.",
+        "`?.` salta il resto della catena, `??` fornisce una riserva, `!` può lanciare un'eccezione.",
+        "Si promuovono le variabili locali e i campi privati `final`. Gli altri campi vanno copiati in una variabile locale.",
+        "`Object?` è in cima alla gerarchia dei tipi, `Never` in fondo."
+      ],
+      "updates": [
+        {
+          "kind": "added",
+          "since": "Dart 3.2",
+          "text": "I campi privati e `final` ora si promuovono dopo un controllo, come le variabili locali. Con la versione del libro serviva sempre una copia locale o un `!`.",
+          "url": "https://github.com/dart-lang/sdk/blob/main/CHANGELOG.md#320---2023-11-15"
+        },
+        {
+          "kind": "changed",
+          "since": "Dart 3.9",
+          "text": "L'analisi del flusso presuppone che tutto il programma sia null safe, quindi promozioni e codice irraggiungibile vengono calcolati con più precisione. Aggiornando un vecchio progetto potresti vedere nuovi avvisi `dead_code`.",
+          "url": "https://github.com/dart-lang/sdk/blob/main/CHANGELOG.md#390"
+        }
+      ],
+      "exercise": {
+        "prompt": "Completa `iniziale`, che restituisce la prima lettera della città del cliente, in maiuscolo. Se manca il cliente, l'indirizzo o la città, restituisce `?`.\n\nUna città, quando c'è, non è mai vuota. Bastano `?.` e `??`, senza usare `if` né `!`.",
+        "runtime": "dart",
+        "starter": "class Indirizzo {\n  Indirizzo({this.citta});\n  final String? citta;\n}\n\nclass Cliente {\n  Cliente({this.indirizzo});\n  final Indirizzo? indirizzo;\n}\n\nString iniziale(Cliente? cliente) {\n  // Scrivi qui.\n  throw UnimplementedError('Completa iniziale');\n}\n\nvoid main() {\n  final completo = Cliente(indirizzo: Indirizzo(citta: 'bari'));\n  verifica(iniziale(completo), 'B');\n  verifica(iniziale(Cliente(indirizzo: Indirizzo())), '?');\n  verifica(iniziale(Cliente()), '?');\n  verifica(iniziale(null), '?');\n  print('✅ Nessun null fuori posto');\n}\n\nvoid verifica(Object? ottenuto, Object? atteso) {\n  if (ottenuto != atteso) {\n    throw StateError('Atteso \"$atteso\", ottenuto \"$ottenuto\"');\n  }\n}\n",
+        "solution": "class Indirizzo {\n  Indirizzo({this.citta});\n  final String? citta;\n}\n\nclass Cliente {\n  Cliente({this.indirizzo});\n  final Indirizzo? indirizzo;\n}\n\nString iniziale(Cliente? cliente) {\n  return cliente?.indirizzo?.citta?[0].toUpperCase() ?? '?';\n}\n\nvoid main() {\n  final completo = Cliente(indirizzo: Indirizzo(citta: 'bari'));\n  verifica(iniziale(completo), 'B');\n  verifica(iniziale(Cliente(indirizzo: Indirizzo())), '?');\n  verifica(iniziale(Cliente()), '?');\n  verifica(iniziale(null), '?');\n  print('✅ Nessun null fuori posto');\n}\n\nvoid verifica(Object? ottenuto, Object? atteso) {\n  if (ottenuto != atteso) {\n    throw StateError('Atteso \"$atteso\", ottenuto \"$ottenuto\"');\n  }\n}\n"
+      }
+    }
+  ]
+}

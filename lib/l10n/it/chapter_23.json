@@ -1,0 +1,2291 @@
+{
+  "number": 23,
+  "title": "Dialogare con la piattaforma",
+  "summary": "Adattarsi al sistema, usare i plugin ufficiali e scrivere i propri: canali, plugin federati, FFI e Pigeon.",
+  "lessons": [
+    {
+      "id": "23-01",
+      "title": "Cosa si adatta da solo alla piattaforma",
+      "goal": "Sapere che cosa Flutter adatta da solo ad Android, iOS e desktop, e che cosa devi adattare tu.",
+      "bookSections": [
+        "23.1"
+      ],
+      "bookPages": "769-772",
+      "steps": [
+        {
+          "title": "Flutter riproduce i comportamenti della piattaforma",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Su iPhone si torna indietro trascinando dal bordo dello schermo, mentre su Android una lista si stira quando arriva alla fine. Gli utenti sono abituati a questi comportamenti, e se mancano l'app sembra \"strana\".\n\nFlutter ne riproduce molti da solo, senza che tu debba scrivere codice."
+            },
+            {
+              "type": "table",
+              "headers": [
+                "Comportamento",
+                "Android",
+                "iOS",
+                "Desktop"
+              ],
+              "rows": [
+                [
+                  "Cambio pagina",
+                  "segue il gesto indietro di sistema, altrimenti dissolvenza",
+                  "scorre da destra, indietro dal bordo",
+                  "macOS come iOS; Windows e Linux con zoom"
+                ],
+                [
+                  "Fine della lista",
+                  "il contenuto si stira",
+                  "rimbalzo",
+                  "macOS rimbalza; Windows e Linux si fermano"
+                ],
+                [
+                  "Barra di scorrimento",
+                  "no",
+                  "no",
+                  "compare da sola"
+                ],
+                [
+                  "Tocco sulla barra di stato",
+                  "nulla",
+                  "torna in cima",
+                  "non c'è"
+                ],
+                [
+                  "Carattere di default",
+                  "Roboto",
+                  "San Francisco",
+                  "San Francisco su macOS, Segoe UI su Windows"
+                ],
+                [
+                  "Icona indietro",
+                  "freccia",
+                  "freccia senza asta",
+                  "macOS come iOS"
+                ]
+              ]
+            }
+          ],
+          "question": {
+            "question": "L'utente arriva in fondo alla tua lista e continua a trascinare. Non hai scritto codice particolare. Che cosa fa la lista su iPhone?",
+            "options": [
+              "Si ferma di colpo",
+              "Rimbalza",
+              "Si stira, come su Android"
+            ],
+            "answer": 1,
+            "explanation": "Il rimbalzo è il comportamento tipico di iOS, e Flutter lo sceglie da solo. Su Android la stessa lista si stira."
+          }
+        },
+        {
+          "title": "Il tema può simulare un'altra piattaforma",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Quasi tutti questi comportamenti dipendono da `Theme.of(context).platform`. Il valore di default è la piattaforma vera, ma puoi **sovrascriverlo** per vedere l'altra versione dell'app senza cambiare telefono."
+            },
+            {
+              "type": "note",
+              "text": "Premi **Prova**, cambia piattaforma, apri la seconda pagina e trascina la lista oltre il fondo. Usa un dito, perché di default il mouse non trascina le liste."
+            },
+            {
+              "type": "code",
+              "title": "La piattaforma si imposta nel tema",
+              "runtime": "flutter",
+              "code": "import 'package:material_ui/material_ui.dart';\n\nvoid main() => runApp(const PlatformDemo());\n\nclass PlatformDemo extends StatefulWidget {\n  const PlatformDemo({super.key});\n\n  @override\n  State<PlatformDemo> createState() => _PlatformDemoState();\n}\n\nclass _PlatformDemoState extends State<PlatformDemo> {\n  var _platform = TargetPlatform.android;\n  var _on = true;\n\n  @override\n  Widget build(BuildContext context) => MaterialApp(\n    theme: ThemeData(platform: _platform),\n    home: Scaffold(\n      appBar: AppBar(title: Text('Finta ${_platform.name}')),\n      body: ListView(\n        children: [\n          for (final platform in const [\n            TargetPlatform.android,\n            TargetPlatform.iOS,\n            TargetPlatform.linux,\n          ])\n            ListTile(\n              title: Text(platform.name),\n              selected: platform == _platform,\n              onTap: () => setState(() => _platform = platform),\n            ),\n          const Divider(),\n          SwitchListTile.adaptive(\n            title: const Text('Interruttore adattivo'),\n            value: _on,\n            onChanged: (value) => setState(() => _on = value),\n          ),\n          Builder(\n            builder: (context) => ListTile(\n              title: const Text('Apri una pagina'),\n              trailing: const Icon(Icons.chevron_right),\n              onTap: () => Navigator.of(context).push(\n                MaterialPageRoute<void>(\n                  builder: (_) => Scaffold(appBar: AppBar()),\n                ),\n              ),\n            ),\n          ),\n          for (var i = 1; i <= 20; i++)\n            ListTile(title: Text('Riga $i')),\n        ],\n      ),\n    ),\n  );\n}\n",
+              "focus": "  Widget build(BuildContext context) => MaterialApp(\n    theme: ThemeData(platform: _platform),\n    home: Scaffold(\n      appBar: AppBar(title: Text('Finta ${_platform.name}')),\n      body: ListView(\n        children: [\n          for (final platform in const [\n            TargetPlatform.android,\n            TargetPlatform.iOS,\n            TargetPlatform.linux,\n          ])\n            ListTile(\n              title: Text(platform.name),\n              selected: platform == _platform,\n              onTap: () => setState(() => _platform = platform),\n            ),"
+            },
+            {
+              "type": "details",
+              "title": "C'è qualcosa che non segue il tema?",
+              "text": "Sì, due cose:\n\n- `Icons.adaptive` usa sempre la piattaforma reale;\n- nel browser l'icona indietro è una freccia intera, anche con iOS."
+            }
+          ],
+          "question": {
+            "question": "Hai un telefono Android e vuoi vedere come si comporta la tua app su iPhone. Che cosa va nel buco?",
+            "options": [
+              "`platform: TargetPlatform.iOS`",
+              "`useMaterial3: false`",
+              "`brightness: Brightness.light`"
+            ],
+            "answer": 0,
+            "explanation": "Scorrimento, transizioni e widget adattivi leggono la piattaforma dal tema. Non serve cambiare libreria con `CupertinoApp`, e `Platform.isIOS` è in sola lettura.",
+            "code": "final theme = ThemeData(___);\n"
+          }
+        },
+        {
+          "title": "adaptive sceglie l'aspetto dei controlli",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Alcuni controlli hanno un aspetto riconoscibile, che cambia da una piattaforma all'altra. Un interruttore, per esempio, su iPhone ha un'altra forma. Il costruttore `.adaptive` sceglie quella giusta.\n\nCon il costruttore normale l'aspetto resta Material ovunque, e anche questa può essere una scelta valida."
+            },
+            {
+              "type": "code",
+              "title": "Lo stesso interruttore, due aspetti",
+              "runtime": "flutter",
+              "code": "import 'package:material_ui/material_ui.dart';\n\nvoid main() => runApp(const PlatformDemo());\n\nclass PlatformDemo extends StatefulWidget {\n  const PlatformDemo({super.key});\n\n  @override\n  State<PlatformDemo> createState() => _PlatformDemoState();\n}\n\nclass _PlatformDemoState extends State<PlatformDemo> {\n  var _platform = TargetPlatform.android;\n  var _on = true;\n\n  @override\n  Widget build(BuildContext context) => MaterialApp(\n    theme: ThemeData(platform: _platform),\n    home: Scaffold(\n      appBar: AppBar(title: Text('Finta ${_platform.name}')),\n      body: ListView(\n        children: [\n          for (final platform in const [\n            TargetPlatform.android,\n            TargetPlatform.iOS,\n            TargetPlatform.linux,\n          ])\n            ListTile(\n              title: Text(platform.name),\n              selected: platform == _platform,\n              onTap: () => setState(() => _platform = platform),\n            ),\n          const Divider(),\n          SwitchListTile.adaptive(\n            title: const Text('Interruttore adattivo'),\n            value: _on,\n            onChanged: (value) => setState(() => _on = value),\n          ),\n          Builder(\n            builder: (context) => ListTile(\n              title: const Text('Apri una pagina'),\n              trailing: const Icon(Icons.chevron_right),\n              onTap: () => Navigator.of(context).push(\n                MaterialPageRoute<void>(\n                  builder: (_) => Scaffold(appBar: AppBar()),\n                ),\n              ),\n            ),\n          ),\n          for (var i = 1; i <= 20; i++)\n            ListTile(title: Text('Riga $i')),\n        ],\n      ),\n    ),\n  );\n}\n",
+              "focus": "          SwitchListTile.adaptive(\n            title: const Text('Interruttore adattivo'),\n            value: _on,\n            onChanged: (value) => setState(() => _on = value),\n          ),"
+            },
+            {
+              "type": "details",
+              "title": "Quali widget hanno .adaptive?",
+              "text": "`Switch`, `Slider`, `Checkbox`, `Radio`, `CircularProgressIndicator`, `RefreshIndicator` e `AlertDialog`."
+            }
+          ],
+          "question": {
+            "question": "Come appare questo interruttore su un iPhone?",
+            "options": [
+              "Come quello nativo di iOS",
+              "Non appare: `Switch` esiste solo su Android",
+              "Come quello Material"
+            ],
+            "answer": 2,
+            "explanation": "Solo `Switch.adaptive` cambia aspetto. Il costruttore normale disegna sempre un interruttore Material, che su iOS funziona senza problemi.",
+            "code": "Widget toggle(bool on, ValueChanged<bool> onChanged) =>\n    Switch(value: on, onChanged: onChanged);\n"
+          }
+        },
+        {
+          "title": "La struttura dipende dallo spazio disponibile",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "La larghezza delle colonne, i menu, le scorciatoie e la posizione della navigazione **non** si adattano da soli.\n\nPer deciderli guarda lo spazio disponibile e non il nome del sistema, perché una finestra desktop può essere stretta e un tablet largo."
+            },
+            {
+              "type": "note",
+              "text": "Senza un mouse, un `MouseRegion` non riceve nulla. Se mostri qualcosa al passaggio del puntatore, offri anche un altro modo per raggiungerlo."
+            }
+          ],
+          "question": {
+            "question": "La tua app gira su iPad, desktop e web. In base a che cosa scegli tra una e due colonne?",
+            "options": [
+              "`defaultTargetPlatform`",
+              "La larghezza disponibile",
+              "`kIsWeb`"
+            ],
+            "answer": 1,
+            "explanation": "Le colonne hanno bisogno di spazio, e il nome del sistema non dice quanto ce n'è. La piattaforma serve invece per scegliere gesti e controlli."
+          }
+        },
+        {
+          "title": "Leggi la piattaforma dal tema",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "A volte devi sapere su quale piattaforma gira l'app. Dentro un widget puoi leggerla con `Theme.of(context).platform`, fuori con `defaultTargetPlatform`.\n\nEvita la classe `Platform` di `dart:io`, perché sul web non funziona e nei test non si può cambiare."
+            }
+          ],
+          "question": {
+            "question": "Che cosa va al posto del buco?",
+            "options": [
+              "`Platform.operatingSystem`",
+              "`kIsWeb`",
+              "`Theme.of(context).platform`"
+            ],
+            "answer": 2,
+            "explanation": "Abbiamo un `context`, quindi leggiamo la piattaforma dal tema, che tiene conto anche di quella simulata. `Platform` restituirebbe una stringa, e nel browser lancerebbe un errore.",
+            "code": "String backLabel(BuildContext context) => switch (___) {\n  TargetPlatform.iOS || TargetPlatform.macOS => 'Indietro',\n  _ => 'Torna alla pagina precedente',\n};\n"
+          }
+        },
+        {
+          "title": "Il tema associa una transizione alla piattaforma",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Se vuoi la stessa transizione ovunque, puoi impostarla nel tema con una mappa, che associa a ogni piattaforma la sua animazione.\n\nLe piattaforme che mancano dalla mappa usano lo **zoom**, macOS compreso. L'unica eccezione è iOS, che mantiene comunque il suo scorrimento."
+            },
+            {
+              "type": "code",
+              "title": "Dissolvenza in avanti su tre piattaforme",
+              "runtime": "none",
+              "code": "import 'package:material_ui/material_ui.dart';\n\nfinal theme = ThemeData(\n  pageTransitionsTheme: const PageTransitionsTheme(\n    builders: {\n      // Chi manca dalla mappa usa lo zoom, macOS compreso.\n      // Solo iOS mantiene comunque lo scorrimento.\n      TargetPlatform.android: FadeForwardsPageTransitionsBuilder(),\n      TargetPlatform.windows: FadeForwardsPageTransitionsBuilder(),\n      TargetPlatform.linux: FadeForwardsPageTransitionsBuilder(),\n    },\n  ),\n);\n",
+              "focus": "final theme = ThemeData(\n  pageTransitionsTheme: const PageTransitionsTheme(\n    builders: {\n      // Chi manca dalla mappa usa lo zoom, macOS compreso.\n      // Solo iOS mantiene comunque lo scorrimento.\n      TargetPlatform.android: FadeForwardsPageTransitionsBuilder(),\n      TargetPlatform.windows: FadeForwardsPageTransitionsBuilder(),\n      TargetPlatform.linux: FadeForwardsPageTransitionsBuilder(),\n    },\n  ),\n);"
+            }
+          ],
+          "question": {
+            "question": "Nella mappa metti soltanto `TargetPlatform.android`. Come cambia pagina la stessa app su Windows?",
+            "options": [
+              "Con uno zoom",
+              "Come Android",
+              "Senza animazione"
+            ],
+            "answer": 0,
+            "explanation": "La transizione di Android non si estende alle altre piattaforme, e quelle che mancano usano lo zoom. Per avere la stessa su Windows, aggiungi anche `TargetPlatform.windows`."
+          }
+        },
+        {
+          "title": "Usa la vibrazione solo quando serve",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Anche la vibrazione segue le regole del dispositivo, e si attiva con `HapticFeedback`. Conviene usarla con parsimonia, perché se tutto vibra l'utente non capisce più che cosa significa."
+            },
+            {
+              "type": "table",
+              "headers": [
+                "Metodo",
+                "Significato"
+              ],
+              "rows": [
+                [
+                  "`selectionClick`",
+                  "stai scorrendo un selettore"
+                ],
+                [
+                  "`lightImpact`, `mediumImpact`, `heavyImpact`",
+                  "un contatto, da leggero a forte"
+                ],
+                [
+                  "`successNotification`",
+                  "l'azione è riuscita"
+                ],
+                [
+                  "`warningNotification`",
+                  "attenzione"
+                ],
+                [
+                  "`errorNotification`",
+                  "l'azione è fallita"
+                ]
+              ]
+            }
+          ],
+          "question": {
+            "question": "Il pagamento è riuscito. Che cosa va nel buco?",
+            "options": [
+              "`selectionClick`",
+              "`successNotification`",
+              "`heavyImpact`"
+            ],
+            "answer": 1,
+            "explanation": "I tre metodi `…Notification` comunicano l'esito di un'azione. `heavyImpact` simula un contatto forte, e non dice com'è andata.",
+            "code": "Future<void> onPaid() async {\n  await HapticFeedback.___();\n}\n"
+          }
+        }
+      ],
+      "takeaways": [
+        "Transizioni, scorrimento, caratteri e icone si adattano da soli alla piattaforma.",
+        "`.adaptive` cambia l'aspetto dei controlli più riconoscibili.",
+        "Con `ThemeData(platform: ...)` puoi provare il comportamento di un'altra piattaforma.",
+        "La struttura della pagina devi adattarla tu, in base allo spazio."
+      ],
+      "updates": [
+        {
+          "kind": "changed",
+          "since": "Flutter 3.38",
+          "text": "La transizione di default su Android è quella del gesto indietro predittivo, `PredictiveBackPageTransitionsBuilder`, che in alternativa usa una dissolvenza in avanti. Prima era uno zoom.",
+          "url": "https://docs.flutter.dev/release/breaking-changes/default-android-page-transition"
+        },
+        {
+          "kind": "changed",
+          "since": "Flutter 3.16",
+          "text": "Nel libro, su Android, a fine lista compare un alone colorato. Con Material 3, che ora è il default, il contenuto si stira.",
+          "url": "https://pub.dev/documentation/material_ui/latest/material_ui/MaterialScrollBehavior-class.html"
+        },
+        {
+          "kind": "added",
+          "since": "Flutter 3.41",
+          "text": "`HapticFeedback` ha tre nuovi metodi per l'esito di un'azione: `successNotification`, `warningNotification`, `errorNotification`.",
+          "url": "https://docs.flutter.dev/release/release-notes/release-notes-3.41.0"
+        }
+      ],
+      "exercise": {
+        "prompt": "Rendi adattiva la richiesta di conferma `askDelete`. La finestra deve essere in stile iOS se la piattaforma del tema è iOS o macOS, Material negli altri casi.\n\nUsa `showAdaptiveDialog` e `AlertDialog.adaptive`, e dai a ogni pulsante l'aspetto giusto.\n\nPer controllare il risultato, premi \"Elimina\" con \"Fingi iOS\" acceso e poi spento. Si devono aprire due finestre diverse, e sotto deve comparire la risposta scelta.",
+        "runtime": "flutter",
+        "starter": "import 'package:material_ui/material_ui.dart';\n\nvoid main() => runApp(const DeleteApp());\n\n// Da rendere adattiva.\nFuture<bool> askDelete(BuildContext context) async {\n  final answer = await showDialog<bool>(\n    context: context,\n    builder: (context) => AlertDialog(\n      title: const Text('Eliminare la nota?'),\n      actions: [\n        TextButton(\n          onPressed: () => Navigator.of(context).pop(false),\n          child: const Text('No'),\n        ),\n        TextButton(\n          onPressed: () => Navigator.of(context).pop(true),\n          child: const Text('Sì'),\n        ),\n      ],\n    ),\n  );\n  return answer ?? false;\n}\n\nclass DeleteApp extends StatefulWidget {\n  const DeleteApp({super.key});\n\n  @override\n  State<DeleteApp> createState() => _DeleteAppState();\n}\n\nclass _DeleteAppState extends State<DeleteApp> {\n  var _ios = false;\n  var _message = 'Nota intatta';\n\n  Future<void> _delete(BuildContext context) async {\n    final deleted = await askDelete(context);\n    if (!mounted) return;\n    setState(() {\n      _message = deleted ? 'Nota eliminata' : 'Nota intatta';\n    });\n  }\n\n  @override\n  Widget build(BuildContext context) => MaterialApp(\n    theme: ThemeData(\n      platform: _ios ? TargetPlatform.iOS : TargetPlatform.android,\n    ),\n    home: Scaffold(\n      body: Center(\n        child: Builder(\n          builder: (context) => Column(\n            mainAxisSize: MainAxisSize.min,\n            children: [\n              SwitchListTile.adaptive(\n                title: const Text('Fingi iOS'),\n                value: _ios,\n                onChanged: (value) => setState(() => _ios = value),\n              ),\n              FilledButton(\n                onPressed: () => _delete(context),\n                child: const Text('Elimina'),\n              ),\n              Text(_message),\n            ],\n          ),\n        ),\n      ),\n    ),\n  );\n}\n",
+        "solution": "import 'package:cupertino_ui/cupertino_ui.dart';\nimport 'package:material_ui/material_ui.dart';\n\nvoid main() => runApp(const DeleteApp());\n\nFuture<bool> askDelete(BuildContext context) async {\n  final answer = await showAdaptiveDialog<bool>(\n    context: context,\n    builder: (context) => AlertDialog.adaptive(\n      title: const Text('Eliminare la nota?'),\n      actions: const [\n        AnswerButton(label: 'No', answer: false),\n        AnswerButton(label: 'Sì', answer: true),\n      ],\n    ),\n  );\n  return answer ?? false;\n}\n\nclass AnswerButton extends StatelessWidget {\n  const AnswerButton({\n    super.key,\n    required this.label,\n    required this.answer,\n  });\n\n  final String label;\n  final bool answer;\n\n  @override\n  Widget build(BuildContext context) {\n    void close() => Navigator.of(context).pop(answer);\n    return switch (Theme.of(context).platform) {\n      TargetPlatform.iOS || TargetPlatform.macOS =>\n        CupertinoDialogAction(\n          isDestructiveAction: answer,\n          onPressed: close,\n          child: Text(label),\n        ),\n      _ => TextButton(onPressed: close, child: Text(label)),\n    };\n  }\n}\n\nclass DeleteApp extends StatefulWidget {\n  const DeleteApp({super.key});\n\n  @override\n  State<DeleteApp> createState() => _DeleteAppState();\n}\n\nclass _DeleteAppState extends State<DeleteApp> {\n  var _ios = false;\n  var _message = 'Nota intatta';\n\n  Future<void> _delete(BuildContext context) async {\n    final deleted = await askDelete(context);\n    if (!mounted) return;\n    setState(() {\n      _message = deleted ? 'Nota eliminata' : 'Nota intatta';\n    });\n  }\n\n  @override\n  Widget build(BuildContext context) => MaterialApp(\n    theme: ThemeData(\n      platform: _ios ? TargetPlatform.iOS : TargetPlatform.android,\n    ),\n    home: Scaffold(\n      body: Center(\n        child: Builder(\n          builder: (context) => Column(\n            mainAxisSize: MainAxisSize.min,\n            children: [\n              SwitchListTile.adaptive(\n                title: const Text('Fingi iOS'),\n                value: _ios,\n                onChanged: (value) => setState(() => _ios = value),\n              ),\n              FilledButton(\n                onPressed: () => _delete(context),\n                child: const Text('Elimina'),\n              ),\n              Text(_message),\n            ],\n          ),\n        ),\n      ),\n    ),\n  );\n}\n"
+      }
+    },
+    {
+      "id": "23-02",
+      "title": "I plugin ufficiali: fotocamera, video, file",
+      "goal": "Usare le funzioni del dispositivo senza codice nativo, evitando gli errori più comuni.",
+      "bookSections": [
+        "23.1.1"
+      ],
+      "bookPages": "772-776",
+      "steps": [
+        {
+          "title": "Cerca un plugin prima di scrivere codice nativo",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Se ti serve la fotocamera, prima di scrivere codice Kotlin e Swift cerca su pub.dev. Il team Flutter mantiene diversi **plugin**, cioè package che contengono anche la parte nativa e che ti permettono di usare solo Dart.\n\nDevi comunque rispettare le regole del sistema: i permessi, le dichiarazioni nei file di configurazione e la possibilità che l'utente rifiuti."
+            },
+            {
+              "type": "table",
+              "headers": [
+                "Package",
+                "Serve a",
+                "Da ricordare"
+              ],
+              "rows": [
+                [
+                  "`url_launcher`",
+                  "aprire siti, email, telefono, mappe",
+                  "`launchUrl` può restituire `false` o lanciare un'eccezione"
+                ],
+                [
+                  "`camera`",
+                  "anteprima, foto, video",
+                  "permessi, ciclo di vita, solo Android, iOS e web"
+                ],
+                [
+                  "`video_player`",
+                  "riprodurre da asset, file o rete",
+                  "chiamare `initialize()`"
+                ],
+                [
+                  "`file_selector`",
+                  "far scegliere file e cartelle",
+                  "tipi diversi per ogni piattaforma"
+                ],
+                [
+                  "`shared_preferences`",
+                  "salvare piccole impostazioni",
+                  "non per dati importanti o segreti"
+                ]
+              ]
+            }
+          ],
+          "question": {
+            "question": "Un pulsante deve aprire la posta con un messaggio già iniziato. Che cosa usi?",
+            "options": [
+              "Un canale scritto a mano in Kotlin e Swift",
+              "`file_selector`",
+              "`url_launcher`, con un indirizzo `mailto:`"
+            ],
+            "answer": 2,
+            "explanation": "Un indirizzo `mailto:` si apre come un link, e il messaggio viene gestito dall'app di posta. Il codice nativo è già dentro il plugin."
+          }
+        },
+        {
+          "title": "Apri il link e controlla l'esito",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "`launchUrl` può restituire `false` oppure lanciare un'eccezione, e devi gestire tutti e due i casi. Un computer senza telefono, per esempio, non sa aprire un indirizzo `tel:`.\n\nNon conviene controllare prima con `canLaunchUrl`. Se non hai **dichiarato** lo schema nel progetto nativo, restituisce `false` anche quando il link funzionerebbe."
+            },
+            {
+              "type": "code",
+              "title": "Aprire un link e restituire l'esito",
+              "runtime": "none",
+              "code": "import 'package:url_launcher/url_launcher.dart';\n\nUri supportMail(String subject) => Uri(\n  scheme: 'mailto',\n  path: 'aiuto@libreria.dev',\n  query: 'subject=${Uri.encodeComponent(subject)}',\n);\n\n/// Restituisce `false` se nessuna app sa aprire [uri].\nFuture<bool> open(Uri uri) async {\n  try {\n    return await launchUrl(\n      uri,\n      mode: LaunchMode.externalApplication,\n    );\n  } on Exception {\n    return false;\n  }\n}\n",
+              "focus": "/// Restituisce `false` se nessuna app sa aprire [uri].\nFuture<bool> open(Uri uri) async {\n  try {\n    return await launchUrl(\n      uri,\n      mode: LaunchMode.externalApplication,\n    );\n  } on Exception {\n    return false;\n  }\n}"
+            },
+            {
+              "type": "details",
+              "title": "Dove si dichiarano gli schemi, e quali sono?",
+              "text": "Su iOS si dichiarano in `LSApplicationQueriesSchemes`, su Android in `<queries>`.\n\nOltre a `https` e `mailto` ci sono `tel` per telefonare, `sms` per i messaggi e `file` per aprire un file su desktop."
+            }
+          ],
+          "question": {
+            "question": "Su iOS questo pulsante non fa niente, anche se `launchUrl`, da solo, aprirebbe il telefono. Perché?",
+            "options": [
+              "Su iOS `canLaunchUrl` restituisce sempre `false`",
+              "Lo schema `tel` non è dichiarato nel progetto iOS",
+              "Manca un secondo `await`"
+            ],
+            "answer": 1,
+            "explanation": "Su iOS puoi controllare solo gli schemi elencati in `LSApplicationQueriesSchemes`, e per gli altri la risposta è `false`. Conviene chiamare direttamente `launchUrl` e controllare l'esito.",
+            "code": "import 'package:url_launcher/url_launcher.dart';\n\nFuture<void> call(Uri phone) async {\n  if (await canLaunchUrl(phone)) {\n    await launchUrl(phone);\n  }\n}\n"
+          }
+        },
+        {
+          "title": "In un'email lo spazio si scrive %20",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Se prepari l'oggetto di un'email con `queryParameters`, l'utente può leggere \"Ciao+a+tutti\". Succede perché gli spazi vengono sostituiti da un `+`, e molte app di posta lo mostrano così.\n\nPer un `mailto:` devi quindi comporre `query` a mano, codificando i valori con `Uri.encodeComponent`."
+            },
+            {
+              "type": "code",
+              "title": "L'oggetto codificato con encodeComponent",
+              "runtime": "none",
+              "code": "import 'package:url_launcher/url_launcher.dart';\n\nUri supportMail(String subject) => Uri(\n  scheme: 'mailto',\n  path: 'aiuto@libreria.dev',\n  query: 'subject=${Uri.encodeComponent(subject)}',\n);\n\n/// Restituisce `false` se nessuna app sa aprire [uri].\nFuture<bool> open(Uri uri) async {\n  try {\n    return await launchUrl(\n      uri,\n      mode: LaunchMode.externalApplication,\n    );\n  } on Exception {\n    return false;\n  }\n}\n",
+              "focus": "Uri supportMail(String subject) => Uri(\n  scheme: 'mailto',\n  path: 'aiuto@libreria.dev',\n  query: 'subject=${Uri.encodeComponent(subject)}',\n);"
+            }
+          ],
+          "question": {
+            "question": "Che cosa stampa?",
+            "options": [
+              "`mailto:a@b.it?subject=Ciao%20a%20tutti`",
+              "`mailto:a@b.it?subject=Ciao a tutti`",
+              "`mailto:a@b.it?subject=Ciao+a+tutti`"
+            ],
+            "answer": 2,
+            "explanation": "`queryParameters` usa la codifica dei moduli HTML, dove lo spazio diventa un `+`. `Uri.encodeComponent` produrrebbe `%20`, che le app di posta capiscono.",
+            "code": "void main() {\n  final mail = Uri(\n    scheme: 'mailto',\n    path: 'a@b.it',\n    queryParameters: {'subject': 'Ciao a tutti'},\n  );\n  print(mail);\n}\n"
+          }
+        },
+        {
+          "title": "Rilascia la fotocamera dopo averla usata",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "La fotocamera è una sola e serve a molte app. Per usarla la apri con un controller, che alla fine va **rilasciato**.\n\n`initialize()` chiede anche il permesso. Se l'utente lo nega viene lanciata una `CameraException`, e conviene mostrare un messaggio invece di una pagina vuota."
+            },
+            {
+              "type": "note",
+              "text": "Su iOS `Info.plist` deve contenere `NSCameraUsageDescription`, e `NSMicrophoneUsageDescription` per l'audio. Se mancano, il sistema **chiude l'app** alla prima richiesta."
+            },
+            {
+              "type": "code",
+              "title": "Aprire la fotocamera gestendo gli errori",
+              "language": "dart-fragment",
+              "code": "import 'package:camera/camera.dart';\nimport 'package:material_ui/material_ui.dart';\n\nclass CameraPage extends StatefulWidget {\n  const CameraPage({super.key});\n\n  @override\n  State<CameraPage> createState() => _CameraPageState();\n}\n\nclass _CameraPageState extends State<CameraPage>\n    with WidgetsBindingObserver {\n  CameraController? _camera;\n  String? _error;\n  var _opening = false;\n\n  @override\n  void initState() {\n    super.initState();\n    WidgetsBinding.instance.addObserver(this);\n    _open();\n  }\n\n  Future<void> _open() async {\n    if (_opening) return; // vedi didChangeAppLifecycleState\n    _opening = true;\n    CameraController? camera;\n    try {\n      final cameras = await availableCameras();\n      if (cameras.isEmpty) throw CameraException('none', 'Assente');\n      camera = CameraController(cameras.first, .high);\n      await camera.initialize(); // qui chiede i permessi\n      if (!mounted) return await camera.dispose();\n      setState(() => _camera = camera);\n    } on CameraException catch (error) {\n      await camera?.dispose();\n      if (mounted) {\n        setState(() => _error = error.description ?? error.code);\n      }\n    } finally {\n      _opening = false;\n    }\n  }\n\n  @override\n  void didChangeAppLifecycleState(AppLifecycleState state) {\n    final camera = _camera;\n    if (state == .inactive && camera != null) {\n      setState(() => _camera = null);\n      camera.dispose();\n    } else if (state == .resumed && camera == null) {\n      // Arriva anche quando si chiude la richiesta dei permessi:\n      // non aprire due volte, né insistere dopo un rifiuto.\n      if (_error == null) _open();\n    }\n  }\n\n  @override\n  void dispose() {\n    WidgetsBinding.instance.removeObserver(this);\n    _camera?.dispose();\n    super.dispose();\n  }\n\n  @override\n  Widget build(BuildContext context) {\n    final camera = _camera;\n    if (camera == null) return Center(child: Text(_error ?? '…'));\n    return GestureDetector(\n      onTap: () async {\n        final photo = await camera.takePicture();\n        debugPrint(photo.path);\n      },\n      child: CameraPreview(camera),\n    );\n  }\n}\n",
+              "focus": "    CameraController? camera;\n    try {\n      final cameras = await availableCameras();\n      if (cameras.isEmpty) throw CameraException('none', 'Assente');\n      camera = CameraController(cameras.first, .high);\n      await camera.initialize(); // qui chiede i permessi\n      if (!mounted) return await camera.dispose();\n      setState(() => _camera = camera);\n    } on CameraException catch (error) {\n      await camera?.dispose();\n      if (mounted) {\n        setState(() => _error = error.description ?? error.code);\n      }"
+            },
+            {
+              "type": "details",
+              "title": "Come scatto una foto o registro un video?",
+              "text": "`takePicture` restituisce un `XFile`, con il percorso della foto.\n\nPer i filmati si usano `startVideoRecording` e `stopVideoRecording`, che alla fine restituisce il file. L'anteprima è il widget `CameraPreview`."
+            }
+          ],
+          "question": {
+            "question": "Su iPhone l'app si chiude appena apri la pagina della fotocamera, mentre su Android funziona. Che cosa controlli per primo?",
+            "options": [
+              "La descrizione dell'uso in `Info.plist`",
+              "La risoluzione scelta nel controller",
+              "Il `dispose` della pagina"
+            ],
+            "answer": 0,
+            "explanation": "Senza `NSCameraUsageDescription` iOS chiude l'app quando viene chiesto il permesso, quindi in Dart non arriva nemmeno un errore."
+          }
+        },
+        {
+          "title": "In secondo piano, rilascia la fotocamera",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Se l'utente risponde a un messaggio, la tua app va in secondo piano. Il controller **non segue** da solo il ciclo di vita dell'app, quindi la fotocamera resta occupata.\n\nDevi rilasciarla tu quando lo stato diventa `inactive`, e riaprirla quando diventa `resumed`."
+            },
+            {
+              "type": "code",
+              "title": "Rilasciare e riaprire",
+              "language": "dart-fragment",
+              "code": "import 'package:camera/camera.dart';\nimport 'package:material_ui/material_ui.dart';\n\nclass CameraPage extends StatefulWidget {\n  const CameraPage({super.key});\n\n  @override\n  State<CameraPage> createState() => _CameraPageState();\n}\n\nclass _CameraPageState extends State<CameraPage>\n    with WidgetsBindingObserver {\n  CameraController? _camera;\n  String? _error;\n  var _opening = false;\n\n  @override\n  void initState() {\n    super.initState();\n    WidgetsBinding.instance.addObserver(this);\n    _open();\n  }\n\n  Future<void> _open() async {\n    if (_opening) return; // vedi didChangeAppLifecycleState\n    _opening = true;\n    CameraController? camera;\n    try {\n      final cameras = await availableCameras();\n      if (cameras.isEmpty) throw CameraException('none', 'Assente');\n      camera = CameraController(cameras.first, .high);\n      await camera.initialize(); // qui chiede i permessi\n      if (!mounted) return await camera.dispose();\n      setState(() => _camera = camera);\n    } on CameraException catch (error) {\n      await camera?.dispose();\n      if (mounted) {\n        setState(() => _error = error.description ?? error.code);\n      }\n    } finally {\n      _opening = false;\n    }\n  }\n\n  @override\n  void didChangeAppLifecycleState(AppLifecycleState state) {\n    final camera = _camera;\n    if (state == .inactive && camera != null) {\n      setState(() => _camera = null);\n      camera.dispose();\n    } else if (state == .resumed && camera == null) {\n      // Arriva anche quando si chiude la richiesta dei permessi:\n      // non aprire due volte, né insistere dopo un rifiuto.\n      if (_error == null) _open();\n    }\n  }\n\n  @override\n  void dispose() {\n    WidgetsBinding.instance.removeObserver(this);\n    _camera?.dispose();\n    super.dispose();\n  }\n\n  @override\n  Widget build(BuildContext context) {\n    final camera = _camera;\n    if (camera == null) return Center(child: Text(_error ?? '…'));\n    return GestureDetector(\n      onTap: () async {\n        final photo = await camera.takePicture();\n        debugPrint(photo.path);\n      },\n      child: CameraPreview(camera),\n    );\n  }\n}\n",
+              "focus": "  void didChangeAppLifecycleState(AppLifecycleState state) {\n    final camera = _camera;\n    if (state == .inactive && camera != null) {\n      setState(() => _camera = null);\n      camera.dispose();\n    } else if (state == .resumed && camera == null) {\n      // Arriva anche quando si chiude la richiesta dei permessi:\n      // non aprire due volte, né insistere dopo un rifiuto.\n      if (_error == null) _open();\n    }\n  }"
+            },
+            {
+              "type": "details",
+              "title": "Perché controlla _error prima di riaprire?",
+              "text": "`resumed` arriva anche quando si chiude la richiesta dei permessi. Se l'utente ha appena rifiutato, riaprire la fotocamera vorrebbe dire insistere.\n\nNel codice completo, `_opening` evita anche di aprirla due volte insieme."
+            }
+          ],
+          "question": {
+            "question": "L'app va in secondo piano e il tuo codice non fa niente. Chi libera la fotocamera?",
+            "options": [
+              "Il controller, da solo",
+              "Flutter, chiamando `dispose` della pagina",
+              "Nessuno"
+            ],
+            "answer": 2,
+            "explanation": "La pagina esiste ancora, quindi il suo `dispose` non viene chiamato. Per rilasciare la fotocamera serve `didChangeAppLifecycleState`."
+          }
+        },
+        {
+          "title": "Anche un video va inizializzato e rilasciato",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Lo schema è lo stesso della fotocamera. Il controller si crea con `asset`, `file` o `networkUrl`, poi si chiama `initialize()` prima dell'uso e `dispose()` alla fine.\n\nLe proporzioni del video si conoscono solo **dopo** l'inizializzazione, e fino a quel momento conviene mostrare un indicatore."
+            },
+            {
+              "type": "code",
+              "title": "Mostrare il video quando è pronto",
+              "language": "dart-fragment",
+              "code": "import 'package:material_ui/material_ui.dart';\nimport 'package:video_player/video_player.dart';\n\nclass Clip extends StatefulWidget {\n  const Clip(this.url, {super.key});\n\n  final Uri url;\n\n  @override\n  State<Clip> createState() => _ClipState();\n}\n\nclass _ClipState extends State<Clip> {\n  late final _video = VideoPlayerController.networkUrl(widget.url);\n  late final Future<void> _ready = _video.initialize();\n\n  @override\n  void dispose() {\n    _video.dispose();\n    super.dispose();\n  }\n\n  @override\n  Widget build(BuildContext context) => FutureBuilder(\n    future: _ready,\n    builder: (context, snapshot) {\n      if (snapshot.hasError) return const Text('Video assente');\n      if (snapshot.connectionState != .done) {\n        return const CircularProgressIndicator.adaptive();\n      }\n      return GestureDetector(\n        onTap: _video.play,\n        child: AspectRatio(\n          aspectRatio: _video.value.aspectRatio,\n          child: VideoPlayer(_video),\n        ),\n      );\n    },\n  );\n}\n",
+              "focus": "  Widget build(BuildContext context) => FutureBuilder(\n    future: _ready,\n    builder: (context, snapshot) {\n      if (snapshot.hasError) return const Text('Video assente');\n      if (snapshot.connectionState != .done) {\n        return const CircularProgressIndicator.adaptive();\n      }\n      return GestureDetector(\n        onTap: _video.play,\n        child: AspectRatio(\n          aspectRatio: _video.value.aspectRatio,\n          child: VideoPlayer(_video),\n        ),\n      );\n    },"
+            }
+          ],
+          "question": {
+            "question": "Il tuo `VideoPlayer` resta vuoto, ma non ci sono errori. Che cosa controlli per primo?",
+            "options": [
+              "Che `initialize()` sia stato chiamato",
+              "Che il video sia un asset",
+              "Che `play()` sia in `build`"
+            ],
+            "answer": 0,
+            "explanation": "Senza inizializzazione il controller non carica nulla. Chiamare `play()` in `build` creerebbe un altro problema, perché il video ripartirebbe a ogni ricostruzione."
+          }
+        },
+        {
+          "title": "Ogni sistema riconosce i file diversamente",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "`openFile` apre la finestra di sistema, che puoi limitare ad alcuni tipi di file, come le immagini. Windows usa le estensioni e iOS gli UTI, cioè gli identificatori di tipo di Apple. Android capisce anche i MIME.\n\nSe manca il formato che la piattaforma capisce, viene lanciato un `ArgumentError`. In un'app per più piattaforme indicali quindi **tutti**."
+            },
+            {
+              "type": "code",
+              "title": "Lo stesso tipo indicato in tre modi",
+              "language": "dart-fragment",
+              "code": "import 'package:file_selector/file_selector.dart';\nimport 'package:shared_preferences/shared_preferences.dart';\n\nconst _images = XTypeGroup(\n  label: 'Immagini',\n  extensions: ['png', 'jpg'],\n  mimeTypes: ['image/png', 'image/jpeg'],\n  uniformTypeIdentifiers: ['public.png', 'public.jpeg'],\n);\n\nconst _key = 'ultima_copertina';\nfinal _settings = SharedPreferencesAsync();\n\nFuture<XFile?> pickCover() async {\n  final file = await openFile(acceptedTypeGroups: [_images]);\n  if (file == null) return null; // l’utente ha annullato\n  await _settings.setString(_key, file.name);\n  return file;\n}\n\nFuture<String?> lastCover() => _settings.getString(_key);\n",
+              "focus": "const _images = XTypeGroup(\n  label: 'Immagini',\n  extensions: ['png', 'jpg'],\n  mimeTypes: ['image/png', 'image/jpeg'],\n  uniformTypeIdentifiers: ['public.png', 'public.jpeg'],\n);"
+            },
+            {
+              "type": "details",
+              "title": "Posso scegliere più file, o una cartella?",
+              "text": "`openFiles` permette la scelta multipla. `getDirectoryPath` fa scegliere una cartella, ma non è disponibile su iOS e sul web.\n\nSu macOS l'accesso ai file va dichiarato tra gli entitlement dell'app."
+            }
+          ],
+          "question": {
+            "question": "Nel tuo `XTypeGroup` ci sono solo le `extensions`, e su Windows funziona. Che cosa succede su iPhone?",
+            "options": [
+              "Funziona: iOS ricava il tipo dall'estensione",
+              "Mostra tutti i file",
+              "Lancia un `ArgumentError`"
+            ],
+            "answer": 2,
+            "explanation": "iOS legge solo gli UTI, che si indicano in `uniformTypeIdentifiers`. Se mancano non prova a ricavarli dalle estensioni."
+          }
+        },
+        {
+          "title": "shared_preferences va bene solo per le impostazioni",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Vogliamo che l'app ricordi l'ultima copertina scelta. `SharedPreferencesAsync` salva una chiave e un valore, e legge sempre quello aggiornato dal disco.\n\nVa bene per le impostazioni, ma non per password o dati importanti. I valori infatti **non** sono cifrati, e il sistema non garantisce che la scrittura arrivi al disco."
+            },
+            {
+              "type": "code",
+              "title": "Salvare e rileggere",
+              "language": "dart-fragment",
+              "code": "import 'package:file_selector/file_selector.dart';\nimport 'package:shared_preferences/shared_preferences.dart';\n\nconst _images = XTypeGroup(\n  label: 'Immagini',\n  extensions: ['png', 'jpg'],\n  mimeTypes: ['image/png', 'image/jpeg'],\n  uniformTypeIdentifiers: ['public.png', 'public.jpeg'],\n);\n\nconst _key = 'ultima_copertina';\nfinal _settings = SharedPreferencesAsync();\n\nFuture<XFile?> pickCover() async {\n  final file = await openFile(acceptedTypeGroups: [_images]);\n  if (file == null) return null; // l’utente ha annullato\n  await _settings.setString(_key, file.name);\n  return file;\n}\n\nFuture<String?> lastCover() => _settings.getString(_key);\n",
+              "focus": "const _key = 'ultima_copertina';\nfinal _settings = SharedPreferencesAsync();\n\nFuture<XFile?> pickCover() async {\n  final file = await openFile(acceptedTypeGroups: [_images]);\n  if (file == null) return null; // l’utente ha annullato\n  await _settings.setString(_key, file.name);\n  return file;\n}\n\nFuture<String?> lastCover() => _settings.getString(_key);"
+            },
+            {
+              "type": "details",
+              "title": "Che cosa posso salvare, e come cancello?",
+              "text": "Puoi salvare `int`, `double`, `bool`, `String` e `List<String>`.\n\n`remove` cancella una chiave, mentre `clear` le cancella tutte, o solo quelle elencate in `allowList`.\n\nSe ti serve leggere senza `await` puoi usare `SharedPreferencesWithCache`."
+            }
+          ],
+          "question": {
+            "question": "Dove salvi il token di accesso dell'utente?",
+            "options": [
+              "In `shared_preferences`: resta anche dopo il riavvio",
+              "In un archivio cifrato del sistema, con un plugin apposito",
+              "In un asset"
+            ],
+            "answer": 1,
+            "explanation": "Le preferenze sono salvate in file leggibili. Per i segreti esistono Keychain su iOS e Keystore su Android, che puoi usare con plugin dedicati."
+          }
+        }
+      ],
+      "takeaways": [
+        "Prima di scrivere codice nativo cerca un plugin ufficiale, che lo contiene già.",
+        "Fotocamera e video si preparano con `initialize` e si rilasciano con `dispose`.",
+        "Chiama direttamente `launchUrl` e gestisci il caso in cui fallisce, senza controllare prima.",
+        "`shared_preferences` serve per le impostazioni, non per segreti o dati importanti."
+      ],
+      "updates": [
+        {
+          "kind": "added",
+          "since": "shared_preferences 2.3.0",
+          "text": "Il libro usa `SharedPreferences.getInstance()`, che oggi è l'API vecchia e verrà deprecata. Per il codice nuovo ci sono `SharedPreferencesAsync` e `SharedPreferencesWithCache`.",
+          "url": "https://pub.dev/packages/shared_preferences"
+        },
+        {
+          "kind": "deprecated",
+          "since": "video_player 2.7.0",
+          "text": "`VideoPlayerController.network`, che riceve una stringa, è deprecato. Al suo posto usa `networkUrl` con un `Uri`.",
+          "url": "https://pub.dev/packages/video_player/changelog"
+        },
+        {
+          "kind": "changed",
+          "since": "camera 0.11.0",
+          "text": "Su Android il plugin usa CameraX, che supporta più dispositivi della vecchia implementazione.",
+          "url": "https://pub.dev/packages/camera/changelog"
+        }
+      ],
+      "exercise": {
+        "prompt": "Scrivi `mailLink`, che costruisce un indirizzo `mailto:` da passare a `launchUrl`.\n\n- Oggetto e testo possono contenere spazi, accenti e `&`.\n- Un campo vuoto non deve comparire.\n\nRicorda che con il parametro `queryParameters` di `Uri` gli spazi diventano `+`, e molte app di posta li mostrano così. Quando è giusta, compare ✅.",
+        "runtime": "dart",
+        "starter": "Uri mailLink(String to, {String subject = '', String body = ''}) {\n  throw UnimplementedError();\n}\n\nvoid main() {\n  void check(Uri uri, String want) {\n    if (uri.toString() != want) {\n      throw StateError('Atteso $want\\nottenuto $uri');\n    }\n  }\n\n  check(mailLink('a@b.it'), 'mailto:a@b.it');\n  check(\n    mailLink('a@b.it', subject: 'Ciao a tutti'),\n    'mailto:a@b.it?subject=Ciao%20a%20tutti',\n  );\n  check(\n    mailLink('a@b.it', subject: 'Sì & no', body: '1+1=2'),\n    'mailto:a@b.it?subject=S%C3%AC%20%26%20no&body=1%2B1%3D2',\n  );\n  check(mailLink('a@b.it', body: 'x'), 'mailto:a@b.it?body=x');\n  print('✅ Email pronte da aprire');\n}\n",
+        "solution": "Uri mailLink(String to, {String subject = '', String body = ''}) {\n  final fields = {'subject': subject, 'body': body};\n  final query = [\n    for (final MapEntry(:key, :value) in fields.entries)\n      if (value.isNotEmpty) '$key=${Uri.encodeComponent(value)}',\n  ].join('&');\n  return Uri(\n    scheme: 'mailto',\n    path: to,\n    query: query.isEmpty ? null : query,\n  );\n}\n\nvoid main() {\n  void check(Uri uri, String want) {\n    if (uri.toString() != want) {\n      throw StateError('Atteso $want\\nottenuto $uri');\n    }\n  }\n\n  check(mailLink('a@b.it'), 'mailto:a@b.it');\n  check(\n    mailLink('a@b.it', subject: 'Ciao a tutti'),\n    'mailto:a@b.it?subject=Ciao%20a%20tutti',\n  );\n  check(\n    mailLink('a@b.it', subject: 'Sì & no', body: '1+1=2'),\n    'mailto:a@b.it?subject=S%C3%AC%20%26%20no&body=1%2B1%3D2',\n  );\n  check(mailLink('a@b.it', body: 'x'), 'mailto:a@b.it?body=x');\n  print('✅ Email pronte da aprire');\n}\n"
+      }
+    },
+    {
+      "id": "23-03",
+      "title": "Platform channel: comunicare con il nativo",
+      "goal": "Chiamare da Dart una funzione scritta in Kotlin, Swift o C++, e gestire ogni modo in cui può fallire.",
+      "bookSections": [
+        "23.2",
+        "23.2.1"
+      ],
+      "bookPages": "776-781",
+      "steps": [
+        {
+          "title": "Dart e nativo si scambiano messaggi",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Vogliamo sapere se il risparmio energetico è attivo, per spegnere le animazioni superflue. Se nessun package lo permette, dobbiamo scrivere noi il codice nativo.\n\nDart e il codice della piattaforma, chiamato **host**, vivono nello stesso processo ma non si chiamano direttamente. Si scambiano messaggi in byte su un **canale**. Un codec traduce i valori, e la risposta arriva con un future."
+            },
+            {
+              "type": "code",
+              "title": "Il lato Dart del canale",
+              "runtime": "none",
+              "code": "import 'package:flutter/foundation.dart';\nimport 'package:flutter/services.dart';\n\nclass PowerSaver {\n  const PowerSaver();\n\n  static const _methods = MethodChannel('dev.esempio/energia');\n  static const _events = EventChannel('dev.esempio/energia/cambi');\n\n  /// `null` se la piattaforma non sa rispondere.\n  Future<bool?> isActive() async {\n    try {\n      return await _methods.invokeMethod<bool>('isActive');\n    } on MissingPluginException {\n      return null; // nessuno ascolta, o metodo sconosciuto\n    } on PlatformException catch (error) {\n      debugPrint('${error.code}: ${error.message}');\n      return null; // il codice nativo ha segnalato un errore\n    }\n  }\n\n  Stream<bool> get changes =>\n      _events.receiveBroadcastStream().cast<bool>();\n}\n",
+              "focus": "  static const _methods = MethodChannel('dev.esempio/energia');\n  static const _events = EventChannel('dev.esempio/energia/cambi');\n\n  /// `null` se la piattaforma non sa rispondere.\n  Future<bool?> isActive() async {\n    try {\n      return await _methods.invokeMethod<bool>('isActive');\n    } on MissingPluginException {\n      return null; // nessuno ascolta, o metodo sconosciuto\n    } on PlatformException catch (error) {\n      debugPrint('${error.code}: ${error.message}');\n      return null; // il codice nativo ha segnalato un errore\n    }\n  }"
+            },
+            {
+              "type": "details",
+              "title": "Devo scriverlo a mano?",
+              "text": "Nei progetti nuovi raramente. La documentazione consiglia i generatori, e il principale è Pigeon, che vediamo a fine capitolo.\n\nConviene comunque capire i canali, perché Pigeon genera proprio quelli e perché li troverai in molto codice esistente."
+            }
+          ]
+        },
+        {
+          "title": "Risposte ed eventi usano canali diversi",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Per sapere se il risparmio energetico è attivo adesso basta una risposta sola. Se invece vogliamo essere avvisati quando cambia ne servono molte, e il canale da usare è un altro."
+            },
+            {
+              "type": "table",
+              "headers": [
+                "Canale",
+                "Quando"
+              ],
+              "rows": [
+                [
+                  "`MethodChannel`",
+                  "chiami un metodo e aspetti un risultato"
+                ],
+                [
+                  "`EventChannel`",
+                  "ricevi eventi nel tempo, che `receiveBroadcastStream()` restituisce come `Stream`"
+                ],
+                [
+                  "`BasicMessageChannel`",
+                  "scambi messaggi liberi, con un codec a tua scelta"
+                ]
+              ]
+            },
+            {
+              "type": "details",
+              "title": "Può essere il nativo a chiamare Dart?",
+              "text": "Sì. Con `setMethodCallHandler` è Dart a rispondere alle chiamate del nativo.\n\nSul **web** invece non c'è nessun host. La parte \"nativa\" è altro codice Dart, che usa `package:web`."
+            }
+          ],
+          "question": {
+            "question": "Il nativo ti deve avvisare ogni volta che il risparmio energetico cambia. Quale canale scegli?",
+            "options": [
+              "`MethodChannel`, chiamato da un timer",
+              "`EventChannel`",
+              "`BasicMessageChannel` con `BinaryCodec`"
+            ],
+            "answer": 1,
+            "explanation": "È una serie di eventi, che `receiveBroadcastStream` restituisce come `Stream`. Un timer consumerebbe proprio la batteria che vogliamo risparmiare."
+          }
+        },
+        {
+          "title": "Il nome del canale deve essere identico",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Il canale si chiama `dev.esempio/energia`, e il nome va scritto allo stesso modo in Dart e nel nativo. Il compilatore non può controllarlo, perché è una stringa. Se differisce di una lettera, la chiamata lancia `MissingPluginException`.\n\nAggiungi all'inizio un prefisso tuo, come un dominio, per evitare conflitti con i plugin."
+            }
+          ],
+          "question": {
+            "question": "Su Android hai registrato il gestore su `dev.esempio/Energia`. Che cosa succede?",
+            "options": [
+              "`isActive()` lancia `MissingPluginException`",
+              "La build per Android fallisce",
+              "`isActive()` restituisce `null`"
+            ],
+            "answer": 0,
+            "explanation": "Maiuscole e minuscole contano, quindi su quel nome non risponde nessuno. L'errore si vede solo a runtime.",
+            "code": "const power = MethodChannel('dev.esempio/energia');\n\nFuture<bool?> isActive() =>\n    power.invokeMethod<bool>('isActive');\n"
+          }
+        },
+        {
+          "title": "Il tipo della risposta non viene convertito",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Con `invokeMethod<bool>` dichiariamo che ci aspettiamo un `bool`. Il tipo della risposta viene controllato, ma il valore non viene trasformato.\n\nSe il nativo manda un numero, la chiamata fallisce."
+            }
+          ],
+          "question": {
+            "question": "Il nativo risponde con il numero 1. Che cosa ottieni?",
+            "options": [
+              "`true`",
+              "`null`",
+              "Un errore di tipo"
+            ],
+            "answer": 2,
+            "explanation": "Il numero 1 arriva come `int`, e un `int` non è un `bool`. Il codice nativo deve restituire un vero booleano.",
+            "code": "Future<bool?> read(MethodChannel channel) =>\n    channel.invokeMethod<bool>('isActive');\n"
+          }
+        },
+        {
+          "title": "Il codec traduce solo i tipi semplici",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Il codec standard conosce i tipi di questa tabella, anche annidati in liste e mappe. Non sa invece tradurre gli oggetti delle tue classi."
+            },
+            {
+              "type": "table",
+              "headers": [
+                "Dart",
+                "Kotlin",
+                "Swift",
+                "C++ (Windows)"
+              ],
+              "rows": [
+                [
+                  "`null`",
+                  "`null`",
+                  "`nil` (`NSNull` se annidato)",
+                  "`EncodableValue()`"
+                ],
+                [
+                  "`bool`",
+                  "`Boolean`",
+                  "`NSNumber(value: Bool)`",
+                  "`bool`"
+                ],
+                [
+                  "`int`",
+                  "`Int`, o `Long` oltre 32 bit",
+                  "`NSNumber(value: Int)`",
+                  "`int32_t` o `int64_t`"
+                ],
+                [
+                  "`double`",
+                  "`Double`",
+                  "`NSNumber(value: Double)`",
+                  "`double`"
+                ],
+                [
+                  "`String`",
+                  "`String`",
+                  "`String`",
+                  "`std::string`"
+                ],
+                [
+                  "`Uint8List`",
+                  "`ByteArray`",
+                  "`FlutterStandardTypedData`",
+                  "`std::vector<uint8_t>`"
+                ],
+                [
+                  "`List`, `Map`",
+                  "`List`, `HashMap`",
+                  "`Array`, `Dictionary`",
+                  "`EncodableList`, `EncodableMap`"
+                ]
+              ]
+            }
+          ],
+          "question": {
+            "question": "Vuoi mandare un libro al nativo. Che cosa va nel buco?",
+            "options": [
+              "`book`",
+              "`{'title': book.title, 'pages': book.pages}`",
+              "`[book]`"
+            ],
+            "answer": 1,
+            "explanation": "Il codec sa tradurre una mappa di tipi semplici. Con un `Book` il codice compila, ma il codec lancia un'eccezione. Se non vuoi scrivere le mappe a mano, puoi generarle con Pigeon.",
+            "code": "class Book {\n  const Book(this.title, this.pages);\n\n  final String title;\n  final int pages;\n}\n\nFuture<void> save(MethodChannel channel, Book book) =>\n    channel.invokeMethod('save', ___);\n"
+          }
+        },
+        {
+          "title": "Puoi provare i tre esiti senza telefono",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "`MethodChannel` accetta un `BinaryMessenger`, cioè l'oggetto che trasporta i byte. Qui ne usiamo uno finto, che risponde al posto del nativo, mentre i byte sono veri.\n\nPremi **Prova** e poi i tre pulsanti. Il primo riceve un valore, il secondo un errore segnalato dall'host, il terzo chiama un nome scritto male."
+            },
+            {
+              "type": "code",
+              "title": "L'host finto risponde in tre modi",
+              "runtime": "flutter",
+              "code": "import 'dart:ui' as ui;\n\nimport 'package:flutter/services.dart';\nimport 'package:material_ui/material_ui.dart';\n\nclass FakeHost implements BinaryMessenger {\n  static const _codec = StandardMethodCodec();\n\n  @override\n  Future<ByteData?> send(String channel, ByteData? message) async {\n    final call = _codec.decodeMethodCall(message);\n    return switch (call.method) {\n      'isActive' => _codec.encodeSuccessEnvelope(true),\n      'enable' => _codec.encodeErrorEnvelope(\n        code: 'negato',\n        message: 'Solo l’utente può attivarlo',\n      ),\n      _ => null, // come notImplemented()\n    };\n  }\n\n  @override\n  void setMessageHandler(String channel, MessageHandler? handler) {}\n\n  @override\n  Future<void> handlePlatformMessage(\n    String channel,\n    ByteData? data,\n    ui.PlatformMessageResponseCallback? callback,\n  ) async {}\n}\n\nfinal channel = MethodChannel(\n  'dev.esempio/energia',\n  const StandardMethodCodec(),\n  FakeHost(),\n);\n\nvoid main() => runApp(const MaterialApp(home: ChannelPage()));\n\nclass ChannelPage extends StatefulWidget {\n  const ChannelPage({super.key});\n\n  @override\n  State<ChannelPage> createState() => _ChannelPageState();\n}\n\nclass _ChannelPageState extends State<ChannelPage> {\n  var _result = 'Premi un pulsante';\n\n  Future<void> _call(String method) async {\n    String result;\n    try {\n      final value = await channel.invokeMethod<bool>(method);\n      result = 'Risposta: $value';\n    } on PlatformException catch (error) {\n      result = 'PlatformException ${error.code}: ${error.message}';\n    } on MissingPluginException {\n      result = 'MissingPluginException: metodo sconosciuto';\n    }\n    if (mounted) setState(() => _result = result);\n  }\n\n  @override\n  Widget build(BuildContext context) => Scaffold(\n    body: Center(\n      child: Column(\n        mainAxisSize: MainAxisSize.min,\n        spacing: 8,\n        children: [\n          for (final method in ['isActive', 'enable', 'isActve'])\n            FilledButton(\n              onPressed: () => _call(method),\n              child: Text(method),\n            ),\n          Text(_result, textAlign: TextAlign.center),\n        ],\n      ),\n    ),\n  );\n}\n",
+              "focus": "  @override\n  Future<ByteData?> send(String channel, ByteData? message) async {\n    final call = _codec.decodeMethodCall(message);\n    return switch (call.method) {\n      'isActive' => _codec.encodeSuccessEnvelope(true),\n      'enable' => _codec.encodeErrorEnvelope(\n        code: 'negato',\n        message: 'Solo l’utente può attivarlo',\n      ),\n      _ => null, // come notImplemented()\n    };\n  }"
+            }
+          ],
+          "question": {
+            "question": "Il nativo riceve la richiesta, ma risponde che è negata. Che cosa va nel buco?",
+            "options": [
+              "`PlatformException`",
+              "`MissingPluginException`",
+              "`StateError`"
+            ],
+            "answer": 0,
+            "explanation": "`PlatformException` viene lanciata quando l'host risponde segnalando un errore. `MissingPluginException` indica che a quel nome non risponde nessuno.",
+            "code": "Future<String> enable(MethodChannel channel) async {\n  try {\n    await channel.invokeMethod<bool>('enable');\n    return 'Attivato';\n  } on ___ catch (error) {\n    return 'Rifiutato: ${error.message}';\n  }\n}\n"
+          }
+        },
+        {
+          "title": "Nei test una funzione sostituisce il nativo",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Nei test l'host non c'è, ma puoi sostituirlo con una funzione che riceve la chiamata e risponde. In questo modo provi anche il ramo degli errori, che su un telefono vero è difficile da provocare."
+            },
+            {
+              "type": "code",
+              "title": "Una risposta e un errore",
+              "runtime": "none",
+              "code": "import 'package:flutter/services.dart';\nimport 'package:flutter_test/flutter_test.dart';\n\nconst channel = MethodChannel('dev.esempio/energia');\n\nFuture<bool> canAnimate() async =>\n    !(await channel.invokeMethod<bool>('isActive') ?? false);\n\nvoid main() {\n  final binding = TestWidgetsFlutterBinding.ensureInitialized();\n  final messenger = binding.defaultBinaryMessenger;\n  tearDown(() => messenger.setMockMethodCallHandler(channel, null));\n\n  test('niente animazioni con il risparmio attivo', () async {\n    messenger.setMockMethodCallHandler(channel, (call) async {\n      expect(call.method, 'isActive');\n      return true;\n    });\n    expect(await canAnimate(), isFalse);\n  });\n\n  test('un errore nativo diventa PlatformException', () {\n    messenger.setMockMethodCallHandler(\n      channel,\n      (call) => throw PlatformException(code: 'guasto'),\n    );\n    expect(canAnimate(), throwsA(isA<PlatformException>()));\n  });\n}\n",
+              "focus": "  test('niente animazioni con il risparmio attivo', () async {\n    messenger.setMockMethodCallHandler(channel, (call) async {\n      expect(call.method, 'isActive');\n      return true;\n    });\n    expect(await canAnimate(), isFalse);\n  });\n\n  test('un errore nativo diventa PlatformException', () {\n    messenger.setMockMethodCallHandler(\n      channel,\n      (call) => throw PlatformException(code: 'guasto'),\n    );\n    expect(canAnimate(), throwsA(isA<PlatformException>()));\n  });"
+            }
+          ],
+          "question": {
+            "question": "Che cosa va al posto del buco?",
+            "options": [
+              "`invokeMethod`",
+              "`setMockMethodCallHandler`",
+              "`receiveBroadcastStream`"
+            ],
+            "answer": 1,
+            "explanation": "Da qui in poi ogni chiamata su quel canale arriva alla tua funzione. Alla fine del test passa `null` al suo posto per rimuoverla.",
+            "code": "import 'package:flutter_test/flutter_test.dart';\n\nconst power = MethodChannel('dev.esempio/energia');\n\nvoid savingOn(TestDefaultBinaryMessenger messenger) {\n  messenger.___(power, (call) async => true);\n}\n"
+          }
+        }
+      ],
+      "takeaways": [
+        "Un canale trasporta messaggi in byte tra Dart e l'host, che sono collegati solo dal nome.",
+        "Usa `MethodChannel` per una risposta sola, `EventChannel` per una serie di eventi.",
+        "`MissingPluginException` indica che non risponde nessuno, `PlatformException` che l'host ha segnalato un errore.",
+        "Puoi trasmettere solo i tipi che il codec conosce, e il tipo della risposta non viene convertito."
+      ],
+      "updates": [
+        {
+          "kind": "changed",
+          "since": "Flutter 3.50",
+          "text": "Nel libro le API di Android e iOS si raggiungono solo con un canale, e FFI serve per il C. Oggi Dart può chiamarle direttamente, senza messaggi, con i generatori FFIgen (C e Objective-C) e JNIgen (Java e Kotlin), che sono stabili.",
+          "url": "https://flutter.dev/blog/whats-new-in-flutter-3-50"
+        }
+      ],
+      "exercise": {
+        "prompt": "In un `MethodChannel` la risposta arriva dentro una busta, cioè una lista. Scrivi `openEnvelope`, che la apre in base al contenuto:\n\n- `null`: nessuno ha risposto, lancia `MissingPlugin`;\n- un elemento: è il risultato, restituiscilo (può essere `null`);\n- tre elementi: sono codice, messaggio e dettagli di un errore, lancia `PlatformError`;\n- un risultato del tipo sbagliato: lancia `StateError`.\n\nQuando è giusta, compare ✅.",
+        "runtime": "dart",
+        "starter": "class MissingPlugin implements Exception {}\n\nclass PlatformError implements Exception {\n  PlatformError(this.code, this.message, this.details);\n\n  final String code;\n  final String? message;\n  final Object? details;\n}\n\nT? openEnvelope<T extends Object>(List<Object?>? envelope) {\n  throw UnimplementedError();\n}\n\nvoid main() {\n  void check(bool ok, String message) {\n    if (!ok) throw Exception('Non ci siamo: $message');\n  }\n\n  Object? errorOf(Object? Function() run) {\n    try {\n      run();\n      return null;\n    } catch (error) {\n      return error;\n    }\n  }\n\n  check(openEnvelope<bool>([true]) == true, '[true] vale true');\n  check(openEnvelope<bool>([null]) == null, '[null] vale null');\n  check(\n    errorOf(() => openEnvelope<bool>(null)) is MissingPlugin,\n    'null significa che nessuno risponde',\n  );\n  final error = errorOf(() => openEnvelope<bool>(['x', 'no', 7]));\n  check(\n    error is PlatformError &&\n        error.code == 'x' &&\n        error.message == 'no' &&\n        error.details == 7,\n    'tre elementi sono un errore',\n  );\n  check(\n    errorOf(() => openEnvelope<bool>([1])) is StateError,\n    'il tipo non viene convertito',\n  );\n  print('✅ Buste aperte senza sorprese');\n}\n",
+        "solution": "class MissingPlugin implements Exception {}\n\nclass PlatformError implements Exception {\n  PlatformError(this.code, this.message, this.details);\n\n  final String code;\n  final String? message;\n  final Object? details;\n}\n\nT? openEnvelope<T extends Object>(List<Object?>? envelope) =>\n    switch (envelope) {\n      null => throw MissingPlugin(),\n      [null] => null,\n      [final T value] => value,\n      [final String code, final String? message, final details] =>\n        throw PlatformError(code, message, details),\n      _ => throw StateError('Busta inattesa: $envelope'),\n    };\n\nvoid main() {\n  void check(bool ok, String message) {\n    if (!ok) throw Exception('Non ci siamo: $message');\n  }\n\n  Object? errorOf(Object? Function() run) {\n    try {\n      run();\n      return null;\n    } catch (error) {\n      return error;\n    }\n  }\n\n  check(openEnvelope<bool>([true]) == true, '[true] vale true');\n  check(openEnvelope<bool>([null]) == null, '[null] vale null');\n  check(\n    errorOf(() => openEnvelope<bool>(null)) is MissingPlugin,\n    'null significa che nessuno risponde',\n  );\n  final error = errorOf(() => openEnvelope<bool>(['x', 'no', 7]));\n  check(\n    error is PlatformError &&\n        error.code == 'x' &&\n        error.message == 'no' &&\n        error.details == 7,\n    'tre elementi sono un errore',\n  );\n  check(\n    errorOf(() => openEnvelope<bool>([1])) is StateError,\n    'il tipo non viene convertito',\n  );\n  print('✅ Buste aperte senza sorprese');\n}\n"
+      }
+    },
+    {
+      "id": "23-04",
+      "title": "Rispondere da Android e da iOS",
+      "goal": "Scrivere in Kotlin e in Swift il codice che risponde a Dart, con una risposta sola o con una serie di eventi.",
+      "bookSections": [
+        "23.2.2",
+        "23.2.3"
+      ],
+      "bookPages": "781-783",
+      "steps": [
+        {
+          "title": "Ogni chiamata riceve una risposta sola",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Quando Dart chiama `isActive`, resta in attesa di una risposta. Il codice che risponde va scritto una volta per ogni piattaforma.\n\nGli esiti possibili sono tre, e devi sceglierne **uno, una volta sola**. Se non rispondi, il future di Dart resta in attesa per sempre."
+            },
+            {
+              "type": "table",
+              "headers": [
+                "Esito",
+                "Kotlin",
+                "Swift",
+                "In Dart"
+              ],
+              "rows": [
+                [
+                  "Riuscito",
+                  "`result.success(valore)`",
+                  "`result(valore)`",
+                  "il valore"
+                ],
+                [
+                  "Errore",
+                  "`result.error(codice, messaggio, dettagli)`",
+                  "`result(FlutterError(...))`",
+                  "`PlatformException`"
+                ],
+                [
+                  "Metodo sconosciuto",
+                  "`result.notImplemented()`",
+                  "`result(FlutterMethodNotImplemented)`",
+                  "`MissingPluginException`"
+                ]
+              ]
+            }
+          ],
+          "question": {
+            "question": "Il metodo esiste, ma non riesce a leggere lo stato della batteria. Che cosa scrivi in Kotlin?",
+            "options": [
+              "`result.notImplemented()`",
+              "Niente: Dart riceverà comunque un errore",
+              "`result.error(\"guasto\", \"Stato non leggibile\", null)`"
+            ],
+            "answer": 2,
+            "explanation": "È un errore, e con `result.error` Dart riceve una `PlatformException` con codice e messaggio. `notImplemented` indicherebbe che il metodo non esiste. Senza una risposta, Dart resterebbe in attesa."
+          }
+        },
+        {
+          "title": "Su Android il gestore sta in MainActivity",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Il gestore va registrato **all'avvio**, prima che Dart possa chiamarlo. Su Android si usa il metodo `configureFlutterEngine`, in `MainActivity.kt`. Quando viene chiamato, il motore di Flutter esiste già e fornisce il `binaryMessenger`, cioè l'oggetto che trasporta i byte."
+            },
+            {
+              "type": "code",
+              "title": "Un when sul nome del metodo",
+              "language": "kotlin",
+              "code": "class MainActivity : FlutterActivity() {\n  private val power by lazy {\n    getSystemService(PowerManager::class.java)\n  }\n\n  override fun configureFlutterEngine(flutterEngine: FlutterEngine) {\n    super.configureFlutterEngine(flutterEngine)\n    val messenger = flutterEngine.dartExecutor.binaryMessenger\n\n    MethodChannel(messenger, \"dev.esempio/energia\")\n      .setMethodCallHandler { call, result ->\n        when (call.method) {\n          \"isActive\" -> result.success(power.isPowerSaveMode)\n          else -> result.notImplemented()\n        }\n      }\n\n    EventChannel(messenger, \"dev.esempio/energia/cambi\")\n      .setStreamHandler(PowerChanges(this, power))\n  }\n}\n",
+              "focus": "  override fun configureFlutterEngine(flutterEngine: FlutterEngine) {\n    super.configureFlutterEngine(flutterEngine)\n    val messenger = flutterEngine.dartExecutor.binaryMessenger\n\n    MethodChannel(messenger, \"dev.esempio/energia\")\n      .setMethodCallHandler { call, result ->\n        when (call.method) {\n          \"isActive\" -> result.success(power.isPowerSaveMode)\n          else -> result.notImplemented()\n        }\n      }"
+            },
+            {
+              "type": "details",
+              "title": "Perché serve super, e come apro il file?",
+              "text": "`super.configureFlutterEngine` va chiamato perché registra i plugin dell'app.\n\nIl file fa parte di una normale app nativa. Se apri la cartella `android/` con Android Studio, hai a disposizione il completamento e la segnalazione degli errori."
+            }
+          ],
+          "question": {
+            "question": "Togli il ramo `else` perché ti sembra inutile. Dart chiama `isActve`, scritto male. Che cosa ottiene?",
+            "options": [
+              "Un future che non si completa mai",
+              "Una `MissingPluginException`",
+              "`null`"
+            ],
+            "answer": 0,
+            "explanation": "Senza `else` il gestore non risponde, nemmeno per dire che non conosce il metodo. Con `notImplemented()` Dart riceverebbe un errore chiaro."
+          }
+        },
+        {
+          "title": "onListen apre l'ascolto, onCancel lo chiude",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Per un `EventChannel` scrivi una classe e la colleghi con `setStreamHandler`, accanto all'altro canale. `onListen` viene chiamato quando in Dart qualcuno comincia ad ascoltare, `onCancel` quando l'ultimo smette. Nel frattempo mandi gli eventi con `events.success`.\n\nCiò che registri in `onListen` va rimosso in `onCancel`, altrimenti consumi batteria anche se nessuno ascolta."
+            },
+            {
+              "type": "code",
+              "title": "I metodi onListen e onCancel",
+              "language": "kotlin",
+              "code": "class PowerChanges(\n  private val context: Context,\n  private val power: PowerManager,\n) : EventChannel.StreamHandler {\n  private var receiver: BroadcastReceiver? = null\n\n  override fun onListen(\n    arguments: Any?,\n    events: EventChannel.EventSink,\n  ) {\n    receiver = object : BroadcastReceiver() {\n      override fun onReceive(context: Context, intent: Intent) {\n        events.success(power.isPowerSaveMode)\n      }\n    }\n    context.registerReceiver(\n      receiver,\n      IntentFilter(PowerManager.ACTION_POWER_SAVE_MODE_CHANGED),\n    )\n  }\n\n  override fun onCancel(arguments: Any?) {\n    receiver?.let { context.unregisterReceiver(it) }\n    receiver = null\n  }\n}\n",
+              "focus": "    receiver = object : BroadcastReceiver() {\n      override fun onReceive(context: Context, intent: Intent) {\n        events.success(power.isPowerSaveMode)\n      }\n    }\n    context.registerReceiver(\n      receiver,\n      IntentFilter(PowerManager.ACTION_POWER_SAVE_MODE_CHANGED),\n    )\n  }\n\n  override fun onCancel(arguments: Any?) {\n    receiver?.let { context.unregisterReceiver(it) }\n    receiver = null\n  }"
+            }
+          ],
+          "question": {
+            "question": "In Dart uno `StreamController` ha due callback equivalenti. Che cosa stampa?",
+            "options": [
+              "`accendo`",
+              "`accendo / spengo`",
+              "`spengo / accendo`"
+            ],
+            "answer": 1,
+            "explanation": "`listen` fa chiamare `onListen` e `cancel` fa chiamare `onCancel`. Il nativo funziona allo stesso modo, e lì registri e rimuovi il `BroadcastReceiver`.",
+            "code": "import 'dart:async';\n\nFuture<void> main() async {\n  final changes = StreamController<bool>(\n    onListen: () => print('accendo'),\n    onCancel: () => print('spengo'),\n  );\n  final listening = changes.stream.listen(null);\n  await listening.cancel();\n}\n"
+          }
+        },
+        {
+          "title": "Su iOS aspetta che il motore sia pronto",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Su iOS il codice va in `AppDelegate.swift`. Il motore viene creato insieme alla **scena**, cioè alla finestra, dopo l'avvio dell'app.\n\nIn `didFinishLaunchingWithOptions` quindi non esiste ancora, e cercarlo lì può far chiudere l'app. Il posto giusto è `didInitializeImplicitFlutterEngine`, che lo riceve appena è pronto."
+            },
+            {
+              "type": "code",
+              "title": "Lo stesso canale in Swift",
+              "language": "swift",
+              "code": "@main\n@objc class AppDelegate: FlutterAppDelegate,\n  FlutterImplicitEngineDelegate\n{\n  // Qui resta anche il metodo didFinishLaunchingWithOptions\n  // generato da flutter create.\n\n  func didInitializeImplicitFlutterEngine(\n    _ engineBridge: FlutterImplicitEngineBridge\n  ) {\n    GeneratedPluginRegistrant.register(\n      with: engineBridge.pluginRegistry)\n\n    let channel = FlutterMethodChannel(\n      name: \"dev.esempio/energia\",\n      binaryMessenger:\n        engineBridge.applicationRegistrar.messenger())\n    channel.setMethodCallHandler { call, result in\n      switch call.method {\n      case \"isActive\":\n        result(ProcessInfo.processInfo.isLowPowerModeEnabled)\n      default:\n        result(FlutterMethodNotImplemented)\n      }\n    }\n  }\n}\n",
+              "focus": "    let channel = FlutterMethodChannel(\n      name: \"dev.esempio/energia\",\n      binaryMessenger:\n        engineBridge.applicationRegistrar.messenger())\n    channel.setMethodCallHandler { call, result in\n      switch call.method {\n      case \"isActive\":\n        result(ProcessInfo.processInfo.isLowPowerModeEnabled)\n      default:\n        result(FlutterMethodNotImplemented)\n      }\n    }"
+            },
+            {
+              "type": "details",
+              "title": "Come mando gli eventi su iOS?",
+              "text": "Lo schema è lo stesso di Android, con un `FlutterEventChannel` e una classe `FlutterStreamHandler` che ha i metodi `onListen` e `onCancel`. La nostra osserva la notifica `NSProcessInfoPowerStateDidChange`.\n\nPer avere completamento e segnalazione degli errori apri `ios/Runner.xcworkspace` con Xcode."
+            }
+          ],
+          "question": {
+            "question": "Perché su iOS il canale non si crea in `didFinishLaunchingWithOptions`?",
+            "options": [
+              "Perché serve solo ai plugin",
+              "Perché Swift lo vieta",
+              "Perché lì il motore di Flutter non esiste ancora"
+            ],
+            "answer": 2,
+            "explanation": "Con il ciclo di vita a scene, la finestra e il motore vengono creati dopo. `didInitializeImplicitFlutterEngine` viene chiamato quando il motore esiste."
+          }
+        },
+        {
+          "title": "Dopo una modifica al nativo rilancia l'app",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Hot reload e hot restart ricaricano **solo Dart**. Il codice Kotlin e Swift va compilato, quindi dopo una modifica devi fermare l'app e rilanciarla.\n\nSe ricevi una `MissingPluginException` subito dopo aver scritto il canale, la causa è quasi sempre questa."
+            }
+          ],
+          "question": {
+            "question": "Hai aggiunto un metodo in `MainActivity.kt` e fatto hot restart. Dart riceve `MissingPluginException`. Che cosa fai?",
+            "options": [
+              "Cambio il nome del canale",
+              "Fermo l'app e la rilancio",
+              "Metto la chiamata in un `try`"
+            ],
+            "answer": 1,
+            "explanation": "L'hot restart riesegue Dart dentro la stessa app di prima, che non contiene il Kotlin nuovo. Il `try` nasconderebbe solo il sintomo."
+          }
+        }
+      ],
+      "takeaways": [
+        "Registra il gestore all'avvio, in `configureFlutterEngine` su Android e in `didInitializeImplicitFlutterEngine` su iOS.",
+        "Rispondi a ogni chiamata una volta sola, con un valore, un errore o metodo sconosciuto.",
+        "Con un `EventChannel` l'ascolto si apre in `onListen` e si chiude in `onCancel`.",
+        "L'hot reload non aggiorna il codice nativo, quindi devi rilanciare l'app."
+      ],
+      "updates": [
+        {
+          "kind": "changed",
+          "since": "Flutter 3.41",
+          "text": "Il libro crea il canale iOS in `application`, partendo da `rootViewController`. Con il ciclo di vita UIScene, che ora è il default ed è obbligatorio per le app compilate con Xcode 27, in quel punto la finestra non esiste ancora. Il canale va creato in `didInitializeImplicitFlutterEngine`.",
+          "url": "https://docs.flutter.dev/release/breaking-changes/uiscenedelegate"
+        },
+        {
+          "kind": "removed",
+          "since": "Flutter 3.35",
+          "text": "Il libro propone `flutter create -i objc` per partire da Objective-C. Quel modello di app non esiste più, e il progetto iOS viene creato in Swift. `-a java` funziona ancora.",
+          "url": "https://docs.flutter.dev/release/release-notes/release-notes-3.35.0"
+        }
+      ]
+    },
+    {
+      "id": "23-05",
+      "title": "Rispondere dal desktop, e su quale thread",
+      "goal": "Portare il canale su Windows, Linux e macOS, senza bloccare l'interfaccia.",
+      "bookSections": [
+        "23.2.4",
+        "23.2.5",
+        "23.2.6"
+      ],
+      "bookPages": "783-786",
+      "steps": [
+        {
+          "title": "La build riesce anche senza una piattaforma",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Sul desktop cambia il linguaggio ma lo schema è lo stesso, con un solo nome per il canale, un gestore e tre esiti.\n\nSe non hai ancora scritto il codice di una piattaforma, la build riesce comunque. Lì Dart riceve `MissingPluginException`, che la nostra classe `PowerSaver` traduce in `null` per indicare che la risposta non è nota."
+            }
+          ],
+          "question": {
+            "question": "Hai scritto il lato nativo solo per Android e iOS. Che cosa succede su Windows?",
+            "options": [
+              "La build fallisce: manca il codice",
+              "La build riesce, ma la chiamata lancia `MissingPluginException`",
+              "`invokeMethod` restituisce `null`"
+            ],
+            "answer": 1,
+            "explanation": "Il compilatore non controlla i canali, quindi il problema si vede solo quando avviene la chiamata. Per questo motivo deve gestirlo il lato Dart."
+          }
+        },
+        {
+          "title": "Su Windows il gestore è in C++",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Il codice va in `windows/runner/flutter_window.cpp`, dentro `OnCreate`, dopo `RegisterPlugins`.\n\nI tre esiti sono sempre gli stessi e si chiamano `NotImplemented`, `Error` e `Success`. Ci sono però due differenze: quando crei il canale devi indicare anche il codec, e `result` è un puntatore che possiedi tu."
+            },
+            {
+              "type": "code",
+              "title": "Il gestore con i tre esiti",
+              "language": "cpp",
+              "code": "// In alto: #include <flutter/method_channel.h>\n//          #include <flutter/standard_method_codec.h>\nflutter::MethodChannel<> channel(\n    flutter_controller_->engine()->messenger(),\n    \"dev.esempio/energia\",\n    &flutter::StandardMethodCodec::GetInstance());\n\nchannel.SetMethodCallHandler(\n    [](const flutter::MethodCall<>& call,\n       std::unique_ptr<flutter::MethodResult<>> result) {\n      if (call.method_name() != \"isActive\") {\n        result->NotImplemented();\n        return;\n      }\n      SYSTEM_POWER_STATUS status;\n      if (!GetSystemPowerStatus(&status)) {\n        result->Error(\"guasto\", \"Stato energetico non leggibile\");\n        return;\n      }\n      // 1 = risparmio energetico attivo\n      result->Success(status.SystemStatusFlag == 1);\n    });\n",
+              "focus": "channel.SetMethodCallHandler(\n    [](const flutter::MethodCall<>& call,\n       std::unique_ptr<flutter::MethodResult<>> result) {\n      if (call.method_name() != \"isActive\") {\n        result->NotImplemented();\n        return;\n      }\n      SYSTEM_POWER_STATUS status;\n      if (!GetSystemPowerStatus(&status)) {\n        result->Error(\"guasto\", \"Stato energetico non leggibile\");\n        return;\n      }\n      // 1 = risparmio energetico attivo\n      result->Success(status.SystemStatusFlag == 1);\n    });"
+            },
+            {
+              "type": "details",
+              "title": "Con che cosa apro il progetto?",
+              "text": "Lancia prima `flutter build windows`, che genera la soluzione `.sln`. Poi puoi aprirla in Visual Studio."
+            }
+          ],
+          "question": {
+            "question": "Dopo `result->NotImplemented();` c'è un `return`. A che cosa serve?",
+            "options": [
+              "A liberare la memoria di `result`",
+              "A dire a Dart che non c'è stato nessun errore",
+              "A non rispondere una seconda volta più sotto"
+            ],
+            "answer": 2,
+            "explanation": "Senza `return` il codice continuerebbe fino a `Success`, ma a ogni chiamata si risponde una volta sola. Questo vale su tutte le piattaforme."
+          }
+        },
+        {
+          "title": "Su Linux il gestore è una funzione C",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Il codice va in `linux/runner/my_application.cc` e segue lo stile di GTK, quindi il gestore è una funzione statica.\n\n`g_autoptr` libera automaticamente l'oggetto alla fine del blocco."
+            },
+            {
+              "type": "code",
+              "title": "Il gestore",
+              "language": "cpp",
+              "code": "static void on_energy_call(FlMethodChannel* channel,\n                           FlMethodCall* call,\n                           gpointer user_data) {\n  g_autoptr(GError) error = nullptr;\n  if (strcmp(fl_method_call_get_name(call), \"isActive\") == 0) {\n    g_autoptr(GPowerProfileMonitor) monitor =\n        g_power_profile_monitor_dup_default();\n    g_autoptr(FlValue) active = fl_value_new_bool(\n        g_power_profile_monitor_get_power_saver_enabled(monitor));\n    fl_method_call_respond_success(call, active, &error);\n  } else {\n    fl_method_call_respond_not_implemented(call, &error);\n  }\n  if (error != nullptr) {\n    g_warning(\"Risposta non inviata: %s\", error->message);\n  }\n}\n",
+              "focus": "  g_autoptr(GError) error = nullptr;\n  if (strcmp(fl_method_call_get_name(call), \"isActive\") == 0) {\n    g_autoptr(GPowerProfileMonitor) monitor =\n        g_power_profile_monitor_dup_default();\n    g_autoptr(FlValue) active = fl_value_new_bool(\n        g_power_profile_monitor_get_power_saver_enabled(monitor));\n    fl_method_call_respond_success(call, active, &error);\n  } else {\n    fl_method_call_respond_not_implemented(call, &error);\n  }\n  if (error != nullptr) {\n    g_warning(\"Risposta non inviata: %s\", error->message);\n  }"
+            }
+          ]
+        },
+        {
+          "title": "Collega la funzione al canale su Linux",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Nello stesso file, in `my_application_activate`, creiamo il canale dopo `fl_register_plugins`. Il nome è quello già usato in Dart, e il gestore è la funzione che abbiamo appena scritto."
+            },
+            {
+              "type": "code",
+              "title": "Codec, canale, gestore",
+              "language": "cpp",
+              "code": "g_autoptr(FlStandardMethodCodec) codec =\n    fl_standard_method_codec_new();\ng_autoptr(FlMethodChannel) channel = fl_method_channel_new(\n    fl_engine_get_binary_messenger(fl_view_get_engine(view)),\n    \"dev.esempio/energia\", FL_METHOD_CODEC(codec));\nfl_method_channel_set_method_call_handler(\n    channel, on_energy_call, nullptr, nullptr);\n"
+            }
+          ],
+          "question": {
+            "question": "Nel codice Linux non c'è nessuna riga che libera `codec` e `channel`. È una perdita di memoria?",
+            "options": [
+              "No: li libera `g_autoptr`, a fine blocco",
+              "Sì: manca un `free`",
+              "No: li libera Dart"
+            ],
+            "answer": 0,
+            "explanation": "Quando il blocco finisce, `g_autoptr` rilascia l'oggetto. In C, senza questo aiuto di GTK, dovresti farlo tu."
+          }
+        },
+        {
+          "title": "Tutte le piattaforme usano lo stesso nome",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Su macOS il linguaggio e il gestore sono quelli di iOS, compreso `isLowPowerModeEnabled`. Cambia solo il punto in cui prendi il messenger. In `awakeFromNib` hai appena creato il controller, e puoi chiederlo al suo motore."
+            },
+            {
+              "type": "table",
+              "headers": [
+                "",
+                "Dove",
+                "Il messenger"
+              ],
+              "rows": [
+                [
+                  "Android",
+                  "`MainActivity.kt`, `configureFlutterEngine`",
+                  "`flutterEngine.dartExecutor.binaryMessenger`"
+                ],
+                [
+                  "iOS",
+                  "`AppDelegate.swift`, `didInitializeImplicitFlutterEngine`",
+                  "`engineBridge.applicationRegistrar.messenger()`"
+                ],
+                [
+                  "macOS",
+                  "`macos/Runner/MainFlutterWindow.swift`, `awakeFromNib`",
+                  "`flutterViewController.engine.binaryMessenger`"
+                ],
+                [
+                  "Windows",
+                  "`flutter_window.cpp`, `OnCreate`",
+                  "`flutter_controller_->engine()->messenger()`"
+                ],
+                [
+                  "Linux",
+                  "`my_application.cc`, `my_application_activate`",
+                  "`fl_engine_get_binary_messenger(...)`"
+                ]
+              ]
+            }
+          ],
+          "question": {
+            "question": "Che cosa deve essere uguale su tutte e cinque le piattaforme?",
+            "options": [
+              "Il linguaggio del gestore",
+              "Il nome del canale",
+              "Il metodo in cui si registra"
+            ],
+            "answer": 1,
+            "explanation": "Il nome è l'unico collegamento con Dart, quindi deve coincidere ovunque. Il resto dipende dalla piattaforma."
+          }
+        },
+        {
+          "title": "Un gestore lento ferma le animazioni",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Il gestore viene eseguito sul **thread principale**, lo stesso del tuo codice Dart. Se legge un file enorme l'interfaccia non viene più disegnata, anche se in Dart hai scritto `await`.\n\nQuando il lavoro è lungo, passalo a un altro thread e termina subito il gestore, perché la risposta può arrivare dopo."
+            },
+            {
+              "type": "details",
+              "title": "Può occuparsene Flutter?",
+              "text": "Su Android e iOS sì. Se crei il canale con la coda di `makeBackgroundTaskQueue()`, il gestore viene eseguito in background.\n\nGli **eventi** verso Dart vanno invece sempre mandati dal thread principale."
+            }
+          ],
+          "question": {
+            "question": "Un gestore Kotlin impiega due secondi a leggere un file. In Dart lo chiami con `await`. Che cosa fa l'animazione in corso?",
+            "options": [
+              "Continua: `await` non blocca",
+              "Si ferma, ma solo in debug",
+              "Si ferma: il gestore occupa il thread di Dart"
+            ],
+            "answer": 2,
+            "explanation": "`await` non blocca Dart, ma il thread è uno solo e finché il gestore lavora l'interfaccia non può essere disegnata. Quel lavoro va spostato su un altro thread."
+          }
+        },
+        {
+          "title": "In un altro isolate serve il token",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Un nuovo isolate non è collegato al motore. Prima di chiamare un canale, devi passargli il token dell'isolate principale.\n\nA quel punto può fare chiamate e ricevere le risposte, ma **non ascoltare**. Gli eventi e le chiamate dal nativo arrivano sempre all'isolate principale, ed è lì che va ascoltato un `EventChannel`."
+            },
+            {
+              "type": "code",
+              "title": "Leggere il token prima di creare l'isolate",
+              "runtime": "none",
+              "code": "import 'dart:isolate';\n\nimport 'package:flutter/services.dart';\n\nconst _channel = MethodChannel('dev.esempio/energia');\n\nFuture<String> energyReport(List<double> wattHours) {\n  // Va letto qui: negli altri isolate vale null.\n  final token = RootIsolateToken.instance!;\n  return Isolate.run(() async {\n    BackgroundIsolateBinaryMessenger.ensureInitialized(token);\n    final saving = await _channel.invokeMethod<bool>('isActive');\n    final total = wattHours.fold(0.0, (sum, wh) => sum + wh);\n    return '$total Wh, risparmio attivo: ${saving ?? false}';\n  });\n}\n",
+              "focus": "Future<String> energyReport(List<double> wattHours) {\n  // Va letto qui: negli altri isolate vale null.\n  final token = RootIsolateToken.instance!;\n  return Isolate.run(() async {\n    BackgroundIsolateBinaryMessenger.ensureInitialized(token);\n    final saving = await _channel.invokeMethod<bool>('isActive');\n    final total = wattHours.fold(0.0, (sum, wh) => sum + wh);\n    return '$total Wh, risparmio attivo: ${saving ?? false}';\n  });\n}"
+            }
+          ],
+          "question": {
+            "question": "In un isolate creato con `Isolate.run` chiami un plugin e ottieni un errore sul `BinaryMessenger`. Che cosa va nel buco?",
+            "options": [
+              "`BackgroundIsolateBinaryMessenger`",
+              "`WidgetsFlutterBinding`",
+              "`ServicesBinding`"
+            ],
+            "answer": 0,
+            "explanation": "`BackgroundIsolateBinaryMessenger` collega il nuovo isolate al motore. Il token va letto prima, nell'isolate principale, perché negli altri `RootIsolateToken.instance` vale `null`.",
+            "code": "Future<bool?> readInBackground(\n  RootIsolateToken token,\n  MethodChannel channel,\n) async {\n  ___.ensureInitialized(token);\n  return channel.invokeMethod<bool>('isActive');\n}\n"
+          }
+        }
+      ],
+      "takeaways": [
+        "Il canale e i tre esiti sono gli stessi su ogni piattaforma, mentre cambiano linguaggio, file e messenger.",
+        "Se manca il lato nativo la build riesce, ma Dart riceve `MissingPluginException`.",
+        "Il gestore viene eseguito sul thread principale, lo stesso di Dart, quindi i lavori lunghi vanno spostati.",
+        "In un altro isolate devi prima chiamare `BackgroundIsolateBinaryMessenger.ensureInitialized`."
+      ],
+      "updates": [
+        {
+          "kind": "changed",
+          "since": "Flutter 3.35",
+          "text": "Quando uscì il libro, Dart girava su un thread separato da quello della piattaforma. Oggi il thread è lo stesso, dalla 3.29 su Android e iOS e dalla 3.35 su macOS e Windows.",
+          "url": "https://docs.flutter.dev/release/breaking-changes/macos-windows-merged-threads"
+        },
+        {
+          "kind": "changed",
+          "since": "Flutter 3.41",
+          "text": "Anche su Linux Dart e la piattaforma condividono il thread.",
+          "url": "https://docs.flutter.dev/release/breaking-changes/linux-merged-threads"
+        }
+      ]
+    },
+    {
+      "id": "23-06",
+      "title": "Plugin: un package per molte piattaforme",
+      "goal": "Scegliere il tipo di package giusto, e dividere un plugin in modo che le app dipendano da un solo package.",
+      "bookSections": [
+        "23.3",
+        "23.3.1",
+        "23.3.1.1"
+      ],
+      "bookPages": "786-790",
+      "steps": [
+        {
+          "title": "Il tipo di package dipende dal contenuto",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Finora il codice nativo è rimasto dentro un'app. Se serve anche a una seconda, conviene spostarlo in un package.\n\nCe ne sono di quattro tipi, che si distinguono per ciò che contengono oltre al codice Dart."
+            },
+            {
+              "type": "table",
+              "headers": [
+                "Tipo",
+                "Contiene",
+                "Si crea con"
+              ],
+              "rows": [
+                [
+                  "Package Dart",
+                  "solo Dart, gira ovunque",
+                  "`dart create -t package`"
+                ],
+                [
+                  "Package Flutter",
+                  "Dart che usa i widget",
+                  "`flutter create -t package`"
+                ],
+                [
+                  "Plugin",
+                  "Dart, e codice che comunica con il sistema: Kotlin, Swift, C++",
+                  "`flutter create -t plugin`"
+                ],
+                [
+                  "Package FFI",
+                  "Dart, e una libreria nativa chiamata senza canali",
+                  "`flutter create -t package_ffi`"
+                ]
+              ]
+            }
+          ],
+          "question": {
+            "question": "Hai una libreria C che comprime immagini, e vuoi usarla in più app e anche in un programma a riga di comando. Che cosa crei?",
+            "options": [
+              "Un plugin",
+              "Un package Flutter",
+              "Un package FFI"
+            ],
+            "answer": 2,
+            "explanation": "In questo caso non serve comunicare con il sistema, ma solo chiamare codice C. Un package FFI funziona anche senza Flutter, un plugin no."
+          }
+        },
+        {
+          "title": "Un plugin federato ha tre ruoli",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Quando le piattaforme crescono, un plugin si può dividere in più package. Un plugin organizzato così si dice **federato**, e ogni suo package ha uno di questi tre ruoli."
+            },
+            {
+              "type": "table",
+              "headers": [
+                "Ruolo",
+                "Nome tipico",
+                "Chi lo usa"
+              ],
+              "rows": [
+                [
+                  "Rivolto all'app",
+                  "`energia`",
+                  "le app, che dipendono solo da questo"
+                ],
+                [
+                  "Interfaccia",
+                  "`energia_platform_interface`",
+                  "gli altri due, perché definisce che cosa va implementato"
+                ],
+                [
+                  "Implementazione",
+                  "`energia_android`, `energia_windows`…",
+                  "nessuno direttamente: la sceglie Flutter"
+                ]
+              ]
+            }
+          ],
+          "question": {
+            "question": "La tua app usa `energia`, che ha già scelto `energia_windows` per Windows. Che cosa scrivi nel `pubspec.yaml` dell'app?",
+            "options": [
+              "Solo `energia`",
+              "`energia` ed `energia_windows`",
+              "`energia` ed `energia_platform_interface`"
+            ],
+            "answer": 0,
+            "explanation": "Le implementazioni scelte sono dipendenze di `energia`, quindi vengono scaricate insieme. La divisione serve proprio a far dipendere le app da un solo package."
+          }
+        },
+        {
+          "title": "Dividi un plugin mantenuto da più persone",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "La forma federata permette di dividere il lavoro. Chi conosce Windows può pubblicare `energia_windows` senza toccare il resto, e ogni parte ha le sue versioni.\n\nLo svantaggio è che ci sono molti package da tenere allineati. Se mantieni il plugin da solo, un package unico è sufficiente."
+            },
+            {
+              "type": "code",
+              "title": "Una cartella per ruolo",
+              "language": "shell",
+              "code": "flutter create -t plugin energia\nflutter create -t package energia_platform_interface\nflutter create -t plugin --platforms=android energia_android\nflutter create -t plugin --platforms=windows energia_windows\n"
+            }
+          ],
+          "question": {
+            "question": "Quando non conviene usare la forma federata?",
+            "options": [
+              "Quando le piattaforme sono più di tre",
+              "Quando il plugin è piccolo e lo mantieni da solo",
+              "Quando pubblichi su pub.dev"
+            ],
+            "answer": 1,
+            "explanation": "Con più package ci sono più versioni da allineare. La forma federata conviene quando persone diverse seguono piattaforme diverse."
+          }
+        },
+        {
+          "title": "default_package indica l'implementazione da usare",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Il package rivolto all'app contiene pochissimo codice. Nel suo `pubspec.yaml` c'è una mappa in cui, per ogni piattaforma, `default_package` indica quale implementazione usare.\n\nQuel package va aggiunto **anche alle dipendenze**, altrimenti Flutter non lo trova."
+            },
+            {
+              "type": "code",
+              "title": "energia/pubspec.yaml",
+              "language": "yaml",
+              "code": "dependencies:\n  flutter:\n    sdk: flutter\n  energia_platform_interface: ^1.0.0\n  energia_android: ^1.0.0\n  energia_windows: ^1.0.0\n\nflutter:\n  plugin:\n    platforms:\n      android:\n        default_package: energia_android\n      windows:\n        default_package: energia_windows\n"
+            }
+          ],
+          "question": {
+            "question": "Aggiungi `ios:` con `default_package: energia_ios`, e nient'altro. Che cosa manca?",
+            "options": [
+              "`energia_ios` tra le `dependencies`",
+              "`energia_ios` nel `pubspec.yaml` di ogni app",
+              "Un `import` in `main.dart`"
+            ],
+            "answer": 0,
+            "explanation": "La mappa indica il nome dell'implementazione, che però viene scaricata solo se è tra le dipendenze. Le app non devono cambiare nulla."
+          }
+        },
+        {
+          "title": "L'app usa una normale classe Dart",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Chi usa il plugin vede solo questa classe, che ha un metodo. Il metodo chiama `EnergiaPlatform.instance`, cioè l'implementazione della piattaforma su cui gira l'app."
+            },
+            {
+              "type": "code",
+              "title": "energia/lib/energia.dart",
+              "language": "dart-fragment",
+              "code": "import 'package:energia_platform_interface/energia_platform.dart';\n\nclass PowerSaver {\n  const PowerSaver();\n\n  /// `false` anche quando la piattaforma non lo sa dire.\n  Future<bool> isActive() async =>\n      await EnergiaPlatform.instance.isActive() ?? false;\n}\n",
+              "focus": "class PowerSaver {\n  const PowerSaver();\n\n  /// `false` anche quando la piattaforma non lo sa dire.\n  Future<bool> isActive() async =>\n      await EnergiaPlatform.instance.isActive() ?? false;\n}"
+            }
+          ],
+          "question": {
+            "question": "La piattaforma non sa rispondere e restituisce `null`. Che cosa riceve l'app?",
+            "options": [
+              "`null`",
+              "`false`",
+              "Un errore: `null` non è un `bool`"
+            ],
+            "answer": 1,
+            "explanation": "Il package rivolto all'app può semplificare la risposta. Qui `??` trasforma `null` in `false`, così chi lo usa non deve gestire un terzo caso.",
+            "code": "Future<bool?> platformAnswer() async => null;\n\nFuture<bool> isActive() async =>\n    await platformAnswer() ?? false;\n\nFuture<void> main() async {\n  print(await isActive());\n}\n"
+          }
+        },
+        {
+          "title": "Puoi usare anche un'implementazione non adottata",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Un'implementazione citata in `default_package` si dice **endorsed**, cioè adottata, e viene installata insieme al plugin.\n\nSe non è adottata funziona lo stesso, ma chi vuole usarla deve aggiungerla alla propria app. Allo stesso modo si può sostituire quella ufficiale, perché una dipendenza **diretta** dell'app ha la precedenza su `default_package`."
+            },
+            {
+              "type": "details",
+              "title": "Come collego i package prima di pubblicarli?",
+              "text": "Durante lo sviluppo i package non sono ancora su pub.dev. Se li metti in un **pub workspace** (capitolo 20) si vedono tra loro, e il `pubspec.yaml` resta quello che pubblicherai.\n\nPuoi usare anche `path:`, ma devi ricordarti di toglierlo prima di pubblicare."
+            }
+          ],
+          "question": {
+            "question": "Qualcuno pubblica `energia_tizen`, ma tu in `energia` non lo adotti. Che cosa deve fare chi vuole usarlo?",
+            "options": [
+              "Un fork di `energia`",
+              "Niente: non è possibile",
+              "Lo aggiunge alle dipendenze della sua app"
+            ],
+            "answer": 2,
+            "explanation": "Quel package dichiara `implements: energia`, quindi basta che l'app lo aggiunga alle dipendenze. Senza la forma federata sarebbe servito un fork."
+          }
+        }
+      ],
+      "takeaways": [
+        "Crea un plugin per comunicare con il sistema, un package FFI per chiamare una libreria nativa.",
+        "Un plugin federato ha tre ruoli: rivolto all'app, interfaccia, implementazioni.",
+        "`default_package` indica l'implementazione da usare, che deve stare anche tra le dipendenze.",
+        "Una dipendenza diretta dell'app ha la precedenza su quella di default."
+      ],
+      "updates": [
+        {
+          "kind": "added",
+          "since": "Dart 3.6",
+          "text": "Il libro collega i package locali con `path`, da sostituire prima di pubblicare. Un pub workspace li risolve insieme, e i vincoli di versione sono già quelli definitivi.",
+          "url": "https://dart.dev/tools/pub/workspaces"
+        },
+        {
+          "kind": "changed",
+          "since": "Flutter 3.44",
+          "text": "Su iOS e macOS le dipendenze native passano da Swift Package Manager. CocoaPods è in sola manutenzione, e dal 2 dicembre 2026 il suo registro è in sola lettura. In un plugin il codice Swift va in `ios/nome/Sources/nome`, con un `Package.swift`, e non più in `ios/Classes`. Per ora la guida chiede di supportare entrambi, quindi tieni anche il file `.podspec`.",
+          "url": "https://docs.flutter.dev/packages-and-plugins/swift-package-manager/for-plugin-authors"
+        }
+      ],
+      "exercise": {
+        "prompt": "Scrivi `pick`, una versione un po' semplificata della regola con cui Flutter sceglie l'implementazione di un plugin. `candidates` sono i package possibili, `direct` le dipendenze dirette dell'app.\n\nApplica le regole in quest'ordine:\n\n- se c'è un solo candidato, vince;\n- se c'è un solo candidato tra le dipendenze dirette, vince lui. Se sono di più, lancia `StateError`;\n- altrimenti vince `defaultPackage`, se è un candidato;\n- se non resta nulla, lancia `StateError`.\n\nQuando è giusta, compare ✅.",
+        "runtime": "dart",
+        "starter": "String pick(\n  List<String> candidates, {\n  Set<String> direct = const {},\n  String? defaultPackage,\n}) {\n  throw UnimplementedError();\n}\n\nvoid main() {\n  void check(String got, String want, String why) {\n    if (got != want) {\n      throw StateError('$why: atteso $want, ottenuto $got');\n    }\n  }\n\n  void checkFails(String Function() run, String why) {\n    String got;\n    try {\n      got = run();\n    } on StateError {\n      return;\n    }\n    throw StateError('$why: attesa una StateError, ottenuto $got');\n  }\n\n  const official = 'energia_android';\n  const mine = 'energia_android_mia';\n  const both = [official, mine];\n\n  check(pick([mine]), mine, 'Un solo candidato');\n  check(\n    pick(both, defaultPackage: official),\n    official,\n    'Decide il default',\n  );\n  check(\n    pick(both, direct: {mine}, defaultPackage: official),\n    mine,\n    'La dipendenza diretta batte il default',\n  );\n  checkFails(\n    () => pick(both, direct: {...both}, defaultPackage: official),\n    'Due dipendenze dirette',\n  );\n  checkFails(() => pick(both), 'Nessun criterio');\n  checkFails(\n    () => pick(both, defaultPackage: 'energia_ios'),\n    'Il default non è un candidato',\n  );\n  print('✅ Scegli come Flutter');\n}\n",
+        "solution": "String pick(\n  List<String> candidates, {\n  Set<String> direct = const {},\n  String? defaultPackage,\n}) {\n  if (candidates case [final only]) return only;\n  return switch (candidates.where(direct.contains).toList()) {\n    [final chosen] => chosen,\n    [] when candidates.contains(defaultPackage) => defaultPackage!,\n    [] => throw StateError('Nessuna implementazione scelta'),\n    final many => throw StateError('In conflitto: $many'),\n  };\n}\n\nvoid main() {\n  void check(String got, String want, String why) {\n    if (got != want) {\n      throw StateError('$why: atteso $want, ottenuto $got');\n    }\n  }\n\n  void checkFails(String Function() run, String why) {\n    String got;\n    try {\n      got = run();\n    } on StateError {\n      return;\n    }\n    throw StateError('$why: attesa una StateError, ottenuto $got');\n  }\n\n  const official = 'energia_android';\n  const mine = 'energia_android_mia';\n  const both = [official, mine];\n\n  check(pick([mine]), mine, 'Un solo candidato');\n  check(\n    pick(both, defaultPackage: official),\n    official,\n    'Decide il default',\n  );\n  check(\n    pick(both, direct: {mine}, defaultPackage: official),\n    mine,\n    'La dipendenza diretta batte il default',\n  );\n  checkFails(\n    () => pick(both, direct: {...both}, defaultPackage: official),\n    'Due dipendenze dirette',\n  );\n  checkFails(() => pick(both), 'Nessun criterio');\n  checkFails(\n    () => pick(both, defaultPackage: 'energia_ios'),\n    'Il default non è un candidato',\n  );\n  print('✅ Scegli come Flutter');\n}\n"
+      }
+    },
+    {
+      "id": "23-07",
+      "title": "Plugin: l'interfaccia e le implementazioni",
+      "goal": "Definire l'interfaccia comune di un plugin federato, e registrare un'implementazione per piattaforma.",
+      "bookSections": [
+        "23.3.1.2",
+        "23.3.1.3"
+      ],
+      "bookPages": "790-793",
+      "steps": [
+        {
+          "title": "instance contiene l'implementazione in uso",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "`energia` deve chiamare l'implementazione di Windows senza farvi riferimento nel codice. Per questo usa sempre `EnergiaPlatform.instance`, un campo a cui ogni implementazione assegna la propria istanza.\n\nIl valore iniziale è un'istanza che usa un canale. A un'implementazione può quindi bastare la parte nativa, che risponde su quel canale."
+            },
+            {
+              "type": "code",
+              "title": "L'interfaccia e la sua istanza iniziale",
+              "runtime": "none",
+              "code": "import 'package:flutter/services.dart';\nimport 'package:plugin_platform_interface/plugin_platform_interface.dart';\n\nabstract class EnergiaPlatform extends PlatformInterface {\n  EnergiaPlatform() : super(token: _token);\n\n  static final Object _token = Object();\n\n  static EnergiaPlatform _instance = MethodChannelEnergia();\n  static EnergiaPlatform get instance => _instance;\n\n  static set instance(EnergiaPlatform value) {\n    PlatformInterface.verify(value, _token);\n    _instance = value;\n  }\n\n  /// `null` se la piattaforma non sa rispondere.\n  Future<bool?> isActive() =>\n      throw UnimplementedError('isActive non è implementato');\n}\n\nclass MethodChannelEnergia extends EnergiaPlatform {\n  static const _channel = MethodChannel('dev.esempio/energia');\n\n  @override\n  Future<bool?> isActive() async {\n    try {\n      return await _channel.invokeMethod<bool>('isActive');\n    } on MissingPluginException {\n      return null;\n    }\n  }\n}\n",
+              "focus": "  static EnergiaPlatform _instance = MethodChannelEnergia();\n  static EnergiaPlatform get instance => _instance;\n\n  static set instance(EnergiaPlatform value) {\n    PlatformInterface.verify(value, _token);\n    _instance = value;\n  }"
+            },
+            {
+              "type": "details",
+              "title": "Che cosa contiene questo package?",
+              "text": "Contiene solo Dart, e nel `pubspec.yaml` non dichiara nessuna piattaforma.\n\nDipende da `plugin_platform_interface`, che fornisce la classe base `PlatformInterface`."
+            }
+          ],
+          "question": {
+            "question": "In questa versione ridotta, all'avvio si assegna a `instance` un oggetto `Windows`. Che cosa stampa?",
+            "options": [
+              "`canale`",
+              "`windows`",
+              "`canale / windows`"
+            ],
+            "answer": 1,
+            "explanation": "Ogni implementazione sostituisce l'istanza iniziale con la propria. Il codice che chiama `instance` resta identico, qualunque sia la piattaforma.",
+            "code": "class Energia {\n  static Energia instance = Energia();\n  String answer() => 'canale';\n}\n\nclass Windows extends Energia {\n  @override\n  String answer() => 'windows';\n}\n\nvoid main() {\n  Energia.instance = Windows();\n  print(Energia.instance.answer());\n}\n"
+          }
+        },
+        {
+          "title": "Aggiungere un metodo non rompe le implementazioni",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Se aggiungi un metodo all'interfaccia, le implementazioni scritte da altri non ce l'hanno, ma continuano a compilare.\n\nQuesto succede perché i metodi **non sono astratti** e hanno un corpo che lancia `UnimplementedError`. Chi estende la classe lo eredita, e l'errore arriva solo a chi chiama proprio quel metodo."
+            },
+            {
+              "type": "code",
+              "title": "Un metodo che lancia UnimplementedError",
+              "runtime": "none",
+              "code": "import 'package:flutter/services.dart';\nimport 'package:plugin_platform_interface/plugin_platform_interface.dart';\n\nabstract class EnergiaPlatform extends PlatformInterface {\n  EnergiaPlatform() : super(token: _token);\n\n  static final Object _token = Object();\n\n  static EnergiaPlatform _instance = MethodChannelEnergia();\n  static EnergiaPlatform get instance => _instance;\n\n  static set instance(EnergiaPlatform value) {\n    PlatformInterface.verify(value, _token);\n    _instance = value;\n  }\n\n  /// `null` se la piattaforma non sa rispondere.\n  Future<bool?> isActive() =>\n      throw UnimplementedError('isActive non è implementato');\n}\n\nclass MethodChannelEnergia extends EnergiaPlatform {\n  static const _channel = MethodChannel('dev.esempio/energia');\n\n  @override\n  Future<bool?> isActive() async {\n    try {\n      return await _channel.invokeMethod<bool>('isActive');\n    } on MissingPluginException {\n      return null;\n    }\n  }\n}\n",
+              "focus": "  /// `null` se la piattaforma non sa rispondere.\n  Future<bool?> isActive() =>\n      throw UnimplementedError('isActive non è implementato');\n}"
+            }
+          ],
+          "question": {
+            "question": "`Windows` non implementa `level`, che è stato aggiunto dopo. Che cosa stampa?",
+            "options": [
+              "Non compila: manca `level`",
+              "Lancia un `UnimplementedError`",
+              "`true`"
+            ],
+            "answer": 2,
+            "explanation": "`Windows` usa `extends`, quindi eredita `level` con il corpo che lancia l'errore. Dato che nessuno lo chiama, il programma funziona come prima.",
+            "code": "abstract class EnergiaPlatform {\n  bool isActive() => throw UnimplementedError();\n  int level() => throw UnimplementedError();\n}\n\nclass Windows extends EnergiaPlatform {\n  @override\n  bool isActive() => true;\n}\n\nvoid main() => print(Windows().isActive());\n"
+          }
+        },
+        {
+          "title": "verify accetta solo chi usa extends",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Questa protezione vale solo con `extends`. Chi scrive `implements` non eredita nulla, e un metodo nuovo gli rompe la build.\n\nPer impedirlo c'è il `_token`, un gettone segreto che riceve solo chi passa dal costruttore. `verify` controlla il gettone e rifiuta le istanze che non lo hanno."
+            },
+            {
+              "type": "code",
+              "title": "Il controllo del gettone",
+              "runtime": "none",
+              "code": "import 'package:flutter/services.dart';\nimport 'package:plugin_platform_interface/plugin_platform_interface.dart';\n\nabstract class EnergiaPlatform extends PlatformInterface {\n  EnergiaPlatform() : super(token: _token);\n\n  static final Object _token = Object();\n\n  static EnergiaPlatform _instance = MethodChannelEnergia();\n  static EnergiaPlatform get instance => _instance;\n\n  static set instance(EnergiaPlatform value) {\n    PlatformInterface.verify(value, _token);\n    _instance = value;\n  }\n\n  /// `null` se la piattaforma non sa rispondere.\n  Future<bool?> isActive() =>\n      throw UnimplementedError('isActive non è implementato');\n}\n\nclass MethodChannelEnergia extends EnergiaPlatform {\n  static const _channel = MethodChannel('dev.esempio/energia');\n\n  @override\n  Future<bool?> isActive() async {\n    try {\n      return await _channel.invokeMethod<bool>('isActive');\n    } on MissingPluginException {\n      return null;\n    }\n  }\n}\n",
+              "focus": "abstract class EnergiaPlatform extends PlatformInterface {\n  EnergiaPlatform() : super(token: _token);\n\n  static final Object _token = Object();\n\n  static EnergiaPlatform _instance = MethodChannelEnergia();\n  static EnergiaPlatform get instance => _instance;\n\n  static set instance(EnergiaPlatform value) {\n    PlatformInterface.verify(value, _token);\n    _instance = value;\n  }"
+            },
+            {
+              "type": "details",
+              "title": "Come preparo un finto per i test?",
+              "text": "Un finto di solito usa `implements`. Aggiungi `MockPlatformInterfaceMixin`, che fa saltare il controllo del gettone, e assegna il finto a `instance`."
+            }
+          ],
+          "question": {
+            "question": "Le classi sono quelle di prima, ma con `implements`. Il codice compila?",
+            "options": [
+              "Non compila: a `Windows` manca `level`",
+              "Sì, `level` arriva dall'interfaccia",
+              "Sì, ma lancia quando chiami `isActive`"
+            ],
+            "answer": 0,
+            "explanation": "`implements` prende i nomi dei metodi e non i corpi, quindi `level` andrebbe scritto. Lo stesso errore si ripeterebbe a ogni metodo nuovo.",
+            "code": "abstract class EnergiaPlatform {\n  bool isActive() => throw UnimplementedError();\n  int level() => throw UnimplementedError();\n}\n\nclass Windows implements EnergiaPlatform {\n  @override\n  bool isActive() => true;\n}\n"
+          }
+        },
+        {
+          "title": "Su Android il plugin riceve il motore",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "La classe implementa `FlutterPlugin` e fa ciò che prima faceva `MainActivity`. In un plugin però il motore arriva da Flutter, che lo passa a `onAttachedToEngine`.\n\nUn'app può avere più motori, e ognuno riceve la sua copia del plugin. Lo stato va quindi tenuto nell'oggetto e non in variabili statiche."
+            },
+            {
+              "type": "code",
+              "title": "Registrare il gestore in onAttachedToEngine",
+              "language": "kotlin",
+              "code": "class EnergiaAndroidPlugin :\n  FlutterPlugin, MethodChannel.MethodCallHandler {\n  private lateinit var channel: MethodChannel\n  private lateinit var power: PowerManager\n\n  override fun onAttachedToEngine(\n    binding: FlutterPlugin.FlutterPluginBinding,\n  ) {\n    power = binding.applicationContext\n      .getSystemService(PowerManager::class.java)\n    channel = MethodChannel(\n      binding.binaryMessenger, \"dev.esempio/energia\")\n    channel.setMethodCallHandler(this)\n  }\n\n  override fun onMethodCall(\n    call: MethodCall,\n    result: MethodChannel.Result,\n  ) {\n    when (call.method) {\n      \"isActive\" -> result.success(power.isPowerSaveMode)\n      else -> result.notImplemented()\n    }\n  }\n\n  override fun onDetachedFromEngine(\n    binding: FlutterPlugin.FlutterPluginBinding,\n  ) {\n    channel.setMethodCallHandler(null)\n  }\n}\n",
+              "focus": "  override fun onAttachedToEngine(\n    binding: FlutterPlugin.FlutterPluginBinding,\n  ) {\n    power = binding.applicationContext\n      .getSystemService(PowerManager::class.java)\n    channel = MethodChannel(\n      binding.binaryMessenger, \"dev.esempio/energia\")\n    channel.setMethodCallHandler(this)\n  }"
+            },
+            {
+              "type": "details",
+              "title": "Che cosa faccio quando il motore si stacca?",
+              "text": "In `onDetachedFromEngine` rimuovi il gestore con `channel.setMethodCallHandler(null)`. Lo trovi nel codice completo, insieme a `onMethodCall`, che risponde come abbiamo già visto."
+            }
+          ],
+          "question": {
+            "question": "Perché `channel` è un campo dell'oggetto, e non una variabile statica?",
+            "options": [
+              "Perché Kotlin non ha variabili statiche",
+              "Perché un'app può avere più motori Flutter",
+              "Per poterlo leggere da Dart"
+            ],
+            "answer": 1,
+            "explanation": "Ogni motore riceve il suo plugin. Se lo stato fosse condiviso, staccare un motore scollegherebbe anche gli altri."
+          }
+        },
+        {
+          "title": "La classe si registra dal pubspec",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Nella tua app nessuna riga di codice crea `EnergiaAndroidPlugin`. Lo fa Flutter, che nel `pubspec.yaml` dell'implementazione legge il plugin di cui fa parte, la piattaforma e la classe da usare."
+            },
+            {
+              "type": "code",
+              "title": "energia_android/pubspec.yaml",
+              "language": "yaml",
+              "code": "dependencies:\n  flutter:\n    sdk: flutter\n  energia_platform_interface: ^1.0.0\n\nflutter:\n  plugin:\n    implements: energia\n    platforms:\n      android:\n        package: dev.esempio.energia_android\n        pluginClass: EnergiaAndroidPlugin\n"
+            }
+          ]
+        },
+        {
+          "title": "La chiave dipende dal linguaggio della classe",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "La chiave da scrivere nel `pubspec.yaml` cambia secondo il linguaggio della classe da registrare. Se l'implementazione contiene anche codice Dart serve `dartPluginClass`, da sola o accanto a `pluginClass`."
+            },
+            {
+              "type": "table",
+              "headers": [
+                "Chiave",
+                "Che cosa indica"
+              ],
+              "rows": [
+                [
+                  "`implements`",
+                  "il plugin di cui questo package fa parte"
+                ],
+                [
+                  "`pluginClass`",
+                  "la classe nativa; su Android serve anche `package`"
+                ],
+                [
+                  "`dartPluginClass`",
+                  "la classe Dart di cui chiamare `registerWith()` all'avvio"
+                ],
+                [
+                  "`pluginClass` e `fileName`",
+                  "per il web: la classe Dart e il file che la contiene"
+                ]
+              ]
+            }
+          ],
+          "question": {
+            "question": "Su Windows la tua implementazione è scritta tutta in Dart. Quale chiave usi?",
+            "options": [
+              "`pluginClass`",
+              "`fileName`",
+              "`dartPluginClass`"
+            ],
+            "answer": 2,
+            "explanation": "Su Windows `pluginClass` cercherebbe una classe C++ che non esiste. Con `dartPluginClass` Flutter chiama il tuo `registerWith()`."
+          }
+        },
+        {
+          "title": "Un'implementazione può essere tutta in Dart",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Su Windows possiamo chiamare la funzione di sistema con `dart:ffi`, senza scrivere C++. All'avvio Flutter chiama `registerWith()`, che assegna a `instance` un oggetto della nostra classe."
+            },
+            {
+              "type": "note",
+              "text": "Controlla di aver scritto bene `dartPluginClass`. Una chiave sconosciuta accanto a `pluginClass` viene ignorata **senza avvisi**, e resta attiva l'istanza iniziale con il suo canale."
+            },
+            {
+              "type": "code",
+              "title": "La classe di energia_windows",
+              "language": "dart-fragment",
+              "code": "import 'dart:ffi';\n\nimport 'package:energia_platform_interface/energia_platform.dart';\nimport 'package:ffi/ffi.dart';\n\n/// La struct SYSTEM_POWER_STATUS di Windows.\nfinal class _PowerStatus extends Struct {\n  @Uint8()\n  external int acLine;\n  @Uint8()\n  external int batteryFlag;\n  @Uint8()\n  external int batteryPercent;\n  @Uint8()\n  external int saver;\n  @Uint32()\n  external int secondsLeft;\n  @Uint32()\n  external int secondsWhenFull;\n}\n\nfinal _readStatus = DynamicLibrary.open('kernel32.dll')\n    .lookupFunction<\n      Int32 Function(Pointer<_PowerStatus>),\n      int Function(Pointer<_PowerStatus>)\n    >('GetSystemPowerStatus');\n\nclass EnergiaWindows extends EnergiaPlatform {\n  static void registerWith() =>\n      EnergiaPlatform.instance = EnergiaWindows();\n\n  @override\n  Future<bool?> isActive() async => using((arena) {\n    final status = arena<_PowerStatus>();\n    if (_readStatus(status) == 0) return null;\n    return status.ref.saver == 1;\n  });\n}\n",
+              "focus": "class EnergiaWindows extends EnergiaPlatform {\n  static void registerWith() =>\n      EnergiaPlatform.instance = EnergiaWindows();\n\n  @override\n  Future<bool?> isActive() async => using((arena) {\n    final status = arena<_PowerStatus>();\n    if (_readStatus(status) == 0) return null;\n    return status.ref.saver == 1;\n  });\n}"
+            },
+            {
+              "type": "details",
+              "title": "Dove provo l'implementazione?",
+              "text": "Ogni package viene creato con una cartella `example/`, che contiene un'app vera che lo usa. Eseguila sulla piattaforma giusta per provare la parte nativa."
+            }
+          ],
+          "question": {
+            "question": "Hai scritto `EnergiaWindows` con `registerWith()`, ma l'app usa ancora il canale. Dove guardi per primo?",
+            "options": [
+              "Alla chiave `dartPluginClass` nel `pubspec.yaml`",
+              "In `main()`, dove va chiamato `registerWith()`",
+              "Nel codice C++ del runner"
+            ],
+            "answer": 0,
+            "explanation": "`registerWith()` viene chiamato da Flutter, e solo se trova la chiave giusta. Se lo chiamassi da `main()`, ogni app dovrebbe conoscere l'implementazione."
+          }
+        }
+      ],
+      "takeaways": [
+        "L'interfaccia ha un'`instance`, che ogni implementazione sostituisce con la propria.",
+        "I metodi dell'interfaccia lanciano `UnimplementedError`, quindi aggiungerne uno non rompe chi estende.",
+        "`PlatformInterface.verify` rifiuta chi usa `implements`.",
+        "`pluginClass` registra una classe nativa, `dartPluginClass` una classe Dart."
+      ],
+      "updates": [
+        {
+          "kind": "changed",
+          "since": "Flutter 3.44",
+          "text": "La parte Android di un plugin non applica più il Kotlin Gradle Plugin. Usa il Kotlin integrato in Android Gradle Plugin e dichiara almeno Flutter 3.44. Il template è già aggiornato, mentre i plugin non aggiornati smetteranno di compilare con Android Gradle Plugin 10.",
+          "url": "https://flutter.dev/blog/whats-new-in-flutter-3-50"
+        }
+      ],
+      "exercise": {
+        "prompt": "Riscrivi in piccolo il controllo di `plugin_platform_interface`.\n\n- Il costruttore di `PlatformBase` ricorda il gettone ricevuto.\n- `verify` lancia un `ArgumentError` se l'oggetto non ha un gettone, o ne ha un altro.\n\nUn campo non basta, perché chi usa `implements` dovrebbe dichiararlo. Puoi invece usare un `Expando`, che dall'esterno associa un valore a un oggetto: `tokens[oggetto] = valore`.\n\nQuando è giusto, compare ✅.",
+        "runtime": "dart",
+        "starter": "abstract class PlatformBase {\n  PlatformBase({required Object token}) {\n    throw UnimplementedError();\n  }\n\n  static void verify(PlatformBase instance, Object token) {\n    throw UnimplementedError();\n  }\n}\n\nabstract class EnergiaPlatform extends PlatformBase {\n  EnergiaPlatform() : super(token: _token);\n\n  static final Object _token = Object();\n\n  static void check(EnergiaPlatform value) =>\n      PlatformBase.verify(value, _token);\n\n  bool isActive() => throw UnimplementedError();\n}\n\n// Fa la cosa giusta: estende.\nclass Android extends EnergiaPlatform {\n  @override\n  bool isActive() => true;\n}\n\n// Copia i metodi, ma salta il costruttore.\nclass Copycat implements EnergiaPlatform {\n  @override\n  bool isActive() => true;\n}\n\n// Ha un gettone, ma è suo.\nclass Impostor extends PlatformBase implements EnergiaPlatform {\n  Impostor() : super(token: Object());\n\n  @override\n  bool isActive() => true;\n}\n\nvoid main() {\n  void refuses(EnergiaPlatform value, String why) {\n    try {\n      EnergiaPlatform.check(value);\n    } on ArgumentError {\n      return;\n    }\n    throw StateError('Andava rifiutato: $why');\n  }\n\n  EnergiaPlatform.check(Android());\n  refuses(Copycat(), 'usa implements');\n  refuses(Impostor(), 'il gettone è un altro');\n  print('✅ Entra solo chi estende');\n}\n",
+        "solution": "abstract class PlatformBase {\n  PlatformBase({required Object token}) {\n    _tokens[this] = token;\n  }\n\n  static final _tokens = Expando<Object>();\n\n  static void verify(PlatformBase instance, Object token) {\n    if (!identical(_tokens[instance], token)) {\n      throw ArgumentError('Usa extends, non implements');\n    }\n  }\n}\n\nabstract class EnergiaPlatform extends PlatformBase {\n  EnergiaPlatform() : super(token: _token);\n\n  static final Object _token = Object();\n\n  static void check(EnergiaPlatform value) =>\n      PlatformBase.verify(value, _token);\n\n  bool isActive() => throw UnimplementedError();\n}\n\n// Fa la cosa giusta: estende.\nclass Android extends EnergiaPlatform {\n  @override\n  bool isActive() => true;\n}\n\n// Copia i metodi, ma salta il costruttore.\nclass Copycat implements EnergiaPlatform {\n  @override\n  bool isActive() => true;\n}\n\n// Ha un gettone, ma è suo.\nclass Impostor extends PlatformBase implements EnergiaPlatform {\n  Impostor() : super(token: Object());\n\n  @override\n  bool isActive() => true;\n}\n\nvoid main() {\n  void refuses(EnergiaPlatform value, String why) {\n    try {\n      EnergiaPlatform.check(value);\n    } on ArgumentError {\n      return;\n    }\n    throw StateError('Andava rifiutato: $why');\n  }\n\n  EnergiaPlatform.check(Android());\n  refuses(Copycat(), 'usa implements');\n  refuses(Impostor(), 'il gettone è un altro');\n  print('✅ Entra solo chi estende');\n}\n"
+      }
+    },
+    {
+      "id": "23-08",
+      "title": "Package FFI: una libreria C da riusare",
+      "goal": "Creare un package che compila da solo il codice C, con un'API Dart comoda.",
+      "bookSections": [
+        "23.3.2"
+      ],
+      "bookPages": "793-795",
+      "steps": [
+        {
+          "title": "Un package FFI distribuisce codice C",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Nel capitolo 9 hai chiamato C da Dart con `@Native` e un build hook. Se quel codice serve a più app, puoi metterlo in un **package FFI**.\n\nChi lo usa deve solo aggiungerlo al `pubspec.yaml`, perché la libreria viene compilata automaticamente su ogni sistema."
+            },
+            {
+              "type": "code",
+              "title": "Creare il package",
+              "language": "shell",
+              "code": "flutter create -t package_ffi consumi\n"
+            },
+            {
+              "type": "details",
+              "title": "Dove funziona?",
+              "text": "Funziona anche in un programma Dart senza Flutter, ma non sul web, dove `dart:ffi` non esiste."
+            }
+          ],
+          "question": {
+            "question": "Un collega vuole usare il tuo package FFI nella sua app Windows. Che cosa deve fare con il codice C?",
+            "options": [
+              "Compilarlo e copiare la DLL",
+              "Niente: lo compila il build hook",
+              "Aggiungerlo al progetto di Visual Studio"
+            ],
+            "answer": 1,
+            "explanation": "L'hook viene eseguito durante la build dell'app e prepara la libreria per quel sistema. Per il collega è un package come gli altri."
+          }
+        },
+        {
+          "title": "Il template contiene già il build hook",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Il package contiene una parte in C e una in Dart. L'hook che compila il codice C è già scritto nel template, quindi non ci sono file di build per Gradle, Xcode o CMake.\n\nNel `pubspec.yaml` manca anche la sezione `plugin:`, perché non è un plugin."
+            },
+            {
+              "type": "code",
+              "title": "I file del package",
+              "language": "text",
+              "code": "consumi/\n  src/consumi.h, consumi.c         il codice C\n  hook/build.dart                  lo compila, su ogni sistema\n  lib/consumi_bindings_generated.dart\n                                   firme Dart, generate\n  lib/consumi.dart                 l'API per gli altri\n  test/consumi_test.dart           gira sul tuo computer\n"
+            }
+          ]
+        },
+        {
+          "title": "In C la lunghezza si passa a parte",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Nel nostro esempio vogliamo calcolare l'energia consumata a partire da una serie di letture di potenza.\n\nIn Dart una lista conosce la propria lunghezza, in C un array no. Alla funzione passiamo quindi l'indirizzo del primo elemento e, a parte, il numero degli elementi."
+            },
+            {
+              "type": "code",
+              "title": "src/consumi.h",
+              "language": "cpp",
+              "code": "#include <stdint.h>\n\n#if _WIN32\n#define FFI_PLUGIN_EXPORT __declspec(dllexport)\n#else\n#define FFI_PLUGIN_EXPORT\n#endif\n\n// Wattora, da letture in watt prese ogni `seconds` secondi.\nFFI_PLUGIN_EXPORT double watt_hours(const double *watts,\n                                    int32_t count,\n                                    double seconds);\n",
+              "focus": "// Wattora, da letture in watt prese ogni `seconds` secondi.\nFFI_PLUGIN_EXPORT double watt_hours(const double *watts,\n                                    int32_t count,\n                                    double seconds);"
+            },
+            {
+              "type": "details",
+              "title": "Che cos'è FFI_PLUGIN_EXPORT?",
+              "text": "È una macro che esporta la funzione su Windows. Nel template è già definita, e la trovi nel codice completo."
+            }
+          ],
+          "question": {
+            "question": "Hai mille letture e chiami la funzione con `count` uguale a 2000. Che cosa succede?",
+            "options": [
+              "C legge oltre l'array: numeri a caso, o un crash",
+              "C si ferma a mille",
+              "Dart lancia un `RangeError`"
+            ],
+            "answer": 0,
+            "explanation": "C usa il numero che riceve, perché non può sapere dove finisce l'array. Per questo nell'API pubblica la lunghezza la passi tu, da `watts.length`."
+          }
+        },
+        {
+          "title": "Genera le firme Dart con ffigen",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Dart deve conoscere la firma della funzione C. **Non scriverla a mano**, perché se sbagli un tipo non ricevi nessun errore e la memoria viene letta a caso.\n\n`package:ffigen` legge l'header e genera la firma. Si configura con un piccolo script Dart, che va rilanciato a ogni modifica dell'header."
+            },
+            {
+              "type": "code",
+              "title": "Lo script che configura ffigen",
+              "language": "dart-fragment",
+              "code": "import 'dart:io';\n\nimport 'package:ffigen/ffigen.dart';\n\nFuture<void> main() {\n  final root = Platform.script.resolve('../');\n  return FfiGenerator(\n    input: Input(entryPoints: [root.resolve('src/consumi.h')]),\n    output: Output(\n      dart: DartOutput(\n        path: root.resolve('lib/consumi_bindings_generated.dart'),\n      ),\n    ),\n    // Senza questo filtro non esporta nulla.\n    visitors: [\n      Visitor(\n        func: (node) =>\n            node.isIncluded = node.originalName == 'watt_hours',\n      ),\n    ],\n  ).generate();\n}\n",
+              "focus": "  return FfiGenerator(\n    input: Input(entryPoints: [root.resolve('src/consumi.h')]),\n    output: Output(\n      dart: DartOutput(\n        path: root.resolve('lib/consumi_bindings_generated.dart'),\n      ),\n    ),\n    // Senza questo filtro non esporta nulla.\n    visitors: [\n      Visitor(\n        func: (node) =>\n            node.isIncluded = node.originalName == 'watt_hours',\n      ),\n    ],\n  ).generate();"
+            },
+            {
+              "type": "details",
+              "title": "Come lancio lo script?",
+              "text": "Con `dart run tool/ffigen.dart`. Sul computer deve essere installato LLVM.\n\nRicorda il filtro in `visitors`, perché senza non viene esportato nulla."
+            }
+          ],
+          "question": {
+            "question": "Hai aggiunto un parametro alla funzione C. L'app compila, ma i risultati sono assurdi. Che cosa hai dimenticato?",
+            "options": [
+              "Di aggiornare la sezione `plugin:`",
+              "Di aggiungere la libreria al progetto Xcode",
+              "Di rigenerare i binding con `ffigen`"
+            ],
+            "answer": 2,
+            "explanation": "Dart passa ancora gli argomenti di prima, e C legge un valore a caso. Nessuno può controllare che la firma Dart corrisponda a quella C."
+          }
+        },
+        {
+          "title": "La firma generata usa i puntatori",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "`ffigen` genera una funzione senza corpo. La parola `external` indica che il codice sta altrove, e `@Native` specifica i tipi C.\n\nQuesta firma funziona, ma non è comoda per chi usa il package, che dovrebbe lavorare con un `Pointer<Double>`."
+            },
+            {
+              "type": "code",
+              "title": "consumi_bindings_generated.dart",
+              "runtime": "none",
+              "code": "import 'dart:ffi';\n\n@Native<Double Function(Pointer<Double>, Int32, Double)>()\nexternal double watt_hours(\n  Pointer<Double> watts,\n  int count,\n  double seconds,\n);\n"
+            }
+          ],
+          "question": {
+            "question": "Qui chiamiamo una firma generata con una lista. Il codice compila?",
+            "options": [
+              "Sì, Dart copia la lista in memoria C",
+              "Sì, ma il risultato è assurdo",
+              "Non compila: una lista non è un `Pointer`"
+            ],
+            "answer": 2,
+            "explanation": "I dati vanno prima copiati nella memoria C. Se ne occuperà l'API pubblica, al posto di chi usa il package.",
+            "code": "import 'dart:ffi';\n\n@Native<Double Function(Pointer<Double>, Int32)>()\nexternal double total(Pointer<Double> watts, int count);\n\ndouble ofTwoLamps() => total([80, 120], 2);\n"
+          }
+        },
+        {
+          "title": "L'API pubblica nasconde i puntatori",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "L'API pubblica riceve una lista e restituisce un future. Al suo interno copia i dati nella memoria C, chiama la funzione e libera la memoria.\n\nUna chiamata FFI è **sincrona** e blocca chi la fa, quindi per i calcoli lunghi si usa `Isolate.run`. Se invece dura pochi microsecondi, l'isolate costa più del calcolo e basta una funzione sincrona."
+            },
+            {
+              "type": "code",
+              "title": "Tipi Dart fuori, puntatori dentro",
+              "language": "dart-fragment",
+              "code": "import 'dart:ffi';\nimport 'dart:isolate';\n\nimport 'package:ffi/ffi.dart';\n\nimport 'consumi_bindings_generated.dart';\n\n/// Energia in wattora di [watts], letture prese ogni [every].\nFuture<double> wattHours(\n  List<double> watts, {\n  required Duration every,\n}) => Isolate.run(\n  () => using((arena) {\n    final data = arena<Double>(watts.length);\n    data.asTypedList(watts.length).setAll(0, watts);\n    return watt_hours(\n      data,\n      watts.length,\n      every.inMilliseconds / 1000,\n    );\n  }),\n);\n",
+              "focus": "Future<double> wattHours(\n  List<double> watts, {\n  required Duration every,\n}) => Isolate.run(\n  () => using((arena) {\n    final data = arena<Double>(watts.length);\n    data.asTypedList(watts.length).setAll(0, watts);\n    return watt_hours(\n      data,\n      watts.length,\n      every.inMilliseconds / 1000,\n    );\n  }),\n);"
+            }
+          ],
+          "question": {
+            "question": "Un'altra funzione C riceve poche letture e dura due microsecondi. Come la esponi?",
+            "options": [
+              "Con `Isolate.run`, come sempre",
+              "Con una normale funzione sincrona",
+              "Con un `MethodChannel`"
+            ],
+            "answer": 1,
+            "explanation": "Creare un isolate e copiare i dati costerebbe più del calcolo. L'isolate serve quando la chiamata è così lunga da rallentare i fotogrammi."
+          }
+        },
+        {
+          "title": "L'hook viene eseguito da chi usa il package",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Il build hook viene eseguito sul computer di **chi usa** il package. Per questo motivo `hooks`, `code_assets` e `native_toolchain_c` vanno nelle `dependencies`.\n\n`ffigen` invece lo lanci solo tu, e pubblichi il file già generato. Il suo posto è nelle `dev_dependencies`."
+            },
+            {
+              "type": "details",
+              "title": "Devo modificare il pubspec del template?",
+              "text": "Sì, in due punti:\n\n- sposta `ffi` nelle `dependencies`, perché ora lo importa `lib/consumi.dart`;\n- aggiorna `ffigen` alla 23, la versione che supporta questo script."
+            }
+          ],
+          "question": {
+            "question": "Sposti `native_toolchain_c` nelle `dev_dependencies`, e a te funziona ancora. Funziona anche a chi usa il package?",
+            "options": [
+              "No: il suo hook non lo trova",
+              "Sì, è uguale per tutti",
+              "Sì, ma solo in debug"
+            ],
+            "answer": 0,
+            "explanation": "Le `dev_dependencies` valgono solo per chi sviluppa il package, mentre l'hook deve compilare la libreria sul computer di ogni utente."
+          }
+        },
+        {
+          "title": "Per usare il motore serve un plugin",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Con FFI puoi chiamare da Dart anche il sistema, senza canali. **FFIgen** legge gli header Objective-C dei framework Apple, e **JNIgen** le API Java e Kotlin di Android.\n\nIl template `plugin` serve invece quando hai bisogno del motore di Flutter, per registrare un gestore o seguire l'`Activity`."
+            }
+          ],
+          "question": {
+            "question": "Vuoi distribuire una classe Kotlin che osserva l'`Activity`, con un `EventChannel`. Quale template usi?",
+            "options": [
+              "`package_ffi`",
+              "`package`",
+              "`plugin`"
+            ],
+            "answer": 2,
+            "explanation": "Servono il motore e il ciclo di vita di Android, che Flutter fornisce solo ai plugin."
+          }
+        }
+      ],
+      "takeaways": [
+        "`flutter create -t package_ffi` crea un package con codice C, build hook e binding.",
+        "I binding vanno generati dall'header con `ffigen`, non scritti a mano.",
+        "L'API pubblica nasconde puntatori e memoria, e sposta i calcoli lunghi in un isolate."
+      ],
+      "updates": [
+        {
+          "kind": "changed",
+          "since": "Flutter 3.38",
+          "text": "Il libro usa il template `plugin_ffi`, con una cartella e un file di build per ogni piattaforma e `ffiPlugin: true` nel `pubspec.yaml`. Ora si consiglia `package_ffi`, basato sui build hook.",
+          "url": "https://docs.flutter.dev/interop/bind-native-code"
+        },
+        {
+          "kind": "deprecated",
+          "since": "Flutter 3.44",
+          "text": "Il template `plugin_ffi` è deprecato.",
+          "url": "https://docs.flutter.dev/release/release-notes/release-notes-3.44.0"
+        },
+        {
+          "kind": "deprecated",
+          "since": "ffigen 23.0",
+          "text": "Il file `ffigen.yaml`, che il libro usa e che il template crea ancora, è deprecato, e la configurazione si scrive in Dart. I binding ora usano `@Native` invece di una classe costruita su `DynamicLibrary`.",
+          "url": "https://pub.dev/packages/ffigen/changelog"
+        }
+      ]
+    },
+    {
+      "id": "23-09",
+      "title": "Pigeon: canali con i tipi",
+      "goal": "Descrivere un'API una volta sola, e generare i due lati del canale.",
+      "bookSections": [
+        "23.D1"
+      ],
+      "bookPages": "795-799",
+      "steps": [
+        {
+          "title": "Descrivi l'API una volta sola",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "In un canale scritto a mano i nomi sono stringhe, e nessuno verifica i tipi. Se cambi il Kotlin e dimentichi il Dart, l'errore si vede solo quando l'app gira.\n\nCon **Pigeon** descrivi l'API in un file Dart, da cui vengono generati i due lati. La comunicazione usa ancora un canale, ma non devi più occupartene."
+            },
+            {
+              "type": "code",
+              "title": "Solo dichiarazioni, senza corpi",
+              "language": "dart-fragment",
+              "code": "import 'package:pigeon/pigeon.dart';\n\n@ConfigurePigeon(\n  PigeonOptions(\n    dartPackageName: 'energia',\n    dartOut: 'lib/src/messages.g.dart',\n    kotlinOut:\n        'android/app/src/main/kotlin/dev/esempio/Messages.g.kt',\n    kotlinOptions: KotlinOptions(package: 'dev.esempio'),\n    swiftOut: 'ios/Runner/Messages.g.swift',\n  ),\n)\nenum BatteryState { charging, discharging }\n\nclass BatteryStatus {\n  BatteryStatus({required this.level, required this.state});\n\n  final int level;\n  final BatteryState state;\n  String? warning;\n}\n\n@HostApi()\nabstract class BatteryApi {\n  BatteryStatus status();\n\n  @async\n  double averageCurrent(int seconds);\n}\n",
+              "focus": "class BatteryStatus {\n  BatteryStatus({required this.level, required this.state});\n\n  final int level;\n  final BatteryState state;\n  String? warning;\n}\n\n@HostApi()\nabstract class BatteryApi {\n  BatteryStatus status();\n\n  @async\n  double averageCurrent(int seconds);\n}"
+            }
+          ]
+        },
+        {
+          "title": "Rigenera e ricompila tutti i lati insieme",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "La descrizione non viene eseguita, quindi sta fuori da `lib/`, per convenzione in `pigeons/`. In cima, `@ConfigurePigeon` indica dove scrivere i file.\n\nPigeon gira solo sul tuo computer e il codice generato non lo importa, quindi va nelle `dev_dependencies`."
+            },
+            {
+              "type": "note",
+              "text": "Le classi diventano liste di valori **in ordine di campo**, senza nomi. Non modificare i file generati: a ogni cambiamento rigenera e ricompila tutti i lati."
+            },
+            {
+              "type": "code",
+              "title": "Il comando da lanciare",
+              "language": "shell",
+              "code": "dart run pigeon --input pigeons/messages.dart\n"
+            },
+            {
+              "type": "details",
+              "title": "Quali linguaggi genera?",
+              "text": "Dart, Kotlin e Swift, ma anche Java, Objective-C, C++ per Windows e GObject per Linux."
+            }
+          ],
+          "question": {
+            "question": "Il nativo non è aggiornato e manda prima il livello, poi la temperatura. Il Dart nuovo li legge al contrario. Che cosa stampa?",
+            "options": [
+              "`temperatura: 31, livello: 80`",
+              "`temperatura: 80, livello: 31`",
+              "Un errore: i nomi non corrispondono"
+            ],
+            "answer": 1,
+            "explanation": "La lista contiene solo posizioni e nessun nome. Se i due lati vengono generati in momenti diversi, un valore finisce nel campo sbagliato senza nessun errore.",
+            "code": "void main() {\n  const level = 80, temperature = 31;\n  final message = [level, temperature];\n\n  final [first, second] = message;\n  print('temperatura: $first, livello: $second');\n}\n"
+          }
+        },
+        {
+          "title": "HostApi: Dart chiama, il nativo risponde",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "`@HostApi` indica una classe **implementata dal nativo e chiamata da Dart**. Puoi usare i tipi del codec standard e anche classi ed enum tuoi, perché la conversione viene generata.\n\nIn Dart è una classe normale, e ogni metodo restituisce un `Future`."
+            },
+            {
+              "type": "code",
+              "title": "Una chiamata senza stringhe né mappe",
+              "language": "dart-fragment",
+              "code": "import 'package:flutter/services.dart';\n\nimport 'src/messages.g.dart';\n\nFuture<String> describeBattery() async {\n  final api = BatteryApi();\n  try {\n    final status = await api.status();\n    final milliamps = await api.averageCurrent(3);\n    return '${status.level}%, ${milliamps.round()} mA';\n  } on PlatformException catch (error) {\n    return 'Non disponibile: ${error.message}';\n  }\n}\n",
+              "focus": "Future<String> describeBattery() async {\n  final api = BatteryApi();\n  try {\n    final status = await api.status();\n    final milliamps = await api.averageCurrent(3);\n    return '${status.level}%, ${milliamps.round()} mA';\n  } on PlatformException catch (error) {\n    return 'Non disponibile: ${error.message}';\n  }\n}"
+            },
+            {
+              "type": "details",
+              "title": "Come arrivano gli errori in Dart?",
+              "text": "Il nativo li lancia con `FlutterError` in Kotlin e `PigeonError` in Swift, e in Dart arrivano come `PlatformException`.\n\nSe dall'altra parte non risponde nessuno, l'eccezione ha il codice `channel-error`."
+            }
+          ],
+          "question": {
+            "question": "Nella descrizione hai scritto `int level();`, senza `Future`. Questa è una versione ridotta della classe generata. `isLow` compila?",
+            "options": [
+              "Non compila: `level()` dà un `Future`, manca `await`",
+              "Sì: nella descrizione il metodo è sincrono",
+              "Sì, ma vale sempre `false`"
+            ],
+            "answer": 0,
+            "explanation": "Il messaggio passa comunque da un canale, e la risposta arriva dopo. Per questo in Dart ogni metodo generato restituisce un `Future`, e serve `await`.",
+            "code": "class BatteryApi {\n  Future<int> level() async => 80;\n}\n\nbool isLow(BatteryApi api) => api.level() < 20;\n"
+          }
+        },
+        {
+          "title": "Se i lati non corrispondono, non compila",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "In Kotlin viene generata un'interfaccia da implementare. Se manca un metodo o un tipo non corrisponde, la build si ferma. È il vantaggio principale rispetto a un canale scritto a mano."
+            },
+            {
+              "type": "code",
+              "title": "Implementare l'interfaccia in Kotlin",
+              "language": "kotlin",
+              "code": "class BatteryReader(context: Context) : BatteryApi {\n  private val battery =\n    context.getSystemService(BatteryManager::class.java)\n\n  override fun status() = BatteryStatus(\n    level = battery.getIntProperty(\n      BatteryManager.BATTERY_PROPERTY_CAPACITY).toLong(),\n    state = if (battery.isCharging) BatteryState.CHARGING\n      else BatteryState.DISCHARGING,\n  )\n\n  // @async diventa suspend: delay non occupa il thread.\n  override suspend fun averageCurrent(seconds: Long): Double {\n    if (seconds < 1) {\n      throw FlutterError(\"durata\", \"Serve almeno un secondo\")\n    }\n    var microamps = 0L\n    repeat(seconds.toInt()) {\n      delay(1000)\n      microamps += battery.getLongProperty(\n        BatteryManager.BATTERY_PROPERTY_CURRENT_NOW)\n    }\n    return microamps / 1000.0 / seconds\n  }\n}\n\n// In MainActivity, dentro configureFlutterEngine:\n// BatteryApi.setUp(messenger, BatteryReader(this))\n",
+              "focus": "class BatteryReader(context: Context) : BatteryApi {\n  private val battery =\n    context.getSystemService(BatteryManager::class.java)\n\n  override fun status() = BatteryStatus(\n    level = battery.getIntProperty(\n      BatteryManager.BATTERY_PROPERTY_CAPACITY).toLong(),\n    state = if (battery.isCharging) BatteryState.CHARGING\n      else BatteryState.DISCHARGING,\n  )"
+            },
+            {
+              "type": "details",
+              "title": "Come cambiano i tipi?",
+              "text": "In Kotlin `int` diventa `Long`, e i nomi degli enum diventano maiuscoli.\n\nIn Swift viene generato un protocollo con gli stessi metodi."
+            }
+          ],
+          "question": {
+            "question": "Rinomini un metodo in `pigeons/messages.dart` e rigeneri, ma non modifichi il tuo Kotlin. Quando te ne accorgi?",
+            "options": [
+              "Alla prima chiamata, con una `MissingPluginException`",
+              "Mai: Pigeon aggiorna anche il tuo codice",
+              "Quando compili per Android"
+            ],
+            "answer": 2,
+            "explanation": "La tua classe non implementa più l'interfaccia generata, quindi la build fallisce. Con un canale a mano lo avresti scoperto solo usando l'app."
+          }
+        },
+        {
+          "title": "async permette al nativo di rispondere dopo",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Misurare la corrente media richiede qualche secondo, e nel frattempo non possiamo bloccare il thread principale.\n\n`@async` cambia **solo il lato nativo**, dove il metodo può rispondere più tardi. In Kotlin diventa una funzione `suspend`, in Swift `async throws`, mentre in Dart non cambia nulla."
+            },
+            {
+              "type": "code",
+              "title": "delay non occupa il thread",
+              "language": "kotlin",
+              "code": "class BatteryReader(context: Context) : BatteryApi {\n  private val battery =\n    context.getSystemService(BatteryManager::class.java)\n\n  override fun status() = BatteryStatus(\n    level = battery.getIntProperty(\n      BatteryManager.BATTERY_PROPERTY_CAPACITY).toLong(),\n    state = if (battery.isCharging) BatteryState.CHARGING\n      else BatteryState.DISCHARGING,\n  )\n\n  // @async diventa suspend: delay non occupa il thread.\n  override suspend fun averageCurrent(seconds: Long): Double {\n    if (seconds < 1) {\n      throw FlutterError(\"durata\", \"Serve almeno un secondo\")\n    }\n    var microamps = 0L\n    repeat(seconds.toInt()) {\n      delay(1000)\n      microamps += battery.getLongProperty(\n        BatteryManager.BATTERY_PROPERTY_CURRENT_NOW)\n    }\n    return microamps / 1000.0 / seconds\n  }\n}\n\n// In MainActivity, dentro configureFlutterEngine:\n// BatteryApi.setUp(messenger, BatteryReader(this))\n",
+              "focus": "  // @async diventa suspend: delay non occupa il thread.\n  override suspend fun averageCurrent(seconds: Long): Double {\n    if (seconds < 1) {\n      throw FlutterError(\"durata\", \"Serve almeno un secondo\")\n    }\n    var microamps = 0L\n    repeat(seconds.toInt()) {\n      delay(1000)\n      microamps += battery.getLongProperty(\n        BatteryManager.BATTERY_PROPERTY_CURRENT_NOW)\n    }\n    return microamps / 1000.0 / seconds\n  }"
+            },
+            {
+              "type": "details",
+              "title": "Serve una libreria in più?",
+              "text": "Le funzioni `suspend` usano `kotlinx-coroutines-android`. Se il progetto non ha questa libreria, aggiungila a Gradle."
+            }
+          ],
+          "question": {
+            "question": "A quale di questi metodi metti `@async`?",
+            "options": [
+              "A `int level()`, che legge un valore già pronto",
+              "A `String history()`, che legge un file enorme",
+              "A tutti: senza, Dart si blocca"
+            ],
+            "answer": 1,
+            "explanation": "Leggere il file richiede tempo, e non deve bloccare il thread principale. Un valore già pronto può essere restituito subito."
+          }
+        },
+        {
+          "title": "Collega la tua classe all'avvio",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Dobbiamo ancora indicare al canale quale classe risponde, nello stesso punto in cui prima lo creavamo a mano.\n\nIn Kotlin basta una riga in `configureFlutterEngine`: `BatteryApi.setUp(messenger, BatteryReader(this))`. In Swift il codice è questo."
+            },
+            {
+              "type": "code",
+              "title": "In didInitializeImplicitFlutterEngine",
+              "language": "swift",
+              "code": "BatteryApiSetup.setUp(\n  binaryMessenger: engineBridge.applicationRegistrar.messenger(),\n  api: BatteryReader()\n)\n"
+            }
+          ]
+        },
+        {
+          "title": "FlutterApi: il nativo chiama Dart",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Quando la batteria si scarica, è il nativo a dover avvisare Dart. `@FlutterApi` inverte i ruoli, perché la classe viene implementata in **Dart** e chiamata dal nativo.\n\nSe invece i valori sono una serie, un metodo di `@HostApi` può restituire uno `Stream`, al posto di un `EventChannel`."
+            }
+          ],
+          "question": {
+            "question": "Il nativo deve avvisare Dart che la batteria è scarica, chiamando un metodo di una tua classe Dart. Che cosa usi?",
+            "options": [
+              "Una classe con `@FlutterApi`",
+              "Una classe con `@HostApi`",
+              "Un secondo file in `pigeons/`"
+            ],
+            "answer": 0,
+            "explanation": "Conta chi implementa la classe, e qui è Dart. Con `@HostApi` sarebbe il nativo."
+          }
+        },
+        {
+          "title": "Come scegliere tra package, Pigeon e FFI",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Parti sempre dalla prima riga della tabella, e passa alla successiva solo se non basta."
+            },
+            {
+              "type": "table",
+              "headers": [
+                "Devi…",
+                "Usa"
+              ],
+              "rows": [
+                [
+                  "fare qualcosa di comune",
+                  "un package già pronto su pub.dev"
+                ],
+                [
+                  "chiamare codice nativo che scrivi tu",
+                  "Pigeon"
+                ],
+                [
+                  "chiamare una libreria C, o molte API di sistema",
+                  "FFIgen, JNIgen"
+                ],
+                [
+                  "capire o mantenere codice esistente",
+                  "i canali scritti a mano"
+                ]
+              ]
+            }
+          ],
+          "question": {
+            "question": "Devi leggere un sensore particolare. Nessun package lo supporta, e servono venti righe di Kotlin e Swift che sai scrivere. Che cosa usi?",
+            "options": [
+              "Pigeon",
+              "Due `MethodChannel` a mano",
+              "FFIgen e JNIgen"
+            ],
+            "answer": 0,
+            "explanation": "Il codice nativo lo scrivi tu, e Pigeon garantisce che i due lati corrispondano. I generatori FFI servono quando il codice da chiamare esiste già."
+          }
+        }
+      ],
+      "takeaways": [
+        "Se descrivi l'API in Dart, Pigeon genera Dart, Kotlin, Swift e gli altri lati.",
+        "Con `@HostApi` Dart chiama il nativo, con `@FlutterApi` il nativo chiama Dart.",
+        "`@async` permette al nativo di rispondere più tardi, ma in Dart è sempre un `Future`.",
+        "Se un tipo non corrisponde la build si ferma, e trovi l'errore prima di usare l'app."
+      ],
+      "updates": [
+        {
+          "kind": "changed",
+          "since": "pigeon 28.0",
+          "text": "Nel libro un metodo `@async` riceve un `Result` o una `completion` da chiamare. Ora vengono generate funzioni `suspend` in Kotlin e `async` in Swift, e per le callback c'è `@asyncCallback`.",
+          "url": "https://pub.dev/packages/pigeon/changelog"
+        },
+        {
+          "kind": "added",
+          "since": "pigeon 31.0",
+          "text": "I metodi di `@HostApi` possono restituire uno `Stream`, senza che tu debba scrivere un `EventChannel`.",
+          "url": "https://pub.dev/packages/pigeon/changelog"
+        },
+        {
+          "kind": "added",
+          "since": "pigeon 21.1",
+          "text": "Ai linguaggi generati si aggiunge GObject, per Linux.",
+          "url": "https://pub.dev/packages/pigeon/changelog"
+        },
+        {
+          "kind": "changed",
+          "since": "Flutter 3.50",
+          "text": "`flutter create -t plugin` genera un plugin che usa già Pigeon, al posto del canale scritto a mano.",
+          "url": "https://docs.flutter.dev/release/release-notes/release-notes-3.50.0"
+        },
+        {
+          "kind": "added",
+          "since": "pigeon 29.0",
+          "text": "Pigeon può generare chiamate dirette con FFI e JNI invece dei canali. È una funzione in anteprima, non ancora adatta alla produzione.",
+          "url": "https://docs.flutter.dev/interop/pigeon"
+        }
+      ],
+      "exercise": {
+        "prompt": "Scrivi il codice che Pigeon genera per una classe.\n\n- `toList` mette i campi in una lista, nell'ordine in cui sono dichiarati. L'enum diventa il suo indice.\n- `fromList` ricostruisce l'oggetto. Se lunghezza, tipi o indice dell'enum non vanno bene, i due lati sono stati generati in momenti diversi, e la funzione lancia una `FormatException`.\n\nQuando è giusta, compare ✅.",
+        "runtime": "dart",
+        "starter": "enum BatteryState { charging, discharging }\n\nclass BatteryStatus {\n  const BatteryStatus({\n    required this.level,\n    required this.state,\n    this.warning,\n  });\n\n  factory BatteryStatus.fromList(List<Object?> values) {\n    throw UnimplementedError();\n  }\n\n  final int level;\n  final BatteryState state;\n  final String? warning;\n\n  List<Object?> toList() => throw UnimplementedError();\n}\n\nvoid main() {\n  void check(Object? got, Object? want, String why) {\n    if ('$got' != '$want') {\n      throw StateError('$why: atteso $want, ottenuto $got');\n    }\n  }\n\n  const low = BatteryStatus(\n    level: 9,\n    state: BatteryState.discharging,\n    warning: 'Quasi scarica',\n  );\n  const full = BatteryStatus(\n    level: 100,\n    state: BatteryState.charging,\n  );\n\n  check(low.toList(), [9, 1, 'Quasi scarica'], 'toList');\n  check(full.toList(), [100, 0, null], 'toList senza avviso');\n\n  final copy = BatteryStatus.fromList(low.toList());\n  check(copy.level, 9, 'level');\n  check(copy.state, BatteryState.discharging, 'state');\n  check(copy.warning, 'Quasi scarica', 'warning');\n  check(BatteryStatus.fromList([100, 0, null]).warning, null, 'null');\n\n  for (final old in [\n    [9, 1],\n    ['9', 1, null],\n    [9, 7, null],\n  ]) {\n    var refused = false;\n    try {\n      BatteryStatus.fromList(old);\n    } on FormatException {\n      refused = true;\n    }\n    if (!refused) throw StateError('Andava rifiutato: $old');\n  }\n  print('✅ I due lati parlano la stessa lingua');\n}\n",
+        "solution": "enum BatteryState { charging, discharging }\n\nclass BatteryStatus {\n  const BatteryStatus({\n    required this.level,\n    required this.state,\n    this.warning,\n  });\n\n  factory BatteryStatus.fromList(List<Object?> values) =>\n      switch (values) {\n        [final int level, final int index, final String? warning]\n            when index >= 0 && index < BatteryState.values.length =>\n          BatteryStatus(\n            level: level,\n            state: BatteryState.values[index],\n            warning: warning,\n          ),\n        _ => throw FormatException('Forma inattesa: $values'),\n      };\n\n  final int level;\n  final BatteryState state;\n  final String? warning;\n\n  List<Object?> toList() => [level, state.index, warning];\n}\n\nvoid main() {\n  void check(Object? got, Object? want, String why) {\n    if ('$got' != '$want') {\n      throw StateError('$why: atteso $want, ottenuto $got');\n    }\n  }\n\n  const low = BatteryStatus(\n    level: 9,\n    state: BatteryState.discharging,\n    warning: 'Quasi scarica',\n  );\n  const full = BatteryStatus(\n    level: 100,\n    state: BatteryState.charging,\n  );\n\n  check(low.toList(), [9, 1, 'Quasi scarica'], 'toList');\n  check(full.toList(), [100, 0, null], 'toList senza avviso');\n\n  final copy = BatteryStatus.fromList(low.toList());\n  check(copy.level, 9, 'level');\n  check(copy.state, BatteryState.discharging, 'state');\n  check(copy.warning, 'Quasi scarica', 'warning');\n  check(BatteryStatus.fromList([100, 0, null]).warning, null, 'null');\n\n  for (final old in [\n    [9, 1],\n    ['9', 1, null],\n    [9, 7, null],\n  ]) {\n    var refused = false;\n    try {\n      BatteryStatus.fromList(old);\n    } on FormatException {\n      refused = true;\n    }\n    if (!refused) throw StateError('Andava rifiutato: $old');\n  }\n  print('✅ I due lati parlano la stessa lingua');\n}\n"
+      }
+    }
+  ]
+}

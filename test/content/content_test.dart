@@ -7,6 +7,8 @@ import 'package:flutter_study/models/enums/code_runtime.dart';
 import 'package:flutter_study/models/lesson_block/lesson_block.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../utils/content.dart';
+
 /// What the playground can import: DartPad resolves no other package for the
 /// code an embedding page hands it.
 final _playgroundImport = RegExp(
@@ -29,18 +31,28 @@ final Map<int, Map<dynamic, dynamic>> _index =
         .map((key, value) => MapEntry(int.parse(key), value as Map));
 
 void main() {
-  for (var number = 1; number <= 24; number++) {
+  test('[book] lists each of its files once, in order', () {
+    expect(chapterNumbers, [
+      for (var number = 1; number <= _index.length; number++) number,
+    ]);
+    expect(
+      {for (final file in contentFolder.listSync()) file.uri.pathSegments.last},
+      {
+        'book.json',
+        for (final number in chapterNumbers) '${chapterFile(number)}.json',
+      },
+    );
+  });
+
+  for (final number in chapterNumbers) {
     final id = number.toString().padLeft(2, '0');
 
     group('[chapter $id]', () {
       late Chapter chapter;
 
-      setUpAll(() {
-        final file = File('assets/content/chapter_$id.json');
-        chapter = Chapter.fromJson(
-          jsonDecode(file.readAsStringSync()) as Map<String, dynamic>,
-        );
-      });
+      setUpAll(
+        () => chapter = Chapter.fromJson(readContent(chapterFile(number))),
+      );
 
       test('covers every entry of the book index, and only those', () {
         final covered = {

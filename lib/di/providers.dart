@@ -10,6 +10,13 @@ final List<SingleChildWidget> _providers = [
     create: (context) => PersistenceServiceImpl(context.read()),
   ),
   Provider<ContentService>(
-    create: (context) => ContentServiceImpl(bundle: rootBundle),
+    create: (context) => ContentServiceImpl(
+      bundle: rootBundle,
+      // The language MaterialApp picks for its own texts.
+      language: basicLocaleListResolution(
+        WidgetsBinding.instance.platformDispatcher.locales,
+        K.languagesList,
+      ).languageCode,
+    ),
   ),
 ];

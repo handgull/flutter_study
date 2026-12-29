@@ -1,4 +1,3 @@
-import 'package:flutter_study/exceptions/repository_exception.dart';
 import 'package:talker/talker.dart';
 
 abstract class Repository {
@@ -6,6 +5,7 @@ abstract class Repository {
 
   Talker get logger;
 
+  /// Runs [block], leaving in the log how it went.
   Future<T> guard<T>(String operation, Future<T> Function() block) async {
     try {
       logger.info('[$runtimeType] $operation...');
@@ -14,7 +14,7 @@ abstract class Repository {
       return result;
     } catch (error, stack) {
       logger.error('[$runtimeType] $operation: ', error, stack);
-      throw RepositoryException(error.toString(), null, error);
+      rethrow;
     }
   }
 }

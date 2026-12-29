@@ -2,11 +2,10 @@ import 'package:auto_route/auto_route.dart';
 import 'package:flutter_study/extensions/context_utils.dart';
 import 'package:flutter_study/extensions/text_style_utils.dart';
 import 'package:flutter_study/misc/constants.dart';
-import 'package:flutter_study/models/chapter/chapter.dart';
-import 'package:flutter_study/models/enums/book_part.dart';
+import 'package:flutter_study/models/book_part/book_part.dart';
 import 'package:flutter_study/pages/home/widgets/chapter_card.dart';
 import 'package:flutter_study/pages/home/widgets/progress_header.dart';
-import 'package:flutter_study/widgets/chapters_builder.dart';
+import 'package:flutter_study/widgets/book_builder.dart';
 import 'package:flutter_study/widgets/main_app_bar.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -15,22 +14,16 @@ class HomePage extends StatelessWidget {
   const HomePage({super.key});
 
   @override
-  Widget build(BuildContext context) => ChaptersBuilder(
-    builder: (context, chapters) => Scaffold(
-      appBar: MainAppBar(title: context.t?.appTitle ?? 'APP_TITLE'),
+  Widget build(BuildContext context) => BookBuilder(
+    builder: (context, book) => Scaffold(
+      appBar: MainAppBar(title: book.title),
       body: SafeArea(
         top: false,
         child: ListView(
           padding: const EdgeInsets.all(K.pagesPadding),
           children: [
-            ProgressHeader(chapters: chapters),
-            for (final part in BookPart.values)
-              _PartSection(
-                part: part,
-                chapters: chapters
-                    .where((chapter) => chapter.part == part)
-                    .toList(),
-              ),
+            ProgressHeader(book: book),
+            for (final part in book.parts) _PartSection(part: part),
           ],
         ),
       ),
@@ -39,13 +32,12 @@ class HomePage extends StatelessWidget {
 }
 
 class _PartSection extends StatelessWidget {
-  const _PartSection({required this.part, required this.chapters});
+  const _PartSection({required this.part});
 
   static const double _minCardWidth = 380;
   static const int _maxColumns = 3;
 
   final BookPart part;
-  final List<Chapter> chapters;
 
   @override
   Widget build(BuildContext context) => Column(
@@ -54,11 +46,7 @@ class _PartSection extends StatelessWidget {
       Padding(
         padding: const EdgeInsets.symmetric(vertical: K.pagesPadding),
         child: Text(
-          switch (part) {
-            BookPart.dart => context.t?.partDart ?? 'PART_DART',
-            BookPart.flutter => context.t?.partFlutter ?? 'PART_FLUTTER',
-            BookPart.ecosystem => context.t?.partEcosystem ?? 'PART_ECOSYSTEM',
-          },
+          part.title,
           style: context.theme.textTheme.titleLarge.bold?.copyWith(
             color: Colors.white,
           ),
@@ -76,7 +64,7 @@ class _PartSection extends StatelessWidget {
             spacing: K.pagesPadding,
             runSpacing: K.pagesPadding,
             children: [
-              for (final chapter in chapters)
+              for (final chapter in part.chapters)
                 SizedBox(
                   width: width,
                   child: ChapterCard(chapter: chapter),

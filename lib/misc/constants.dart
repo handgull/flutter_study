@@ -5,9 +5,7 @@ import 'package:flutter_study/l10n/app_localizations.dart';
 class K {
   K._();
 
-  static const contentFolder = 'assets/content';
-  static const chaptersCount = 24;
-  static const appendixNumber = 24;
+  static const contentFolder = 'lib/l10n';
   static const tabletToolbarHeight = 66.5;
   static const List<Locale> languagesList = AppLocalizations.supportedLocales;
   static const pagesPadding = 12.0;
@@ -21,6 +19,10 @@ class K {
 
   /// Lines of 75 characters at most, comfortable to read.
   static const double readingWidth = 760;
+
+  /// Below this width the playground takes the place of the lesson instead of
+  /// sitting beside it.
+  static const double compactWidth = 1000;
 }
 
 class SPKeys {
@@ -43,7 +45,9 @@ class SystemColors {
 class CodeColors {
   CodeColors._();
 
-  static const background = Color(0xfff3f5f8);
+  /// 0xfff3f5f8 on white, but translucent: the selection is painted under the
+  /// text and under its background, and an opaque one would hide it.
+  static const background = Color(0x0c002b6a);
   static const keyword = Color(0xff0b5cad);
   static const string = Color(0xff1b6e2e);
   static const comment = Color(0xff5b6672);

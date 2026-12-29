@@ -1,0 +1,1749 @@
+{
+  "number": 7,
+  "title": "Modificatori di classe e pattern",
+  "summary": "Decidere che cosa gli altri possono fare con le tue classi e leggere i dati in base alla loro forma, con destrutturazione, `switch`, `if-case` e controlli di esaustività.",
+  "lessons": [
+    {
+      "id": "07-01",
+      "title": "Perché limitare una classe",
+      "goal": "Capire che cosa cambia con ogni modificatore di classe e in quali file vale.",
+      "bookSections": [
+        "7.1"
+      ],
+      "bookPages": "208-210",
+      "steps": [
+        {
+          "title": "Un override può violare una regola della classe",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Una sala con 100 posti non può vendere 120 biglietti. `vendi` lo controlla leggendo `postiLiberi`, ma una sottoclasse, magari in un altro file, può ridefinire quel getter.\n\nUna condizione che deve restare vera per ogni oggetto si chiama **invariante**. Nel nostro esempio `SalaElastica` la viola, perché dichiara più posti liberi di quelli che ha."
+            },
+            {
+              "type": "code",
+              "title": "Una sala da 100 posti vende 120 biglietti",
+              "runtime": "dart",
+              "code": "class Sala {\n  Sala(this.posti);\n\n  final int posti;\n  int _venduti = 0;\n\n  int get venduti => _venduti;\n  int get postiLiberi => posti - _venduti;\n\n  void vendi(int biglietti) {\n    if (biglietti > postiLiberi) {\n      print('Rifiutati $biglietti biglietti');\n      return;\n    }\n    _venduti += biglietti;\n  }\n}\n\nclass SalaElastica extends Sala {\n  SalaElastica(super.posti);\n\n  @override\n  int get postiLiberi => 1000; // l'invariante salta qui\n}\n\nvoid main() {\n  for (final sala in [Sala(100), SalaElastica(100)]) {\n    sala.vendi(120);\n    print('${sala.venduti} venduti su ${sala.posti}');\n  }\n}\n",
+              "focus": "  void vendi(int biglietti) {\n    if (biglietti > postiLiberi) {\n      print('Rifiutati $biglietti biglietti');\n      return;\n    }\n    _venduti += biglietti;\n  }\n}\n\nclass SalaElastica extends Sala {\n  SalaElastica(super.posti);\n\n  @override\n  int get postiLiberi => 1000; // l'invariante salta qui\n}"
+            }
+          ],
+          "question": {
+            "question": "Che cosa stampa?",
+            "options": [
+              "`false`",
+              "`true`",
+              "Non compila: `postiLiberi` è già definito"
+            ],
+            "answer": 1,
+            "explanation": "`vendi` legge `postiLiberi` dall'oggetto reale, che è una `SalaElastica`, e usa la versione della sottoclasse. Il tipo scritto a sinistra non conta.",
+            "code": "class Sala {\n  int get postiLiberi => 100;\n  bool vendi(int biglietti) => biglietti <= postiLiberi;\n}\n\nclass SalaElastica extends Sala {\n  @override\n  int get postiLiberi => 1000;\n}\n\nvoid main() {\n  final Sala sala = SalaElastica();\n  print(sala.vendi(120));\n}\n"
+          }
+        },
+        {
+          "title": "I modificatori limitano l'uso di una classe",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Senza modificatori, chi importa la tua classe può costruirla, estenderla con `extends` e riscriverla con `implements`.\n\nUn **modificatore di classe** vieta una o più di queste operazioni. Rispetto a un commento ha il vantaggio che è il compilatore a farlo rispettare. Fa eccezione `mixin class`, che invece aggiunge la possibilità di usare la classe con `with`."
+            },
+            {
+              "type": "table",
+              "headers": [
+                "Modificatore",
+                "Da un'altra libreria",
+                "Lo scegli quando"
+              ],
+              "rows": [
+                [
+                  "`base`",
+                  "si estende, non si implementa",
+                  "i sottotipi devono ereditare il tuo codice"
+                ],
+                [
+                  "`interface`",
+                  "si implementa, non si estende",
+                  "offri un contratto, non codice da riusare"
+                ],
+                [
+                  "`final`",
+                  "né l'uno né l'altro",
+                  "il tipo deve restare unico"
+                ],
+                [
+                  "`sealed`",
+                  "né l'uno né l'altro, ed è astratta",
+                  "i sottotipi sono un elenco chiuso"
+                ],
+                [
+                  "`mixin class`",
+                  "si usa anche con `with`",
+                  "la classe fa anche da mixin"
+                ]
+              ]
+            }
+          ],
+          "question": {
+            "question": "Ognuno deve scrivere la propria versione di `Meteo`, senza ereditare niente da te. Che cosa metti nel buco?",
+            "options": [
+              "`base`",
+              "`final`",
+              "`interface`"
+            ],
+            "answer": 2,
+            "explanation": "`interface` permette `implements` e vieta `extends`. `base` fa il contrario, mentre `final` li vieta entrambi.",
+            "code": "abstract ___ class Meteo {\n  int gradi(String citta);\n}\n"
+          }
+        },
+        {
+          "title": "Nello stesso file i divieti non valgono",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "I divieti valgono da **un'altra libreria**, cioè in pratica da un altro file. Nel file che dichiara la classe, `extends` e `implements` restano permessi, perché chi lo scrive controlla sia la classe sia i suoi sottotipi."
+            },
+            {
+              "type": "note",
+              "text": "Il playground ha un solo file, e per questo motivo molti divieti sembrano non funzionare."
+            }
+          ],
+          "question": {
+            "question": "Queste due righe sono nello stesso file. Compilano?",
+            "options": [
+              "No: `final` vieta sempre `extends`",
+              "Sì, ma da un altro file `CassaDemo` non potrebbe estendere `Cassa`",
+              "Sì, da qualunque file"
+            ],
+            "answer": 1,
+            "explanation": "Il divieto riguarda solo le altre librerie. Nello stesso file la sottoclasse deve però dichiararsi a sua volta `base`, `final` o `sealed`.",
+            "code": "final class Cassa {}\nfinal class CassaDemo extends Cassa {}\n"
+          }
+        },
+        {
+          "title": "Prova i divieti con le classi dell'SDK",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Anche le classi dell'SDK usano questi modificatori. Dato che si trovano in un'altra libreria, per loro i divieti valgono anche nel playground.\n\nPremi **Prova**, togli il commento a una delle due classi e leggi l'errore."
+            },
+            {
+              "type": "code",
+              "title": "Due divieti da provare",
+              "runtime": "dart",
+              "code": "import 'dart:convert';\n\n// Comparable è una interface class: da qui si implementa.\nclass Versione implements Comparable<Versione> {\n  const Versione(this.maggiore, this.minore);\n\n  final int maggiore;\n  final int minore;\n\n  @override\n  int compareTo(Versione altra) => maggiore == altra.maggiore\n      ? minore.compareTo(altra.minore)\n      : maggiore.compareTo(altra.maggiore);\n\n  @override\n  String toString() => '$maggiore.$minore';\n}\n\n// Togli il commento a una riga per volta e leggi l'errore:\n//\n// abstract class Ordine extends Comparable<Ordine> {}\n// The class 'Comparable' can't be extended outside of its\n// library because it's an interface class.\n//\n// class MioJson extends JsonCodec {}\n// The class 'JsonCodec' can't be extended outside of its\n// library because it's a final class.\n\nvoid main() {\n  final versioni = [\n    const Versione(3, 14),\n    const Versione(2, 19),\n    const Versione(3, 0),\n  ]..sort();\n  print(versioni);\n}\n",
+              "focus": "// Togli il commento a una riga per volta e leggi l'errore:\n//\n// abstract class Ordine extends Comparable<Ordine> {}\n// The class 'Comparable' can't be extended outside of its\n// library because it's an interface class.\n//\n// class MioJson extends JsonCodec {}\n// The class 'JsonCodec' can't be extended outside of its\n// library because it's a final class."
+            },
+            {
+              "type": "details",
+              "title": "Valgono anche per enum ed extension?",
+              "text": "No. I modificatori si scrivono davanti a `class` e, con meno combinazioni, davanti a `mixin`. `enum`, `extension`, `extension type` e `typedef` non li accettano, perché hanno già regole proprie."
+            }
+          ],
+          "question": {
+            "question": "`Comparable` è una `interface class` dell'SDK. Che cosa va nel buco?",
+            "options": [
+              "`extends`",
+              "`implements`",
+              "`with`"
+            ],
+            "answer": 1,
+            "explanation": "Da un'altra libreria una `interface class` si può implementare ma non estendere. Il corpo di `compareTo` devi quindi scriverlo tu.",
+            "code": "class Voto ___ Comparable<Voto> {\n  Voto(this.punti);\n\n  final int punti;\n\n  @override\n  int compareTo(Voto altro) => punti.compareTo(altro.punti);\n}\n"
+          }
+        }
+      ],
+      "takeaways": [
+        "Senza modificatori, chi importa una classe può costruirla, estenderla e implementarla.",
+        "`base` permette solo `extends`, `interface` solo `implements`, mentre `final` e `sealed` vietano entrambi.",
+        "I divieti valgono dagli altri file, ma non in quello che dichiara la classe."
+      ],
+      "updates": []
+    },
+    {
+      "id": "07-02",
+      "title": "base: i sottotipi ereditano il codice",
+      "goal": "Usare base quando ogni sottotipo deve ereditare il tuo codice.",
+      "bookSections": [
+        "7.1.1",
+        "7.1.1.1"
+      ],
+      "bookPages": "210-213",
+      "steps": [
+        {
+          "title": "Con implements non si eredita il codice",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Il tuo `Esportatore` taglia ogni tabella dopo un certo numero di righe. Se però un collega scrive `implements Esportatore`, nella sua classe il taglio non c'è più.\n\nInfatti `implements` prende solo i nomi e i tipi dei membri pubblici. Il costruttore, i campi e i corpi dei metodi non vengono ereditati, e con loro si perdono i controlli che contengono."
+            }
+          ],
+          "question": {
+            "question": "Quante righe esporta `Furbo`?",
+            "options": [
+              "`2`",
+              "`3`",
+              "Non compila: `Furbo` non può riscrivere `esporta`"
+            ],
+            "answer": 1,
+            "explanation": "`Furbo` dichiara il limite, ma il suo `esporta` non lo usa. Con `implements` non ha ereditato il codice che taglia le righe.",
+            "code": "class Esportatore {\n  int get massimo => 2;\n  List<int> esporta(List<int> righe) => righe.take(massimo).toList();\n}\n\nclass Furbo implements Esportatore {\n  @override\n  int get massimo => 2;\n  @override\n  List<int> esporta(List<int> righe) => righe;\n}\n\nvoid main() => print(Furbo().esporta([1, 2, 3]).length);\n"
+          }
+        },
+        {
+          "title": "base: si estende, non si implementa",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Da un altro file una classe `base` si può estendere ma non implementare. In questo modo ogni sottotipo passa dal suo costruttore ed eredita il suo codice, compresi i membri privati.\n\nConviene usare `base` quando la classe contiene **logica che nessuno deve saltare**, come il taglio a `massimoRighe`, valido per ogni formato. `abstract` è una scelta a parte e vieta solo di costruire la classe."
+            },
+            {
+              "type": "code",
+              "title": "Il taglio vale per ogni formato",
+              "runtime": "dart",
+              "code": "abstract base class Esportatore {\n  Esportatore({this.massimoRighe = 1000})\n    : assert(massimoRighe > 0, 'Serve almeno una riga');\n\n  final int massimoRighe;\n\n  String riga(List<String> celle);\n\n  String esporta(List<List<String>> tabella) =>\n      tabella.take(massimoRighe).map(riga).join('\\n');\n}\n\nbase class EsportatoreCsv extends Esportatore {\n  EsportatoreCsv({super.massimoRighe});\n\n  @override\n  String riga(List<String> celle) => celle.join(',');\n}\n\n// In un altro file:\n//\n// base class Furbo implements Esportatore { ... }\n// The class 'Esportatore' can't be implemented outside of\n// its library because it's a base class.\n\nvoid main() {\n  final csv = EsportatoreCsv(massimoRighe: 2);\n  print(csv.esporta([\n    ['nome', 'voto'],\n    ['Ada', '30'],\n    ['Alan', '28'],\n  ]));\n}\n",
+              "focus": "abstract base class Esportatore {\n  Esportatore({this.massimoRighe = 1000})\n    : assert(massimoRighe > 0, 'Serve almeno una riga');\n\n  final int massimoRighe;\n\n  String riga(List<String> celle);\n\n  String esporta(List<List<String>> tabella) =>\n      tabella.take(massimoRighe).map(riga).join('\\n');\n}"
+            }
+          ],
+          "question": {
+            "question": "Che cosa puoi fare, da un altro file, con `base class Veicolo {}`?",
+            "options": [
+              "Costruirla ed estenderla",
+              "Estenderla, ma non costruirla",
+              "Costruirla e implementarla"
+            ],
+            "answer": 0,
+            "explanation": "`base` vieta solo `implements`. Per impedire anche la costruzione serve `abstract base class`, come nell'esempio."
+          }
+        },
+        {
+          "title": "Il divieto passa anche alle sottoclassi",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Se una sottoclasse non avesse limiti, basterebbe implementare quella per aggirare il divieto. Per questo motivo chi estende o implementa una classe `base` deve dichiararsi a sua volta `base`, `final` o `sealed`.\n\nQuesta regola vale **anche nello stesso file**."
+            },
+            {
+              "type": "code",
+              "title": "Anche la sottoclasse ha un modificatore",
+              "runtime": "dart",
+              "code": "base class Contatore {\n  int _valore = 0;\n\n  int get valore => _valore;\n  void aggiungi() => _valore++;\n}\n\n// class ContatoreDoppio extends Contatore {}\n// The type 'ContatoreDoppio' must be 'base', 'final' or\n// 'sealed' because the supertype 'Contatore' is 'base'.\n\nbase class ContatoreDoppio extends Contatore {\n  @override\n  void aggiungi() => _valore += 2;\n}\n\n// implements è permesso: siamo nel file di Contatore.\nbase class ContatoreFermo implements Contatore {\n  @override\n  int _valore = 0;\n\n  @override\n  int get valore => 0;\n\n  @override\n  void aggiungi() {}\n}\n\nvoid main() {\n  final contatori = {\n    'normale': Contatore(),\n    'doppio': ContatoreDoppio(),\n    'fermo': ContatoreFermo(),\n  };\n  contatori.forEach((nome, contatore) {\n    contatore\n      ..aggiungi()\n      ..aggiungi();\n    print('$nome: ${contatore.valore}');\n  });\n}\n",
+              "focus": "// class ContatoreDoppio extends Contatore {}\n// The type 'ContatoreDoppio' must be 'base', 'final' or\n// 'sealed' because the supertype 'Contatore' is 'base'.\n\nbase class ContatoreDoppio extends Contatore {\n  @override\n  void aggiungi() => _valore += 2;\n}"
+            },
+            {
+              "type": "details",
+              "title": "Posso usare implements nello stesso file?",
+              "text": "Sì, perché quel divieto vale solo dagli altri file. Nell'esempio completo `ContatoreFermo` implementa `Contatore`, ma deve dichiararsi `base` e riscrivere tutti i membri, compreso il campo privato `_valore`."
+            }
+          ],
+          "question": {
+            "question": "Compila?",
+            "options": [
+              "Sì: `base` permette `extends`, e siamo nello stesso file",
+              "Non compila: manca la chiamata a `super()`",
+              "Non compila: `Auto` deve essere `base`, `final` o `sealed`"
+            ],
+            "answer": 2,
+            "explanation": "Estendere `Veicolo` è permesso, ma senza modificatore chiunque potrebbe implementare `Auto` e aggirare il divieto. La chiamata a `super()` non serve, perché il costruttore senza argomenti viene chiamato automaticamente.",
+            "code": "base class Veicolo {}\n\nclass Auto extends Veicolo {}\n"
+          }
+        },
+        {
+          "title": "Un metodo nuovo arriva a ogni sottotipo",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Supponiamo di aver pubblicato una classe `base` in un package e di aggiungerle, nella versione successiva, un metodo con un corpo. Tutti i sottotipi lo ereditano senza dover cambiare nulla.\n\nSe invece qualcuno avesse usato `implements`, ogni membro nuovo romperebbe il suo codice."
+            },
+            {
+              "type": "details",
+              "title": "Anche un mixin può essere base?",
+              "text": "Sì, si scrive `base mixin`. Da un altro file si può applicare con `with` ma non implementare, e la classe che lo applica deve essere `base`, `final` o `sealed`."
+            }
+          ],
+          "question": {
+            "question": "`Moto` è stata scritta da un'altra persona, prima che `suona` esistesse. Che cosa succede?",
+            "options": [
+              "`bip`",
+              "Non compila, finché `Moto` non scrive `suona`",
+              "Compila, ma lancia un errore a runtime"
+            ],
+            "answer": 0,
+            "explanation": "`Moto` estende `Veicolo`, quindi eredita il metodo. Il codice si romperebbe solo se avesse già un `suona` con una firma incompatibile.",
+            "code": "base class Veicolo {\n  void suona() => print('bip');\n}\n\nbase class Moto extends Veicolo {}\n\nvoid main() => Moto().suona();\n"
+          }
+        }
+      ],
+      "takeaways": [
+        "`base` permette `extends` e vieta `implements` da un altro file.",
+        "Ogni sottotipo passa dal costruttore ed eredita il codice, quindi i controlli restano.",
+        "Chi eredita da una classe `base` deve essere `base`, `final` o `sealed`, anche nello stesso file."
+      ],
+      "updates": [],
+      "exercise": {
+        "prompt": "`Notifica` mette la firma in fondo a ogni messaggio. Scrivi `NotificaUrgente`, che aggiunge `[URGENTE] ` davanti al testo, e restituiscila da `crea`.\n\nRicorda il modificatore, perché senza il codice non compila. Se tutto funziona, leggi ✅ e il messaggio.",
+        "runtime": "dart",
+        "starter": "abstract base class Notifica {\n  Notifica(this.firma)\n    : assert(firma != '', 'La firma è obbligatoria');\n\n  final String firma;\n\n  String corpo(String testo);\n\n  String componi(String testo) => '${corpo(testo)} -- $firma';\n}\n\n// Scrivi qui NotificaUrgente.\n\nNotifica crea(String firma) => throw UnimplementedError();\n\nvoid main() {\n  final messaggio = crea('Ada').componi('Server fermo');\n  if (messaggio != '[URGENTE] Server fermo -- Ada') {\n    throw StateError('Ho ottenuto: $messaggio');\n  }\n  print('✅ $messaggio');\n}\n",
+        "solution": "abstract base class Notifica {\n  Notifica(this.firma)\n    : assert(firma != '', 'La firma è obbligatoria');\n\n  final String firma;\n\n  String corpo(String testo);\n\n  String componi(String testo) => '${corpo(testo)} -- $firma';\n}\n\nfinal class NotificaUrgente extends Notifica {\n  NotificaUrgente(super.firma);\n\n  @override\n  String corpo(String testo) => '[URGENTE] $testo';\n}\n\nNotifica crea(String firma) => NotificaUrgente(firma);\n\nvoid main() {\n  final messaggio = crea('Ada').componi('Server fermo');\n  if (messaggio != '[URGENTE] Server fermo -- Ada') {\n    throw StateError('Ho ottenuto: $messaggio');\n  }\n  print('✅ $messaggio');\n}\n"
+      }
+    },
+    {
+      "id": "07-03",
+      "title": "interface: solo il contratto",
+      "goal": "Definire contratti che gli altri implementano senza ereditare codice.",
+      "bookSections": [
+        "7.1.2",
+        "7.1.2.1"
+      ],
+      "bookPages": "214-216",
+      "steps": [
+        {
+          "title": "interface: si implementa, non si estende",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "`interface` è il contrario di `base`. Da un altro file la classe si può implementare ma non estendere, quindi chi la usa accetta un contratto e scrive da sé tutto il codice.\n\nAnche tu hai un vantaggio, perché puoi modificare i tuoi metodi senza sorprese. Da un altro file, infatti, nessuno può ridefinire un metodo che gli altri metodi chiamano, come faceva `SalaElastica`."
+            },
+            {
+              "type": "code",
+              "title": "Episodio implementa due contratti",
+              "runtime": "dart",
+              "code": "abstract interface class Riproducibile {\n  Duration get durata;\n}\n\nabstract interface class Condivisibile {\n  String get link;\n}\n\nclass Episodio implements Riproducibile, Condivisibile {\n  const Episodio(this.numero, this.durata);\n\n  final int numero;\n\n  @override\n  final Duration durata;\n\n  @override\n  String get link => 'https://example.com/episodi/$numero';\n}\n\nclass Sigla implements Riproducibile {\n  @override\n  Duration get durata => const Duration(seconds: 20);\n}\n\nint secondiTotali(List<Riproducibile> scaletta) => scaletta\n    .fold(0, (totale, voce) => totale + voce.durata.inSeconds);\n\nvoid main() {\n  const episodio = Episodio(7, Duration(minutes: 30));\n  print('Durata: ${secondiTotali([Sigla(), episodio])} s');\n  print('Condividi: ${episodio.link}');\n}\n",
+              "focus": "abstract interface class Condivisibile {\n  String get link;\n}\n\nclass Episodio implements Riproducibile, Condivisibile {\n  const Episodio(this.numero, this.durata);\n\n  final int numero;\n\n  @override\n  final Duration durata;\n\n  @override\n  String get link => 'https://example.com/episodi/$numero';\n}"
+            }
+          ],
+          "question": {
+            "question": "Compila?",
+            "options": [
+              "Sì: `durata` resta `null`",
+              "Non compila: `Sigla` deve scrivere `durata`",
+              "Sì: `Sigla` eredita `durata`"
+            ],
+            "answer": 1,
+            "explanation": "Con `implements` non erediti nulla, quindi devi scrivere ogni membro del contratto.",
+            "code": "abstract interface class Riproducibile {\n  Duration get durata;\n}\n\nclass Sigla implements Riproducibile {}\n"
+          }
+        },
+        {
+          "title": "Con abstract restano solo le firme",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Quasi sempre scriverai `abstract interface class`, che contiene solo firme come le interfacce di altri linguaggi.\n\nSenza `abstract` la classe si può anche costruire, e per questo i suoi metodi devono avere un corpo."
+            }
+          ],
+          "question": {
+            "question": "`interface class Sorgente {}` è in un altro file, senza `abstract`. Che cosa compila nel tuo?",
+            "options": [
+              "Solo `class X implements Sorgente {}`",
+              "`class X extends Sorgente {}`, ma non `Sorgente()`",
+              "Sia `Sorgente()` sia `class X implements Sorgente {}`"
+            ],
+            "answer": 2,
+            "explanation": "`interface` vieta solo `extends`. Per vietare anche la costruzione devi aggiungere `abstract`."
+          }
+        },
+        {
+          "title": "Una classe può implementare più contratti",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Potremmo usare una semplice classe astratta, ma `extends` accetta **una sola** superclasse, mentre `implements` accetta un elenco.\n\nChi estendesse `Riproducibile` userebbe l'unica superclasse disponibile per un tipo da cui non eredita nemmeno una riga di codice. `interface` lo impedisce."
+            }
+          ],
+          "question": {
+            "question": "`Nota` deve rispettare i due contratti. Che cosa va nel buco?",
+            "options": [
+              "`implements Stampabile, Salvabile`",
+              "`extends Stampabile, Salvabile`",
+              "`extends Stampabile extends Salvabile`"
+            ],
+            "answer": 0,
+            "explanation": "Solo `implements` accetta un elenco. Inoltre `Nota` può ancora estendere una vera superclasse.",
+            "code": "abstract interface class Stampabile {\n  String get testo;\n}\n\nabstract interface class Salvabile {\n  String get chiave;\n}\n\nclass Nota ___ {\n  @override\n  String get testo => 'Comprare il pane';\n  @override\n  String get chiave => 'nota-1';\n}\n"
+          }
+        },
+        {
+          "title": "Con interface il divieto non si eredita",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Nello stesso file puoi estendere una `interface class`. A differenza di `base`, però, il divieto **non passa alle sottoclassi**: se una sottoclasse non ha modificatori, da un altro file si può estendere quella.\n\nL'annotazione `@reopen` dice a chi legge che lo hai fatto apposta."
+            },
+            {
+              "type": "code",
+              "title": "Una sottoclasse riaperta e una chiusa",
+              "runtime": "none",
+              "code": "import 'package:meta/meta.dart';\n\ninterface class Cache {\n  final Map<String, String> _dati = {};\n\n  String? leggi(String chiave) => _dati[chiave];\n\n  void scrivi(String chiave, String valore) {\n    _dati[chiave] = valore;\n  }\n}\n\n// Stesso file, quindi extends è permesso. CacheConLog però\n// non ha modificatori: un altro file può estenderla.\n@reopen\nclass CacheConLog extends Cache {\n  @override\n  void scrivi(String chiave, String valore) {\n    print('scrivo $chiave');\n    super.scrivi(chiave, valore);\n  }\n}\n\n// Così invece resta chiusa anche lei.\ninterface class CacheSilenziosa extends Cache {}\n",
+              "focus": "// Stesso file, quindi extends è permesso. CacheConLog però\n// non ha modificatori: un altro file può estenderla.\n@reopen\nclass CacheConLog extends Cache {\n  @override\n  void scrivi(String chiave, String valore) {\n    print('scrivo $chiave');\n    super.scrivi(chiave, valore);\n  }\n}\n\n// Così invece resta chiusa anche lei.\ninterface class CacheSilenziosa extends Cache {}"
+            },
+            {
+              "type": "details",
+              "title": "C'è un lint che segnala questi casi?",
+              "text": "Sì, si chiama `implicit_reopen`, è ancora sperimentale e va attivato a mano. Segnala le sottoclassi che riaprono un tipo chiuso, a meno che non abbiano l'annotazione `@reopen` di `package:meta`."
+            }
+          ],
+          "question": {
+            "question": "In `a.dart` ci sono `interface class A {}` e `class B extends A {}`. In un altro file, `class C extends B {}` compila?",
+            "options": [
+              "No: `C` discende da una `interface class`",
+              "No: a `B` manca un modificatore, ed è già un errore",
+              "Sì: `B` non ha modificatori, e il divieto di `A` non si eredita"
+            ],
+            "answer": 2,
+            "explanation": "Solo `base` e `final` obbligano i sottotipi ad avere un modificatore. Con `interface` devi ricordarti di metterlo anche su `B`."
+          }
+        }
+      ],
+      "takeaways": [
+        "`interface` permette `implements` e vieta `extends` da un altro file.",
+        "`abstract interface class` contiene solo le firme e non si può costruire.",
+        "Il divieto non passa alle sottoclassi, quindi una sottoclasse senza modificatori riapre il tipo."
+      ],
+      "updates": [],
+      "exercise": {
+        "prompt": "`Saluto` legge l'ora dal contratto `Orologio`, quindi puoi provarlo a qualsiasi ora. Scrivi `OrologioFermo`, che segna sempre l'ora ricevuta, e usalo in `salutoAlle`.\n\nIl controllo prova le 8, le 12 e le 20.",
+        "runtime": "dart",
+        "starter": "abstract interface class Orologio {\n  int get ora;\n}\n\nclass Saluto {\n  const Saluto(this.orologio);\n\n  final Orologio orologio;\n\n  String get testo =>\n      orologio.ora < 13 ? 'Buongiorno' : 'Buonasera';\n}\n\n// Scrivi qui OrologioFermo.\n\nString salutoAlle(int ora) => throw UnimplementedError();\n\nvoid main() {\n  const attesi = {8: 'Buongiorno', 12: 'Buongiorno', 20: 'Buonasera'};\n  attesi.forEach((ora, atteso) {\n    final testo = salutoAlle(ora);\n    if (testo != atteso) {\n      throw StateError('Alle $ora: \"$testo\", non \"$atteso\"');\n    }\n  });\n  print('✅ Il saluto è giusto a ogni ora');\n}\n",
+        "solution": "abstract interface class Orologio {\n  int get ora;\n}\n\nclass Saluto {\n  const Saluto(this.orologio);\n\n  final Orologio orologio;\n\n  String get testo =>\n      orologio.ora < 13 ? 'Buongiorno' : 'Buonasera';\n}\n\nclass OrologioFermo implements Orologio {\n  const OrologioFermo(this.ora);\n\n  @override\n  final int ora;\n}\n\nString salutoAlle(int ora) => Saluto(OrologioFermo(ora)).testo;\n\nvoid main() {\n  const attesi = {8: 'Buongiorno', 12: 'Buongiorno', 20: 'Buonasera'};\n  attesi.forEach((ora, atteso) {\n    final testo = salutoAlle(ora);\n    if (testo != atteso) {\n      throw StateError('Alle $ora: \"$testo\", non \"$atteso\"');\n    }\n  });\n  print('✅ Il saluto è giusto a ogni ora');\n}\n"
+      }
+    },
+    {
+      "id": "07-04",
+      "title": "final: un tipo chiuso",
+      "goal": "Chiudere un tipo per garantire che ogni istanza sia passata dai tuoi controlli.",
+      "bookSections": [
+        "7.1.3",
+        "7.1.3.1"
+      ],
+      "bookPages": "216-220",
+      "steps": [
+        {
+          "title": "Un tipo dedicato si controlla una volta sola",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Se rappresentiamo un'email con una `String`, ogni funzione che la riceve deve controllare se è valida. Con un tipo dedicato basta un solo controllo.\n\nNel nostro esempio il costruttore è privato, e l'unico modo per creare un `Email` è chiamare `prova`, che verifica il testo. Un tipo così si dice **valido per costruzione**, perché le sue istanze esistono solo se sono valide."
+            },
+            {
+              "type": "code",
+              "title": "Un Email si crea solo con prova",
+              "runtime": "dart",
+              "code": "final class Email {\n  const Email._(this.valore);\n\n  final String valore;\n\n  static Email? prova(String testo) {\n    final pulito = testo.trim().toLowerCase();\n    return pulito.contains('@') ? Email._(pulito) : null;\n  }\n}\n\n// Qui non serve validare: un Email esiste solo se è buono.\nvoid invita(Email destinatario) {\n  print('Invito spedito a ${destinatario.valore}');\n}\n\nvoid main() {\n  for (final testo in [' Ada@Example.com ', 'ada.example.com']) {\n    final email = Email.prova(testo);\n    if (email == null) {\n      print('Scartata: \"$testo\"');\n    } else {\n      invita(email);\n    }\n  }\n}\n",
+              "focus": "final class Email {\n  const Email._(this.valore);\n\n  final String valore;\n\n  static Email? prova(String testo) {\n    final pulito = testo.trim().toLowerCase();\n    return pulito.contains('@') ? Email._(pulito) : null;\n  }\n}\n\n// Qui non serve validare: un Email esiste solo se è buono.\nvoid invita(Email destinatario) {\n  print('Invito spedito a ${destinatario.valore}');\n}"
+            }
+          ],
+          "question": {
+            "question": "Che cosa stampa?",
+            "options": [
+              "`null / a@b.it`",
+              "`ada.example.com / a@b.it`",
+              "Lancia un errore alla prima riga"
+            ],
+            "answer": 0,
+            "explanation": "Il primo testo non contiene la chiocciola, quindi non viene creato nessun oggetto e ricevi `null`. Il secondo invece supera il controllo.",
+            "code": "final class Email {\n  const Email._(this.valore);\n  final String valore;\n\n  static Email? prova(String testo) =>\n      testo.contains('@') ? Email._(testo) : null;\n}\n\nvoid main() {\n  print(Email.prova('ada.example.com')?.valore);\n  print(Email.prova('a@b.it')?.valore);\n}\n"
+          }
+        },
+        {
+          "title": "Un costruttore privato non basta",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Il costruttore privato impedisce di usare `extends` da un altro file, perché la sottoclasse non avrebbe un costruttore da chiamare.\n\n`implements` però resta permesso. Qui `Email` non è `final`, quindi possiamo passare a `invita` un'email falsa."
+            },
+            {
+              "type": "code",
+              "title": "Con implements si salta il controllo",
+              "code": "class Email {\n  const Email._(this.valore);\n\n  final String valore;\n\n  static Email? prova(String testo) =>\n      testo.contains('@') ? Email._(testo) : null;\n}\n\n// Nessun costruttore chiamato, nessun controllo.\nclass Falsa implements Email {\n  @override\n  String get valore => 'non sono una email';\n}\n\nvoid invita(Email destinatario) =>\n    print('Invito spedito a ${destinatario.valore}');\n\nvoid main() => invita(Falsa());\n",
+              "runtime": "dart",
+              "focus": "// Nessun costruttore chiamato, nessun controllo.\nclass Falsa implements Email {\n  @override\n  String get valore => 'non sono una email';\n}\n\nvoid invita(Email destinatario) =>\n    print('Invito spedito a ${destinatario.valore}');\n\nvoid main() => invita(Falsa());"
+            }
+          ],
+          "question": {
+            "question": "`Email` ha solo costruttori privati. Che cosa aggiunge `final class`?",
+            "options": [
+              "Rende immutabili i campi",
+              "Blocca `implements`, che salta i costruttori",
+              "Permette di avere un costruttore `const`"
+            ],
+            "answer": 1,
+            "explanation": "Con `final`, da un altro file `Falsa` non compila più. L'immutabilità dei campi dipende invece dal `final` scritto davanti a ciascuno."
+          }
+        },
+        {
+          "title": "final: né extends, né implements",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Da un altro file una `final class` si può solo costruire e usare. Chi la riceve è sicuro che il codice sia il tuo, e tu puoi aggiungere membri senza rompere il codice di nessuno."
+            },
+            {
+              "type": "table",
+              "headers": [
+                "",
+                "`extends` da fuori",
+                "`implements` da fuori",
+                "I sottotipi"
+              ],
+              "rows": [
+                [
+                  "`base`",
+                  "sì",
+                  "no",
+                  "`base`, `final` o `sealed`"
+                ],
+                [
+                  "`interface`",
+                  "no",
+                  "sì",
+                  "liberi"
+                ],
+                [
+                  "`final`",
+                  "no",
+                  "no",
+                  "`base`, `final` o `sealed`"
+                ]
+              ]
+            }
+          ],
+          "question": {
+            "question": "`MapEntry` è una `final class` dell'SDK. Questo compila?",
+            "options": [
+              "Sì: tutti i membri sono scritti",
+              "Non compila: da fuori `MapEntry` non si implementa",
+              "Sì: `final` vieta solo `extends`"
+            ],
+            "answer": 1,
+            "explanation": "Tutti i membri sono scritti, ma da un altro file `final` vieta anche `implements`. Chi riceve un `MapEntry` sa quindi che è quello originale.",
+            "code": "class Scorta implements MapEntry<String, int> {\n  @override\n  final String key = 'mele';\n\n  @override\n  final int value = 3;\n}\n"
+          }
+        },
+        {
+          "title": "Anche i sottotipi devono avere un modificatore",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Nel tuo file puoi ancora estendere e implementare una `final class`. Vale però la stessa regola di `base`: ogni sottotipo deve dichiararsi `base`, `final` o `sealed`."
+            },
+            {
+              "type": "code",
+              "title": "Due sottotipi nello stesso file",
+              "runtime": "dart",
+              "code": "final class Biglietto {\n  const Biglietto(this.euro);\n\n  final int euro;\n}\n\nfinal class Ridotto extends Biglietto {\n  const Ridotto() : super(5);\n}\n\nbase class Omaggio implements Biglietto {\n  @override\n  int get euro => 0;\n}\n\n// class Gruppo extends Biglietto {\n//   const Gruppo() : super(40);\n// }\n// The type 'Gruppo' must be 'base', 'final' or 'sealed'\n// because the supertype 'Biglietto' is 'final'.\n\n// Né istanze né sottotipi: solo un contenitore di costanti.\nabstract final class Listino {\n  static const int intero = 9;\n}\n\nvoid main() {\n  final cassa = [\n    const Biglietto(Listino.intero),\n    const Ridotto(),\n    Omaggio(),\n  ];\n  for (final biglietto in cassa) {\n    print('Da pagare: ${biglietto.euro} euro');\n  }\n}\n",
+              "focus": "final class Ridotto extends Biglietto {\n  const Ridotto() : super(5);\n}\n\nbase class Omaggio implements Biglietto {\n  @override\n  int get euro => 0;\n}\n\n// class Gruppo extends Biglietto {\n//   const Gruppo() : super(40);\n// }\n// The type 'Gruppo' must be 'base', 'final' or 'sealed'\n// because the supertype 'Biglietto' is 'final'."
+            },
+            {
+              "type": "details",
+              "title": "A che cosa serve abstract final class?",
+              "text": "Una classe di questo tipo non si può costruire e non ha sottotipi. Serve solo a contenere costanti, come `Listino` nell'esempio completo. Flutter la usa per `Colors` e `Icons`."
+            }
+          ],
+          "question": {
+            "question": "Siamo nello stesso file. Quale modificatore va nel buco?",
+            "options": [
+              "`base`",
+              "`interface`",
+              "`abstract`"
+            ],
+            "answer": 0,
+            "explanation": "`interface` e `abstract` lascerebbero permesso `implements` su `Euro`, e in questo modo si potrebbe aggirare il divieto di `Valuta`.",
+            "code": "final class Valuta {}\n\n___ class Euro extends Valuta {}\n"
+          }
+        },
+        {
+          "title": "Nei test ti serve una tua interfaccia",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Nei test la `final class` di un package non si può sostituire con una versione finta.\n\nPer risolvere il problema, fai dipendere il tuo codice da una tua `abstract interface class`. Nell'app la implementi con una classe che avvolge quella vera, mentre nei test ne scrivi una versione finta."
+            }
+          ],
+          "question": {
+            "question": "`Pagatore` arriva da un package. Vuoi provare `Cassa` senza pagare davvero. Che tipo va nel buco?",
+            "options": [
+              "`Pagatore`",
+              "`Pagamenti`",
+              "`FintoPagatore`"
+            ],
+            "answer": 1,
+            "explanation": "`Pagamenti` è tua, quindi nei test puoi scriverne una versione finta. Con `Pagatore` invece non puoi usare né `extends` né `implements`.",
+            "code": "final class Pagatore {\n  void paga(int euro) => print('Pagati $euro euro');\n}\n\nabstract interface class Pagamenti {\n  void paga(int euro);\n}\n\nclass Cassa {\n  Cassa(this.pagamenti);\n\n  final ___ pagamenti;\n}\n"
+          }
+        }
+      ],
+      "takeaways": [
+        "`final` vieta sia `extends` sia `implements` da un altro file.",
+        "Se il costruttore è privato e l'unico ingresso controlla i dati, ogni istanza è valida per costruzione.",
+        "Nei test non puoi sostituire una `final class` altrui, quindi conviene dipendere da una tua interfaccia."
+      ],
+      "updates": [],
+      "exercise": {
+        "prompt": "In un `Intervallo` l'inizio non supera mai la fine, anche se i due numeri arrivano al contrario. Completa la factory.\n\nIl controllo prova `Intervallo(2, 8)` e `Intervallo(8, 2)`, che devono andare entrambi da 2 a 8.",
+        "runtime": "dart",
+        "starter": "final class Intervallo {\n  const Intervallo._(this.inizio, this.fine);\n\n  factory Intervallo(int a, int b) => throw UnimplementedError();\n\n  final int inizio;\n  final int fine;\n\n  bool contiene(int n) => n >= inizio && n <= fine;\n}\n\nvoid main() {\n  for (final (a, b) in [(2, 8), (8, 2)]) {\n    final intervallo = Intervallo(a, b);\n    if (intervallo.inizio != 2 || intervallo.fine != 8) {\n      throw StateError('Intervallo($a, $b) non va da 2 a 8');\n    }\n    if (!intervallo.contiene(5)) {\n      throw StateError('5 dovrebbe essere compreso');\n    }\n  }\n  print('✅ Nessun intervallo può essere rovesciato');\n}\n",
+        "solution": "final class Intervallo {\n  const Intervallo._(this.inizio, this.fine);\n\n  factory Intervallo(int a, int b) =>\n      a <= b ? Intervallo._(a, b) : Intervallo._(b, a);\n\n  final int inizio;\n  final int fine;\n\n  bool contiene(int n) => n >= inizio && n <= fine;\n}\n\nvoid main() {\n  for (final (a, b) in [(2, 8), (8, 2)]) {\n    final intervallo = Intervallo(a, b);\n    if (intervallo.inizio != 2 || intervallo.fine != 8) {\n      throw StateError('Intervallo($a, $b) non va da 2 a 8');\n    }\n    if (!intervallo.contiene(5)) {\n      throw StateError('5 dovrebbe essere compreso');\n    }\n  }\n  print('✅ Nessun intervallo può essere rovesciato');\n}\n"
+      }
+    },
+    {
+      "id": "07-05",
+      "title": "mixin class e combinazioni",
+      "goal": "Combinare i modificatori senza errori e sapere quando serve mixin class.",
+      "bookSections": [
+        "7.1.5",
+        "7.1.6",
+        "7.D1"
+      ],
+      "bookPages": "221-223, 237-238",
+      "steps": [
+        {
+          "title": "with non accetta una classe normale",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Abbiamo un `Registro` che a volte creiamo da solo. Vogliamo aggiungerlo anche a `Cliente`, che ha già una superclasse. Dobbiamo usare `with`, che però non accetta una classe normale.\n\nSe lo dichiari `mixin class`, `Registro` si può costruire **e** applicare con `with`. È un caso raro, perché quando nessuno lo costruisce basta `mixin`."
+            },
+            {
+              "type": "code",
+              "title": "Registro da solo e dentro Cliente",
+              "runtime": "dart",
+              "code": "mixin class Registro {\n  final List<String> righe = [];\n\n  void annota(String testo) => righe.add(testo);\n}\n\nclass Utente {\n  Utente(this.nome);\n\n  final String nome;\n}\n\n// Cliente ha già una superclasse: il registro entra con with.\nclass Cliente extends Utente with Registro {\n  Cliente(super.nome);\n}\n\nvoid main() {\n  final cliente = Cliente('Ada')..annota('ordine 12');\n  final generale = Registro()..annota('avvio');\n  print('${cliente.nome}: ${cliente.righe}');\n  print('Generale: ${generale.righe}');\n}\n",
+              "focus": "mixin class Registro {\n  final List<String> righe = [];\n\n  void annota(String testo) => righe.add(testo);\n}\n\nclass Utente {\n  Utente(this.nome);\n\n  final String nome;\n}\n\n// Cliente ha già una superclasse: il registro entra con with.\nclass Cliente extends Utente with Registro {\n  Cliente(super.nome);\n}"
+            }
+          ],
+          "question": {
+            "question": "Compila?",
+            "options": [
+              "Sì: `Foo` estende solo `Object`",
+              "Sì: le due classi sono nello stesso file",
+              "Non compila: serve `mixin class Foo` o `mixin Foo`"
+            ],
+            "answer": 2,
+            "explanation": "Da Dart 3 puoi scrivere una classe dopo `with` solo se è una `mixin class`. La regola vale anche nello stesso file.",
+            "code": "class Foo {}\n\nclass Bar with Foo {}\n"
+          }
+        },
+        {
+          "title": "Una mixin class ha alcuni limiti in più",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Una `mixin class` può avere `implements`, ma **non** `extends`, `with` oppure `on`.\n\nQuando la applichi con `with`, i suoi costruttori non vengono chiamati. Per questo motivo quelli generativi, cioè non factory, devono essere **banali**, ossia senza parametri, corpo, lista di inizializzazione o rinvio a un altro costruttore. Le factory non hanno questi limiti."
+            },
+            {
+              "type": "code",
+              "title": "Costruttori ammessi e vietati",
+              "runtime": "dart",
+              "code": "mixin class Etichetta {\n  const Etichetta();\n  const Etichetta.vuota();\n  factory Etichetta.di(String testo) = EtichettaFissa;\n\n  String get testo => 'senza nome';\n\n  // The mixin class 'Etichetta' can't declare a non-trivial\n  // generative constructor:\n  //\n  // Etichetta.con(String testo);\n  // Etichetta.log() { print('creata'); }\n  // Etichetta.vera() : assert(true);\n}\n\nclass EtichettaFissa implements Etichetta {\n  const EtichettaFissa(this.testo);\n\n  @override\n  final String testo;\n}\n\nvoid main() {\n  print(const Etichetta().testo);\n  print(Etichetta.di('fragile').testo);\n}\n",
+              "focus": "mixin class Etichetta {\n  const Etichetta();\n  const Etichetta.vuota();\n  factory Etichetta.di(String testo) = EtichettaFissa;\n\n  String get testo => 'senza nome';\n\n  // The mixin class 'Etichetta' can't declare a non-trivial\n  // generative constructor:\n  //\n  // Etichetta.con(String testo);\n  // Etichetta.log() { print('creata'); }\n  // Etichetta.vera() : assert(true);\n}"
+            },
+            {
+              "type": "details",
+              "title": "Un costruttore banale può essere const?",
+              "text": "Un costruttore banale può essere `const`, come nell'esempio. Un `mixin` semplice, invece, non può avere costruttori di alcun tipo."
+            }
+          ],
+          "question": {
+            "question": "Quale costruttore è ammesso?",
+            "options": [
+              "`Traccia(String nome);`",
+              "`factory Traccia.di(String nome) = TracciaFissa;`",
+              "`Traccia() : assert(true);`"
+            ],
+            "answer": 1,
+            "explanation": "Gli altri due non sono banali. Uno ha un parametro, che con `with` nessuno potrebbe passargli, e l'altro ha una lista di inizializzazione.",
+            "code": "mixin class Traccia {\n  ___\n}\n\nclass TracciaFissa implements Traccia {\n  TracciaFissa(this.nome);\n\n  final String nome;\n}\n"
+          }
+        },
+        {
+          "title": "I modificatori hanno un ordine",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Scrivi prima `abstract`, poi uno tra `base`, `interface`, `final` e `sealed`, poi `mixin` e infine `class`. Sono vietate le combinazioni che ripetono qualcosa o che si contraddicono."
+            },
+            {
+              "type": "table",
+              "headers": [
+                "Vietato",
+                "Perché"
+              ],
+              "rows": [
+                [
+                  "`base final class`",
+                  "`base`, `interface`, `final` e `sealed` si escludono a vicenda"
+                ],
+                [
+                  "`abstract sealed class`",
+                  "`sealed` è già astratta"
+                ],
+                [
+                  "`interface`, `final` o `sealed` con `mixin` o `mixin class`",
+                  "vieterebbero di applicarlo. `base` invece va bene"
+                ],
+                [
+                  "`abstract mixin`",
+                  "un mixin non si costruisce mai. `abstract mixin class` invece è valido"
+                ]
+              ]
+            }
+          ],
+          "question": {
+            "question": "Quale dichiarazione è valida?",
+            "options": [
+              "`abstract sealed class`",
+              "`final mixin`",
+              "`base abstract class`",
+              "`abstract base mixin class`"
+            ],
+            "answer": 3,
+            "explanation": "Rispetta l'ordine e non ripete nulla. Negli altri casi `sealed` è già astratta, un mixin `final` non si potrebbe applicare e `abstract` va scritto prima di `base`.",
+            "code": "___ Documento {}\n"
+          }
+        },
+        {
+          "title": "Che cosa è permesso da un altro file",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "In ogni combinazione, `abstract` vieta solo di costruire la classe."
+            },
+            {
+              "type": "table",
+              "headers": [
+                "Dichiarazione",
+                "Da un altro file puoi",
+                "Con `abstract` davanti"
+              ],
+              "rows": [
+                [
+                  "`class`",
+                  "costruirla, estenderla, implementarla",
+                  "estenderla, implementarla"
+                ],
+                [
+                  "`base class`",
+                  "costruirla, estenderla",
+                  "estenderla"
+                ],
+                [
+                  "`interface class`",
+                  "costruirla, implementarla",
+                  "implementarla"
+                ],
+                [
+                  "`final class`",
+                  "costruirla",
+                  "solo usare i membri statici o le istanze che ti dà"
+                ],
+                [
+                  "`sealed class`",
+                  "niente di tutto questo, ma uno `switch` conosce tutti i suoi sottotipi",
+                  "è già astratta"
+                ]
+              ]
+            }
+          ],
+          "question": {
+            "question": "Gli altri devono ereditare il tuo codice, e nessuno deve costruire un `Documento` generico. Che cosa scrivi?",
+            "options": [
+              "`base class`",
+              "`abstract base class`",
+              "`abstract interface class`"
+            ],
+            "answer": 1,
+            "explanation": "`base` permette solo `extends` e `abstract` vieta la costruzione. Senza `abstract`, inoltre, `testo` dovrebbe avere un corpo.",
+            "code": "___ Documento {\n  String get testo;\n\n  void stampa() => print(testo);\n}\n"
+          }
+        },
+        {
+          "title": "Un mixin si può anche applicare",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Con i mixin c'è un'operazione in più: li puoi **applicare**, cioè usare con `with`."
+            },
+            {
+              "type": "table",
+              "headers": [
+                "Dichiarazione",
+                "Da un altro file puoi",
+                "Con `abstract` davanti"
+              ],
+              "rows": [
+                [
+                  "`mixin class`",
+                  "costruirla, estenderla, implementarla, applicarla",
+                  "estenderla, implementarla, applicarla"
+                ],
+                [
+                  "`base mixin class`",
+                  "costruirla, estenderla, applicarla",
+                  "estenderla, applicarla"
+                ],
+                [
+                  "`mixin`",
+                  "implementarlo, applicarlo",
+                  "non esiste"
+                ],
+                [
+                  "`base mixin`",
+                  "applicarlo",
+                  "non esiste"
+                ]
+              ]
+            }
+          ],
+          "question": {
+            "question": "Vuoi un tipo che si possa solo applicare con `with`, senza poterlo costruire né implementare. Che cosa scrivi?",
+            "options": [
+              "`mixin class`",
+              "`mixin`",
+              "`base mixin`"
+            ],
+            "answer": 2,
+            "explanation": "Un `mixin` semplice si può anche implementare, e chi lo fa non eredita il tuo codice. `base` lo impedisce.",
+            "code": "___ Traccia {\n  void segna(String testo) => print('> $testo');\n}\n\nfinal class Ordine with Traccia {}\n"
+          }
+        },
+        {
+          "title": "Chiudere una classe pubblicata è un breaking change",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Se aggiungi `base`, `interface`, `final` o `sealed` a una classe già pubblicata, vieti a chi la usa qualcosa che prima era permesso. Una modifica di questo tipo è un **breaking change**.\n\nIn un package conviene partire da classi chiuse e aprirle quando qualcuno ne ha bisogno."
+            },
+            {
+              "type": "details",
+              "title": "Anche l'SDK segue queste regole?",
+              "text": "Sì. `Function`, per esempio, è `final`, quindi nessuna classe può estenderla o implementarla. Se ti serve un oggetto che si chiama come una funzione, dichiara un metodo `call`."
+            }
+          ],
+          "question": {
+            "question": "Quale modifica può rompere il codice di chi usa il tuo package?",
+            "options": [
+              "Da `class` a `final class`",
+              "Da `final class` a `class`",
+              "Un metodo nuovo in una `final class`"
+            ],
+            "answer": 0,
+            "explanation": "Il codice di chi aveva scritto `extends` o `implements` non compila più. Aprire una classe, o aggiungere un metodo a una classe chiusa, non toglie invece nulla a chi la usa."
+          }
+        }
+      ],
+      "takeaways": [
+        "`mixin class` serve solo se un tipo va costruito e anche applicato con `with`.",
+        "Una `mixin class` non può avere `extends`, `with` o `on`, e ammette solo costruttori banali. Le factory sono libere.",
+        "L'ordine è `abstract`, poi il limite di accesso, poi `mixin` e infine `class`.",
+        "Aggiungere un divieto dopo la pubblicazione è un breaking change."
+      ],
+      "updates": [
+        {
+          "kind": "changed",
+          "since": "Dart 3.0",
+          "text": "Il libro mostra una `sealed mixin` (p. 220), ma il compilatore la rifiuta: l'unico modificatore ammesso davanti a `mixin` è `base`.",
+          "url": "https://dart.dev/language/modifier-reference"
+        },
+        {
+          "kind": "changed",
+          "since": "Dart 3.0",
+          "text": "Il libro dice che una `mixin class` può estendere altre `mixin class` (p. 222), ma questo codice non compila, perché una `mixin class` non può avere né `extends` né `with`.",
+          "url": "https://dart.dev/language/mixins#class-mixin-or-mixin-class"
+        },
+        {
+          "kind": "added",
+          "since": "Dart 3.10",
+          "text": "Il libro non dice come chiudere una classe già in uso. Ora puoi avvisare in anticipo: `@Deprecated.extend()`, `.implement()`, `.subclass()`, `.mixin()` e `.instantiate()` segnalano come deprecata solo quella capacità, e nella versione successiva aggiungi il modificatore.",
+          "url": "https://api.dart.dev/dart-core/Deprecated-class.html"
+        },
+        {
+          "kind": "added",
+          "since": "Dart 3.13",
+          "text": "I costruttori primari, `class Punto(final int x);`, si possono usare anche nelle `mixin class`, ma solo se sono banali, cioè senza parametri, senza corpo e senza lista di inizializzazione. È la stessa regola dei costruttori scritti nel corpo.",
+          "url": "https://dart.dev/language/primary-constructors"
+        }
+      ]
+    },
+    {
+      "id": "07-06",
+      "title": "Pattern: smontare un valore",
+      "goal": "Estrarre più valori in una riga da record, oggetti, liste e mappe.",
+      "bookSections": [
+        "7.2",
+        "7.D1"
+      ],
+      "bookPages": "224-225, 230-231, 238",
+      "steps": [
+        {
+          "title": "Più variabili in una riga sola",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Quando una funzione restituisce nome ed età insieme, puoi descrivere la **forma** del valore invece di leggere `utente.nome` e `utente.eta`. Ogni pezzo viene messo in una variabile. La descrizione si chiama **pattern** e l'operazione **destrutturazione**.\n\nIl pattern si scrive dopo `var` o `final`. `:nome` crea la variabile `nome`, mentre `eta: anni` legge `eta` e crea la variabile `anni`."
+            },
+            {
+              "type": "code",
+              "title": "Record: per posizione o per nome",
+              "code": "({String nome, int eta}) leggiUtente() => (nome: 'Ada', eta: 36);\n\nvoid main() {\n  final (minimo, massimo) = (3, 9);\n  final (:nome, eta: anni) = leggiUtente();\n  print('$nome, $anni anni, da $minimo a $massimo');\n}\n",
+              "runtime": "dart"
+            },
+            {
+              "type": "details",
+              "title": "Un pattern serve solo a estrarre?",
+              "text": "No, può anche controllare se un valore ha quella forma. Questo controllo si chiama **matching** e lo vediamo nella prossima lezione."
+            }
+          ],
+          "question": {
+            "question": "Compila?",
+            "options": [
+              "Sì, e stampa `Ada 36`",
+              "Non compila: la variabile si chiama `anni`, non `eta`",
+              "Non compila: manca il tipo di `nome`"
+            ],
+            "answer": 1,
+            "explanation": "Prima dei due punti c'è il campo da leggere, dopo c'è la variabile da creare. `:nome` è la forma breve di `nome: nome`.",
+            "code": "void main() {\n  final (:nome, eta: anni) = (nome: 'Ada', eta: 36);\n  print('$nome $eta');\n}\n"
+          }
+        },
+        {
+          "title": "Si destrutturano anche oggetti, liste e mappe",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Puoi destrutturare anche altri valori, ognuno con la sua forma. Da un oggetto leggi i getter, anche solo alcuni, e da una mappa le chiavi che ti servono.\n\nIn una lista `_` scarta un elemento, mentre `...resto` raccoglie quelli che rimangono."
+            },
+            {
+              "type": "code",
+              "title": "Una forma per ogni struttura",
+              "runtime": "dart",
+              "code": "class Punto {\n  const Punto(this.x, this.y);\n\n  final int x;\n  final int y;\n}\n\n({String nome, int eta}) leggiUtente() => (nome: 'Ada', eta: 36);\n\nvoid main() {\n  // Record: per posizione o per nome.\n  final (minimo, massimo) = (3, 9);\n  final (:nome, eta: anni) = leggiUtente();\n  print('$nome, $anni anni, da $minimo a $massimo');\n\n  // Oggetto: legge i getter, anche solo alcuni.\n  final Punto(:x, y: altezza) = const Punto(4, 7);\n  print('x $x, altezza $altezza');\n\n  // Lista e mappa: '_' scarta, '...' raccoglie il resto.\n  final [primo, _, ...resto] = [10, 20, 30, 40];\n  final {'it': saluto} = {'it': 'ciao', 'en': 'hello'};\n  print('$primo, poi $resto, $saluto');\n\n  // Anche nei cicli.\n  final scorte = {'mele': 3, 'pere': 5};\n  for (final MapEntry(:key, :value) in scorte.entries) {\n    print('$key: $value');\n  }\n  for (var (i, j) = (0, 6); i < j; (i, j) = (i + 1, j - 2)) {\n    print('i $i, j $j');\n  }\n}\n",
+              "focus": "  // Oggetto: legge i getter, anche solo alcuni.\n  final Punto(:x, y: altezza) = const Punto(4, 7);\n  print('x $x, altezza $altezza');\n\n  // Lista e mappa: '_' scarta, '...' raccoglie il resto.\n  final [primo, _, ...resto] = [10, 20, 30, 40];\n  final {'it': saluto} = {'it': 'ciao', 'en': 'hello'};\n  print('$primo, poi $resto, $saluto');"
+            },
+            {
+              "type": "details",
+              "title": "Quante volte posso usare _ ?",
+              "text": "Quante ne vuoi, anche nello stesso pattern, perché `_` non crea mai una variabile. Vale solo per il singolo trattino basso: `__` è un nome come gli altri."
+            }
+          ],
+          "question": {
+            "question": "Che cosa stampa?",
+            "options": [
+              "`2 [3, 4]`",
+              "`1 [2, 3, 4]`",
+              "`2 [1, 3, 4]`"
+            ],
+            "answer": 0,
+            "explanation": "`_` salta il primo elemento, `secondo` prende il 2 e `...resto` raccoglie in una lista quelli che rimangono.",
+            "code": "void main() {\n  final [_, secondo, ...resto] = [1, 2, 3, 4];\n  print('$secondo $resto');\n}\n"
+          }
+        },
+        {
+          "title": "Un pattern funziona anche nei cicli",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "In un `for` puoi scrivere un pattern al posto della variabile, e a ogni giro il valore viene destrutturato. Funziona anche nel `for` con il contatore."
+            },
+            {
+              "type": "code",
+              "title": "Leggere chiave e valore insieme",
+              "code": "void main() {\n  final scorte = {'mele': 3, 'pere': 5};\n  for (final MapEntry(:key, :value) in scorte.entries) {\n    print('$key: $value');\n  }\n\n  for (var (i, j) = (0, 6); i < j; (i, j) = (i + 1, j - 2)) {\n    print('i $i, j $j');\n  }\n}\n",
+              "runtime": "dart"
+            }
+          ],
+          "question": {
+            "question": "Che cosa va nel buco?",
+            "options": [
+              "`(key, value)`",
+              "`{key: value}`",
+              "`MapEntry(:key, :value)`"
+            ],
+            "answer": 2,
+            "explanation": "`entries` contiene oggetti `MapEntry`, non record, quindi serve il pattern che ne legge i due getter.",
+            "code": "void main() {\n  final voti = {'Ada': 30, 'Alan': 28};\n  for (final ___ in voti.entries) {\n    print('$key ha preso $value');\n  }\n}\n"
+          }
+        },
+        {
+          "title": "Scambiare due valori senza temporanei",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Se non scrivi né `var` né `final`, il pattern assegna i valori a variabili che **esistono già**.\n\nIl lato destro viene calcolato per intero prima dell'assegnazione. Per questo puoi scambiare due valori senza una variabile d'appoggio."
+            },
+            {
+              "type": "code",
+              "title": "Lo scambio, e due errori comuni",
+              "code": "void main() {\n  var casa = 'Roma';\n  var ospite = 'Milano';\n  (casa, ospite) = (ospite, casa);\n  print('$casa contro $ospite');\n\n  // (var terzo, casa) = ('Bari', 'Lecce');\n  // Variable 'terzo' can't be declared in a pattern assignment.\n\n  // final [final voto] = [30];\n  // Variable patterns in declaration context can't specify\n  // 'var' or 'final' keyword.\n}\n",
+              "runtime": "dart"
+            }
+          ],
+          "question": {
+            "question": "Che cosa stampa?",
+            "options": [
+              "`1 2`",
+              "`1 1`",
+              "`2 1`"
+            ],
+            "answer": 2,
+            "explanation": "Il record a destra vale `(1, 2)` prima di ogni assegnazione, quindi `y` riceve 1 e `x` riceve 2.",
+            "code": "void main() {\n  var (x, y) = (1, 2);\n  (y, x) = (x, y);\n  print('$x $y');\n}\n"
+          }
+        },
+        {
+          "title": "Nelle liste la forma si controlla a runtime",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "In una dichiarazione il valore **deve** avere la forma del pattern. Per record e oggetti la controlla il compilatore, perché la forma fa parte del tipo.\n\nPer liste e mappe il controllo avviene a runtime: se c'è un elemento in più, o se manca una chiave, viene lanciato uno `StateError`. Quando la forma è incerta usa `if-case`, che vediamo nella prossima lezione."
+            },
+            {
+              "type": "code",
+              "title": "Due variabili, tre elementi",
+              "code": "void main() {\n  final campi = 'Ada;Lovelace;1815'.split(';');\n  try {\n    final [nome, cognome] = campi;\n    print('$nome $cognome');\n  } on StateError {\n    print('Attesi 2 campi, trovati ${campi.length}');\n  }\n}\n",
+              "runtime": "dart"
+            }
+          ],
+          "question": {
+            "question": "Che cosa stampa?",
+            "options": [
+              "`1 2`",
+              "`forma sbagliata`",
+              "Non compila: le lunghezze sono diverse"
+            ],
+            "answer": 1,
+            "explanation": "La lunghezza non fa parte del tipo `List<int>`, quindi il compilatore non può controllarla. Per ignorare il 3 avresti dovuto aggiungere `...`.",
+            "code": "void main() {\n  try {\n    final [a, b] = [1, 2, 3];\n    print('$a $b');\n  } on StateError {\n    print('forma sbagliata');\n  }\n}\n"
+          }
+        }
+      ],
+      "takeaways": [
+        "Destrutturare vuol dire creare una variabile per ogni pezzo di un valore.",
+        "`:nome` legge un campo o un getter e lo mette nella variabile con lo stesso nome.",
+        "Con liste e mappe la forma si controlla a runtime, e se è sbagliata viene lanciato uno `StateError`.",
+        "`(a, b) = (b, a)` scambia due variabili senza temporanei."
+      ],
+      "updates": [
+        {
+          "kind": "added",
+          "since": "Dart 3.7",
+          "text": "Nel libro `_` è un segnaposto solo dentro i pattern. Da Dart 3.7 anche le variabili locali e i parametri chiamati `_` non creano un nome, e si possono ripetere: `(_, _) => 0`.",
+          "url": "https://dart.dev/language/variables#wildcard-variables"
+        }
+      ],
+      "exercise": {
+        "prompt": "Restituisci i primi `quanti` numeri di Fibonacci: si parte da 0 e 1, poi ogni numero è la somma dei due precedenti. Fai avanzare la coppia con un pattern, senza variabili d'appoggio.\n\nCon `quanti` uguale a 8 devi ottenere 0 1 1 2 3 5 8 13, mentre con 0 devi ottenere una lista vuota.",
+        "runtime": "dart",
+        "starter": "List<int> fibonacci(int quanti) {\n  throw UnimplementedError();\n}\n\nvoid main() {\n  final numeri = fibonacci(8);\n  if (numeri.join(' ') != '0 1 1 2 3 5 8 13') {\n    throw StateError('Ho ottenuto: $numeri');\n  }\n  if (fibonacci(0).isNotEmpty) {\n    throw StateError('fibonacci(0) deve essere vuota');\n  }\n  print('✅ $numeri');\n}\n",
+        "solution": "List<int> fibonacci(int quanti) {\n  final numeri = <int>[];\n  var (corrente, successivo) = (0, 1);\n  while (numeri.length < quanti) {\n    numeri.add(corrente);\n    (corrente, successivo) = (successivo, corrente + successivo);\n  }\n  return numeri;\n}\n\nvoid main() {\n  final numeri = fibonacci(8);\n  if (numeri.join(' ') != '0 1 1 2 3 5 8 13') {\n    throw StateError('Ho ottenuto: $numeri');\n  }\n  if (fibonacci(0).isNotEmpty) {\n    throw StateError('fibonacci(0) deve essere vuota');\n  }\n  print('✅ $numeri');\n}\n"
+      }
+    },
+    {
+      "id": "07-07",
+      "title": "switch, if-case e when",
+      "goal": "Scegliere un ramo in base alla forma e al contenuto di un valore.",
+      "bookSections": [
+        "7.2",
+        "7.D1"
+      ],
+      "bookPages": "225-228, 238",
+      "steps": [
+        {
+          "title": "Uno switch che restituisce un valore",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Un'**espressione** `switch` restituisce un valore, per esempio un consiglio in base al tempo e alla temperatura. Ogni ramo è `pattern => risultato`, senza `case` né `break`. Se un pattern non corrisponde si passa al ramo successivo, senza eccezioni.\n\nOgni valore possibile deve avere un ramo. `_` corrisponde a tutto. Qui vale per un pezzo del record, mentre da solo fa da ramo di riserva."
+            },
+            {
+              "type": "code",
+              "title": "Decidere su due valori insieme",
+              "runtime": "dart",
+              "code": "enum Meteo { sole, nuvole, pioggia }\n\nString consiglio(Meteo meteo, int gradi) =>\n    switch ((meteo, gradi)) {\n      (.pioggia, _) => 'ombrello',\n      (.sole, > 30) => 'cappello e acqua',\n      (.sole, _) => 'occhiali da sole',\n      (.nuvole, < 10) => 'giacca',\n      (.nuvole, _) => 'quello che vuoi',\n    };\n\nvoid main() {\n  print(consiglio(.sole, 34));\n  print(consiglio(.sole, 22));\n  print(consiglio(.nuvole, 5));\n  print(consiglio(.pioggia, 18));\n}\n",
+              "focus": "String consiglio(Meteo meteo, int gradi) =>\n    switch ((meteo, gradi)) {\n      (.pioggia, _) => 'ombrello',\n      (.sole, > 30) => 'cappello e acqua',\n      (.sole, _) => 'occhiali da sole',\n      (.nuvole, < 10) => 'giacca',\n      (.nuvole, _) => 'quello che vuoi',\n    };"
+            },
+            {
+              "type": "details",
+              "title": "Che cos'è .sole?",
+              "text": "È la forma breve di `Meteo.sole`, che puoi usare quando il tipo è chiaro dal contesto. Qui il record `(meteo, gradi)` indica che il primo pezzo è un `Meteo`."
+            }
+          ],
+          "question": {
+            "question": "Compila?",
+            "options": [
+              "Sì, e `nome(3)` restituisce `null`",
+              "Non compila: mancano i `case`",
+              "Non compila: per 3 non c'è un valore"
+            ],
+            "answer": 2,
+            "explanation": "Un'espressione deve avere un risultato per ogni `int`. Per correggere l'errore basta aggiungere un ramo `_`.",
+            "code": "String nome(int n) => switch (n) {\n  1 => 'uno',\n  2 => 'due',\n};\n"
+          }
+        },
+        {
+          "title": "Viene scelto il primo ramo che corrisponde",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "I rami vengono provati **dall'alto in basso** e ci si ferma al primo che corrisponde, quindi conviene mettere prima i casi più specifici.\n\nLe variabili create da un pattern esistono solo nel suo ramo."
+            }
+          ],
+          "question": {
+            "question": "Che cosa stampa?",
+            "options": [
+              "`gratis`",
+              "`intero`",
+              "`gratis / intero`"
+            ],
+            "answer": 0,
+            "explanation": "Un bambino di 4 anni in un giorno festivo corrisponde ai primi due rami. Viene scelto quello più in alto e gli altri non vengono provati.",
+            "code": "String tariffa(int eta, bool festivo) => switch ((eta, festivo)) {\n  (< 6, _) => 'gratis',\n  (_, true) => 'intero',\n  _ => 'ridotto',\n};\n\nvoid main() => print(tariffa(4, true));\n"
+          }
+        },
+        {
+          "title": "when aggiunge una condizione",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "A volte la forma non basta, per esempio quando lo sconto dipende anche da chi compra. Con `when` puoi aggiungere una condizione, cioè un `bool` qualsiasi, che può usare anche variabili fuori dal pattern.\n\nSe la condizione è falsa non si esce dallo `switch`, ma si prova il ramo successivo."
+            },
+            {
+              "type": "code",
+              "title": "Il socio paga meno",
+              "runtime": "dart",
+              "code": "String sconto(int pezzi, {required bool socio}) =>\n    switch (pezzi) {\n      <= 0 => throw ArgumentError.value(pezzi, 'pezzi'),\n      _ when socio => '20%',\n      >= 10 => '10%',\n      _ => 'nessuno',\n    };\n\nvoid esegui(String comando) {\n  switch (comando) {\n    case 'q':\n    case 'esci':\n      print('A presto');\n    case final testo when testo.startsWith('/'):\n      print('Comando sconosciuto: $testo');\n    default:\n      print('Messaggio: $comando');\n  }\n}\n\nvoid main() {\n  print(sconto(12, socio: false));\n  print(sconto(12, socio: true));\n  ['q', '/aiuto', 'ciao'].forEach(esegui);\n}\n",
+              "focus": "String sconto(int pezzi, {required bool socio}) =>\n    switch (pezzi) {\n      <= 0 => throw ArgumentError.value(pezzi, 'pezzi'),\n      _ when socio => '20%',\n      >= 10 => '10%',\n      _ => 'nessuno',\n    };"
+            }
+          ],
+          "question": {
+            "question": "Che cosa stampa?",
+            "options": [
+              "`a`",
+              "`b`",
+              "`c`"
+            ],
+            "answer": 1,
+            "explanation": "`_` corrisponde a tutto, ma la condizione è falsa e il ramo viene scartato. Il secondo pattern corrisponde, e viene prima dell'ultimo.",
+            "code": "String prova(int x, {required bool attivo}) => switch (x) {\n  _ when attivo => 'a',\n  > 0 => 'b',\n  _ => 'c',\n};\n\nvoid main() => print(prova(4, attivo: false));\n"
+          }
+        },
+        {
+          "title": "Con case, switch esegue codice",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Se non ti serve un valore ma vuoi **eseguire** del codice, usa l'istruzione `switch`, con `case` e `default`.\n\nUn `case` con un corpo termina da solo, senza `break`. Se invece è vuoto si passa al successivo, e per questo `'q'` ed `'esci'` fanno la stessa cosa."
+            },
+            {
+              "type": "code",
+              "title": "Comandi di una chat",
+              "runtime": "dart",
+              "code": "String sconto(int pezzi, {required bool socio}) =>\n    switch (pezzi) {\n      <= 0 => throw ArgumentError.value(pezzi, 'pezzi'),\n      _ when socio => '20%',\n      >= 10 => '10%',\n      _ => 'nessuno',\n    };\n\nvoid esegui(String comando) {\n  switch (comando) {\n    case 'q':\n    case 'esci':\n      print('A presto');\n    case final testo when testo.startsWith('/'):\n      print('Comando sconosciuto: $testo');\n    default:\n      print('Messaggio: $comando');\n  }\n}\n\nvoid main() {\n  print(sconto(12, socio: false));\n  print(sconto(12, socio: true));\n  ['q', '/aiuto', 'ciao'].forEach(esegui);\n}\n",
+              "focus": "void esegui(String comando) {\n  switch (comando) {\n    case 'q':\n    case 'esci':\n      print('A presto');\n    case final testo when testo.startsWith('/'):\n      print('Comando sconosciuto: $testo');\n    default:\n      print('Messaggio: $comando');\n  }\n}"
+            },
+            {
+              "type": "details",
+              "title": "Posso attendere uno switch?",
+              "text": "Sì, se è un'espressione. Puoi scrivere `await switch (piano) { ... }` quando ogni ramo restituisce un `Future`.\n\nUno `switch` espressione è ammesso ovunque sia ammessa un'espressione, con un solo limite: all'inizio di un'istruzione viene sempre letto come istruzione."
+            }
+          ],
+          "question": {
+            "question": "Che cosa stampa?",
+            "options": [
+              "`A`",
+              "`B / C`",
+              "`C`",
+              "`B`"
+            ],
+            "answer": 3,
+            "explanation": "7 è maggiore di 5 ma non è pari, quindi il primo ramo viene scartato. Viene scelto il secondo, che termina da solo senza passare al `default`.",
+            "code": "void main() {\n  final n = 7;\n  switch (n) {\n    case > 5 when n.isEven:\n      print('A');\n    case > 3:\n      print('B');\n    default:\n      print('C');\n  }\n}\n"
+          }
+        },
+        {
+          "title": "if-case per i dati che arrivano da fuori",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Quando un server ti manda un JSON, non puoi essere sicuro della sua forma. `if-case` controlla le chiavi e i tipi, ed estrae i valori. Se la forma da gestire è una sola, è più leggero di uno `switch`.\n\nLe chiavi in più vengono ignorate. `final String? nota` accetta il valore `null`, ma la chiave **deve esserci**."
+            },
+            {
+              "type": "code",
+              "title": "Controlla ed estrae insieme",
+              "runtime": "dart",
+              "code": "import 'dart:convert';\n\nvoid mostra(String risposta) {\n  final Object? json = jsonDecode(risposta);\n  if (json case {\n    'citta': final String citta,\n    'gradi': final num gradi,\n    'nota': final String? nota,\n  } when gradi > -90) {\n    print('$citta: $gradi gradi, nota: ${nota ?? 'nessuna'}');\n  } else {\n    print('Non valida: $risposta');\n  }\n}\n\nvoid main() {\n  mostra('{\"citta\": \"Bari\", \"gradi\": 21, \"nota\": null}');\n  mostra('{\"citta\": \"Bari\", \"gradi\": \"21\", \"nota\": null}');\n  mostra('{\"citta\": \"Bari\", \"gradi\": 21}');\n}\n",
+              "focus": "void mostra(String risposta) {\n  final Object? json = jsonDecode(risposta);\n  if (json case {\n    'citta': final String citta,\n    'gradi': final num gradi,\n    'nota': final String? nota,\n  } when gradi > -90) {\n    print('$citta: $gradi gradi, nota: ${nota ?? 'nessuna'}');\n  } else {\n    print('Non valida: $risposta');\n  }\n}"
+            },
+            {
+              "type": "details",
+              "title": "Ignorano il resto anche liste e record?",
+              "text": "No. Un pattern mappa controlla solo le chiavi che nomina, mentre liste e record richiedono la forma completa."
+            }
+          ],
+          "question": {
+            "question": "Che cosa stampa?",
+            "options": [
+              "`Bari, nota: null`",
+              "`non valido`",
+              "Lancia uno `StateError`"
+            ],
+            "answer": 1,
+            "explanation": "La chiave `nota` manca, e `String?` accetta un valore `null` ma non una chiave assente. `extra` invece viene ignorata. Quando il pattern di un `if-case` non corrisponde, non viene lanciata nessuna eccezione.",
+            "code": "void main() {\n  final Object? json = {'citta': 'Bari', 'extra': 1};\n  if (json case {\n    'citta': final String citta,\n    'nota': final String? nota,\n  }) {\n    print('$citta, nota: $nota');\n  } else {\n    print('non valido');\n  }\n}\n"
+          }
+        }
+      ],
+      "takeaways": [
+        "I rami vengono provati in ordine, e viene scelto il primo che corrisponde.",
+        "L'espressione `switch` restituisce un valore, mentre l'istruzione esegue codice.",
+        "`when` aggiunge una condizione. Se è falsa, si prova il ramo successivo.",
+        "`if (json case {...})` controlla la forma e i tipi, ed estrae i valori."
+      ],
+      "updates": [
+        {
+          "kind": "added",
+          "since": "Dart 3.10",
+          "text": "Il libro scrive `case Meteo.sole`. Con i dot shorthands puoi omettere il nome dell'enum quando il tipo è chiaro e scrivere `case .sole`, anche nelle espressioni `switch` e dentro altri pattern.",
+          "url": "https://dart.dev/language/dot-shorthands"
+        }
+      ],
+      "exercise": {
+        "prompt": "Scrivi FizzBuzz senza usare `if`. Se il numero è divisibile per 3 e per 5 restituisci `FizzBuzz`, se lo è solo per 3 `Fizz`, se lo è solo per 5 `Buzz`, altrimenti il numero.\n\nUsa uno `switch` sul record dei due resti. Se tutto funziona, leggi ✅ e i primi 15.",
+        "runtime": "dart",
+        "starter": "String fizzBuzz(int n) => throw UnimplementedError();\n\nvoid main() {\n  const attesi = {3: 'Fizz', 5: 'Buzz', 15: 'FizzBuzz', 7: '7'};\n  attesi.forEach((n, atteso) {\n    final risultato = fizzBuzz(n);\n    if (risultato != atteso) {\n      throw StateError('$n: \"$risultato\" invece di \"$atteso\"');\n    }\n  });\n  print('✅ ${[for (var n = 1; n <= 15; n++) fizzBuzz(n)]}');\n}\n",
+        "solution": "String fizzBuzz(int n) => switch ((n % 3, n % 5)) {\n  (0, 0) => 'FizzBuzz',\n  (0, _) => 'Fizz',\n  (_, 0) => 'Buzz',\n  _ => '$n',\n};\n\nvoid main() {\n  const attesi = {3: 'Fizz', 5: 'Buzz', 15: 'FizzBuzz', 7: '7'};\n  attesi.forEach((n, atteso) {\n    final risultato = fizzBuzz(n);\n    if (risultato != atteso) {\n      throw StateError('$n: \"$risultato\" invece di \"$atteso\"');\n    }\n  });\n  print('✅ ${[for (var n = 1; n <= 15; n++) fizzBuzz(n)]}');\n}\n"
+      }
+    },
+    {
+      "id": "07-08",
+      "title": "Il catalogo dei pattern",
+      "goal": "Riconoscere ogni tipo di pattern e sapere se fallisce o lancia un'eccezione.",
+      "bookSections": [
+        "7.2.1"
+      ],
+      "bookPages": "229-234",
+      "steps": [
+        {
+          "title": "Alcuni pattern confrontano il valore",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "I pattern di questa tabella confrontano il valore oppure gli danno un nome."
+            },
+            {
+              "type": "table",
+              "headers": [
+                "Pattern",
+                "Esempio",
+                "Corrisponde se"
+              ],
+              "rows": [
+                [
+                  "costante",
+                  "`42`, `'ok'`, `const Formato(3, 3)`",
+                  "il valore è uguale"
+                ],
+                [
+                  "relazionale",
+                  "`>= 18`, `!= 0`",
+                  "il confronto è vero"
+                ],
+                [
+                  "o logico",
+                  "`'s' || 'si'`",
+                  "va bene uno dei due"
+                ],
+                [
+                  "e logico",
+                  "`>= 0 && < 10`",
+                  "vanno bene entrambi"
+                ],
+                [
+                  "variabile",
+                  "`final x`, `int x`",
+                  "sempre / se il tipo è quello"
+                ],
+                [
+                  "wildcard",
+                  "`_`, `int _`",
+                  "come sopra, senza creare nomi"
+                ]
+              ]
+            },
+            {
+              "type": "details",
+              "title": "Si possono usare tutti in una dichiarazione?",
+              "text": "No. In `final (a, b) = coppia;` il compilatore rifiuta costanti, confronti, `||` e `?`, perché possono fallire e non ci sarebbe un altro ramo a cui passare."
+            }
+          ],
+          "question": {
+            "question": "Vuoi i voti da 18 a 30, estremi compresi. Che cosa va nel buco?",
+            "options": [
+              "`>= 18 || <= 30`",
+              "`18 && 30`",
+              "`>= 18 && <= 30`"
+            ],
+            "answer": 2,
+            "explanation": "Servono entrambi i confronti, perciò devi usare `&&`. Con `||` andrebbe bene qualsiasi numero, mentre `18 && 30` richiede un numero uguale a tutti e due.",
+            "code": "String esito(int voto) => switch (voto) {\n  ___ => 'promosso',\n  _ => 'da rifare',\n};\n"
+          }
+        },
+        {
+          "title": "Altri pattern leggono dentro il valore",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Questi pattern servono a destrutturare. Per ogni pezzo puoi scrivere un altro pattern, che lo controlla o lo estrae."
+            },
+            {
+              "type": "table",
+              "headers": [
+                "Pattern",
+                "Esempio",
+                "Corrisponde se"
+              ],
+              "rows": [
+                [
+                  "lista",
+                  "`[final a, ..., final z]`",
+                  "è una `List` della lunghezza giusta"
+                ],
+                [
+                  "mappa",
+                  "`{'id': final id}`",
+                  "è una `Map` con quelle chiavi"
+                ],
+                [
+                  "record",
+                  "`(final a, nome: final b)`",
+                  "ha esattamente quella forma"
+                ],
+                [
+                  "oggetto",
+                  "`Formato(altezza: 0)`",
+                  "il tipo è quello e i getter combaciano"
+                ]
+              ]
+            },
+            {
+              "type": "details",
+              "title": "Come si riconosce una mappa vuota?",
+              "text": "Con `Map(isEmpty: true)`, perché il pattern `{}` da solo è un errore.\n\nUn pattern mappa non accetta nemmeno `...`. Se vuoi ammettere solo certe chiavi, controlla anche la lunghezza, per esempio con `when mappa.length == 2`."
+            }
+          ],
+          "question": {
+            "question": "Che cosa stampa?",
+            "options": [
+              "`da 1 a 5`",
+              "`altro`",
+              "`da 1 a 2`"
+            ],
+            "answer": 0,
+            "explanation": "Puoi scrivere `...` anche in mezzo, per saltare tutti gli elementi tra il primo e l'ultimo.",
+            "code": "String descrivi(List<int> numeri) => switch (numeri) {\n  [final primo, ..., final ultimo] => 'da $primo a $ultimo',\n  _ => 'altro',\n};\n\nvoid main() => print(descrivi([1, 2, 5]));\n"
+          }
+        },
+        {
+          "title": "I pattern si possono annidare",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "In un `case` puoi scrivere un pattern dentro un altro.\n\n- Di un oggetto puoi controllare i getter, come in `int(isNegative: true)` e `String(length: > 8)`.\n- `int()`, con le parentesi vuote, controlla solo il tipo. Serve prima di `< 100`, perché su un `Object?` quell'operatore non esiste."
+            },
+            {
+              "type": "code",
+              "title": "Una riga per ogni forma",
+              "runtime": "dart",
+              "code": "class Formato {\n  const Formato(this.larghezza, this.altezza);\n\n  final int larghezza;\n  final int altezza;\n}\n\nString descrivi(Object? valore) => switch (valore) {\n  null => 'niente',\n  'sì' || 'ok' => 'una conferma',\n  int(isNegative: true) => 'un numero negativo',\n  int() && < 100 => 'un numero piccolo',\n  Formato(larghezza: 0) || Formato(altezza: 0) => 'un foglio vuoto',\n  Formato(:final larghezza, :final altezza)\n      when larghezza == altezza =>\n    'un quadrato di lato $larghezza',\n  (final String nome, eta: int() && >= 18) =>\n    '$nome, maggiorenne',\n  [] => 'una lista vuota',\n  [final unico] => 'una lista con $unico',\n  [final primo, ..., final ultimo] => 'da $primo a $ultimo',\n  {'errore': final String motivo} => 'errore: $motivo',\n  _ => 'altro',\n};\n\nvoid main() {\n  final valori = [\n    null,\n    'ok',\n    -4,\n    42,\n    const Formato(0, 5),\n    const Formato(3, 3),\n    ('Ada', eta: 36),\n    [7],\n    [1, 2, 3, 4],\n    {'errore': 'rete assente', 'codice': 7},\n    'boh',\n  ];\n  for (final valore in valori) {\n    print(descrivi(valore));\n  }\n}\n",
+              "focus": "  null => 'niente',\n  'sì' || 'ok' => 'una conferma',\n  int(isNegative: true) => 'un numero negativo',\n  int() && < 100 => 'un numero piccolo',\n  Formato(larghezza: 0) || Formato(altezza: 0) => 'un foglio vuoto',\n  Formato(:final larghezza, :final altezza)\n      when larghezza == altezza =>\n    'un quadrato di lato $larghezza',\n  (final String nome, eta: int() && >= 18) =>\n    '$nome, maggiorenne',\n  [] => 'una lista vuota',\n  [final unico] => 'una lista con $unico',\n  [final primo, ..., final ultimo] => 'da $primo a $ultimo',\n  {'errore': final String motivo} => 'errore: $motivo',\n  _ => 'altro',"
+            }
+          ],
+          "question": {
+            "question": "Che cosa stampa?",
+            "options": [
+              "`piccolo, lungo, solo 7`",
+              "`altro, lungo, solo 7`",
+              "`altro, altro, solo 7`"
+            ],
+            "answer": 1,
+            "explanation": "200 è un `int` ma non è minore di 100, quindi il primo ramo viene scartato. `ciao` ha 4 caratteri, quindi `> 3` è vero.",
+            "code": "String tipo(Object? valore) => switch (valore) {\n  int() && < 100 => 'piccolo',\n  String(length: > 3) => 'lungo',\n  [final unico] => 'solo $unico',\n  _ => 'altro',\n};\n\nvoid main() {\n  print([tipo(200), tipo('ciao'), tipo([7])].join(', '));\n}\n"
+          }
+        },
+        {
+          "title": "Un comando è una lista di parole",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Se dividi la riga in parole, puoi riconoscere ogni comando dalla sua forma, cioè da quante parole ha e da quale viene prima.\n\n`...final file` raccoglie tutto il resto in una lista, che può anche essere vuota. Infatti `...` corrisponde a **zero o più** elementi."
+            },
+            {
+              "type": "code",
+              "title": "Un piccolo terminale",
+              "runtime": "dart",
+              "code": "String esegui(String riga) => switch (riga.split(' ')) {\n  ['aiuto' || '?'] => 'sposta, elimina, aiuto',\n  ['sposta', final da, final a] => '$da va in $a',\n  ['elimina', ...final file] when file.isNotEmpty =>\n    'elimino ${file.length} file',\n  ['elimina'] => 'elimina: quale file?',\n  [final comando, ...] => 'non conosco \"$comando\"',\n  _ => 'niente da fare',\n};\n\nvoid main() {\n  print(esegui('?'));\n  print(esegui('sposta a.txt b.txt'));\n  print(esegui('elimina a.txt b.txt c.txt'));\n  print(esegui('elimina'));\n  print(esegui('vola via'));\n}\n",
+              "focus": "String esegui(String riga) => switch (riga.split(' ')) {\n  ['aiuto' || '?'] => 'sposta, elimina, aiuto',\n  ['sposta', final da, final a] => '$da va in $a',\n  ['elimina', ...final file] when file.isNotEmpty =>\n    'elimino ${file.length} file',\n  ['elimina'] => 'elimina: quale file?',\n  [final comando, ...] => 'non conosco \"$comando\"',\n  _ => 'niente da fare',\n};"
+            }
+          ],
+          "question": {
+            "question": "Che cosa stampa?",
+            "options": [
+              "`1 [] 2`",
+              "`1 [1, 2] 2`",
+              "`1 null 2`",
+              "Lancia uno `StateError`"
+            ],
+            "answer": 0,
+            "explanation": "`a` e `z` prendono i due elementi della lista. Per `resto` non ne rimane nessuno, quindi è una lista vuota.",
+            "code": "void main() {\n  final [a, ...resto, z] = [1, 2];\n  print('$a $resto $z');\n}\n"
+          }
+        },
+        {
+          "title": "Nei confronti servono costanti",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "A destra di `>=` o `==` va sempre una **costante**, cioè un letterale, un `const` o il valore di un enum.\n\nAnche un nome da solo in un `case` viene letto come costante, quindi `case limite:` non crea una variabile. Se il valore è calcolato, usa `when n == limite`."
+            }
+          ],
+          "question": {
+            "question": "Compila?",
+            "options": [
+              "Sì, e stampa `pieno`",
+              "Non compila: `limite` non è `const`",
+              "Non compila: va scritto `== limite`"
+            ],
+            "answer": 1,
+            "explanation": "`final` non basta, perché il valore deve essere noto in compilazione. Anche `== limite` richiede una costante.",
+            "code": "void main() {\n  final limite = 10;\n  switch (10) {\n    case limite:\n      print('pieno');\n  }\n}\n"
+          }
+        },
+        {
+          "title": "Con || servono le stesse variabili",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Il codice dopo `=>` è lo stesso qualunque sia il lato di `||` che corrisponde. Per questo motivo ogni variabile deve essere presente in entrambi, con lo stesso tipo."
+            },
+            {
+              "type": "code",
+              "title": "Entrambi i lati creano n",
+              "code": "String leggi(List<Object> riga) => switch (riga) {\n  ['gradi', final int n] || [final int n, 'gradi'] => '$n gradi',\n  _ => 'non capisco',\n};\n\nvoid main() {\n  print(leggi(['gradi', 21]));\n  print(leggi([21, 'gradi']));\n  print(leggi([21]));\n}\n",
+              "runtime": "dart"
+            },
+            {
+              "type": "details",
+              "title": "Quale ha la precedenza, && o ||?",
+              "text": "`&&` ha la precedenza su `||`, come nelle espressioni. Per cambiare l'ordine usa le parentesi."
+            }
+          ],
+          "question": {
+            "question": "Compila?",
+            "options": [
+              "Sì: basta usare solo la variabile che c'è",
+              "Non compila: i record non vanno con `||`",
+              "Non compila: i due lati creano variabili diverse"
+            ],
+            "answer": 2,
+            "explanation": "Se corrisponde il secondo lato, `n` non ha un valore. Se corrisponde il primo, manca `s`. I nomi devono essere gli stessi.",
+            "code": "void stampa((Object, Object) coppia) {\n  switch (coppia) {\n    case (final int n, _) || (_, final String s):\n      print('trovato');\n  }\n}\n"
+          }
+        },
+        {
+          "title": "? fallisce, ! e as lanciano un'eccezione",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Tre pattern trattano `null` e i tipi in modo diverso:\n\n- `final x?` **fallisce** se il valore è `null`, e si passa al ramo successivo;\n- `final x!` nello stesso caso **lancia** un `TypeError`;\n- `final x as int` **lancia** un'eccezione se il tipo è un altro.\n\nUsa gli ultimi due quando un valore sbagliato è un bug e non un caso previsto."
+            },
+            {
+              "type": "code",
+              "title": "I tre pattern a confronto",
+              "runtime": "dart",
+              "code": "String? cerca(String chiave) => {'tema': 'scuro'}[chiave];\n\nvoid main() {\n  for (final chiave in ['tema', 'lingua']) {\n    switch (cerca(chiave)) {\n      case final valore?:\n        print('$chiave: $valore');\n      case null:\n        print('$chiave: non impostata');\n    }\n  }\n\n  // Dichiarazione: '!' toglie il null dal tipo.\n  final (tema!, _) = (cerca('tema'), cerca('lingua'));\n  print(tema.toUpperCase());\n\n  const Object risposta = ('200', 'ok');\n  try {\n    final (codice as int, _) = risposta as (Object, Object);\n    print(codice);\n  } on TypeError {\n    print('Il codice non è un int');\n  }\n}\n",
+              "focus": "  for (final chiave in ['tema', 'lingua']) {\n    switch (cerca(chiave)) {\n      case final valore?:\n        print('$chiave: $valore');\n      case null:\n        print('$chiave: non impostata');\n    }\n  }\n\n  // Dichiarazione: '!' toglie il null dal tipo.\n  final (tema!, _) = (cerca('tema'), cerca('lingua'));\n  print(tema.toUpperCase());"
+            },
+            {
+              "type": "details",
+              "title": "Che cosa fa ! in una dichiarazione?",
+              "text": "Toglie `null` dal tipo. In `final (tema!, _) = ...` la variabile `tema` è una `String` e non una `String?`. Trovi un esempio di `as` in fondo al codice completo."
+            }
+          ],
+          "question": {
+            "question": "Che cosa stampa?",
+            "options": [
+              "`null`",
+              "`nessun tema`",
+              "Lancia un `TypeError`"
+            ],
+            "answer": 1,
+            "explanation": "Con `?` un valore `null` non corrisponde al pattern, quindi si passa al ramo successivo. Con `final tema!` avresti ottenuto un `TypeError`.",
+            "code": "String mostra(String? salvato) => switch (salvato) {\n  final tema? => tema,\n  _ => 'nessun tema',\n};\n\nvoid main() => print(mostra(null));\n"
+          }
+        }
+      ],
+      "takeaways": [
+        "I pattern si possono annidare per confrontare, estrarre e controllare il tipo.",
+        "Nei confronti servono costanti. Per i valori calcolati usa `when`.",
+        "`?` fallisce, mentre `!` e `as` lanciano un'eccezione.",
+        "I due lati di `||` devono creare le stesse variabili."
+      ],
+      "updates": [
+        {
+          "kind": "added",
+          "since": "Dart 3.11",
+          "text": "Il libro presenta `x: final x` e `:final x` come equivalenti. Il lint `simplify_variable_pattern`, tra quelli raccomandati, chiede la forma breve quando i nomi coincidono, e `dart fix` la applica.",
+          "url": "https://dart.dev/tools/linter-rules/simplify_variable_pattern"
+        },
+        {
+          "kind": "changed",
+          "since": "Dart 3.14",
+          "text": "Con `if (o._campo case [int()])` il campo veniva promosso per errore al tipo del pattern interno, e il codice poteva fallire a runtime. Ora un pattern annidato in una lista, mappa o record non promuove più l'intera proprietà.",
+          "url": "https://dart.dev/resources/breaking-changes"
+        }
+      ],
+      "exercise": {
+        "prompt": "Calcola l'area da un JSON già decodificato, con un solo `switch`:\n\n- `{'forma': 'quadrato', 'lato': 3}` dà 9;\n- `{'forma': 'rettangolo', 'lati': [2, 5]}` dà 10;\n- tutto il resto, misure negative comprese, dà `null`.",
+        "runtime": "dart",
+        "starter": "num? area(Object? json) => throw UnimplementedError();\n\nvoid main() {\n  final prove = <(Object?, num?)>[\n    ({'forma': 'quadrato', 'lato': 3}, 9),\n    ({'forma': 'rettangolo', 'lati': [2, 5]}, 10),\n    ({'forma': 'rettangolo', 'lati': [2]}, null),\n    ({'forma': 'quadrato', 'lato': '3'}, null),\n    ({'forma': 'quadrato', 'lato': -3}, null),\n    ('quadrato', null),\n  ];\n  for (final (json, atteso) in prove) {\n    final risultato = area(json);\n    if (risultato != atteso) {\n      throw StateError('$json: $risultato invece di $atteso');\n    }\n  }\n  print('✅ ${prove.length} casi su ${prove.length}');\n}\n",
+        "solution": "num? area(Object? json) => switch (json) {\n  {'forma': 'quadrato', 'lato': final num lato && >= 0} =>\n    lato * lato,\n  {\n    'forma': 'rettangolo',\n    'lati': [final num a && >= 0, final num b && >= 0],\n  } =>\n    a * b,\n  _ => null,\n};\n\nvoid main() {\n  final prove = <(Object?, num?)>[\n    ({'forma': 'quadrato', 'lato': 3}, 9),\n    ({'forma': 'rettangolo', 'lati': [2, 5]}, 10),\n    ({'forma': 'rettangolo', 'lati': [2]}, null),\n    ({'forma': 'quadrato', 'lato': '3'}, null),\n    ({'forma': 'quadrato', 'lato': -3}, null),\n    ('quadrato', null),\n  ];\n  for (final (json, atteso) in prove) {\n    final risultato = area(json);\n    if (risultato != atteso) {\n      throw StateError('$json: $risultato invece di $atteso');\n    }\n  }\n  print('✅ ${prove.length} casi su ${prove.length}');\n}\n"
+      }
+    },
+    {
+      "id": "07-09",
+      "title": "sealed: nessun caso dimenticato",
+      "goal": "Far controllare al compilatore che nessun caso sia dimenticato.",
+      "bookSections": [
+        "7.1.4",
+        "7.2.2"
+      ],
+      "bookPages": "220, 234-237",
+      "steps": [
+        {
+          "title": "sealed chiude l'elenco dei casi",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Un pagamento può essere in attesa, riuscito o fallito. Vogliamo che il compilatore ci avvisi se ne dimentichiamo uno, come fa con `bool` e gli enum.\n\nCon una classe normale non è possibile, perché un altro file potrebbe aggiungere un sottotipo. `sealed` rende la classe astratta e ammette sottotipi diretti solo **nella sua libreria**, quindi l'elenco è chiuso."
+            },
+            {
+              "type": "code",
+              "title": "I tre stati di un pagamento",
+              "runtime": "dart",
+              "code": "sealed class Pagamento {}\n\nfinal class InAttesa extends Pagamento {}\n\nfinal class Riuscito extends Pagamento {\n  Riuscito(this.ricevuta);\n\n  final String ricevuta;\n}\n\nfinal class Fallito extends Pagamento {\n  Fallito(this.motivo, {this.riprovabile = false});\n\n  final String motivo;\n  final bool riprovabile;\n}\n\nString messaggio(Pagamento pagamento) => switch (pagamento) {\n  InAttesa() => 'Attendi la conferma',\n  Riuscito(:final ricevuta) => 'Ricevuta $ricevuta',\n  Fallito(riprovabile: true) => 'Riprova tra poco',\n  Fallito(:final motivo) => 'Rifiutato: $motivo',\n};\n\nvoid main() {\n  final stati = [\n    InAttesa(),\n    Riuscito('A-120'),\n    Fallito('rete assente', riprovabile: true),\n    Fallito('carta scaduta'),\n  ];\n  for (final stato in stati) {\n    print(messaggio(stato));\n  }\n}\n",
+              "focus": "sealed class Pagamento {}\n\nfinal class InAttesa extends Pagamento {}\n\nfinal class Riuscito extends Pagamento {\n  Riuscito(this.ricevuta);\n\n  final String ricevuta;\n}\n\nfinal class Fallito extends Pagamento {\n  Fallito(this.motivo, {this.riprovabile = false});\n\n  final String motivo;\n  final bool riprovabile;\n}"
+            }
+          ],
+          "question": {
+            "question": "Compila?",
+            "options": [
+              "Sì, e una luce spenta dà `null`",
+              "Non compila: manca il caso `Spenta`",
+              "Non compila: una classe `sealed` va estesa in un altro file"
+            ],
+            "answer": 1,
+            "explanation": "Il compilatore conosce tutti i sottotipi e segnala quello che manca. Una classe `sealed` si può estendere solo nel suo file.",
+            "code": "sealed class Luce {}\n\nfinal class Accesa extends Luce {}\n\nfinal class Spenta extends Luce {}\n\nString testo(Luce luce) => switch (luce) {\n  Accesa() => 'Luce accesa',\n};\n"
+          }
+        },
+        {
+          "title": "Ogni caso ha i propri dati",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Uno `switch` che copre tutti i casi si dice **esaustivo**. Il nostro gestisce ogni sottotipo, quindi non serve `_`. Inoltre con il pattern oggetto puoi leggere i dati che ha solo quel caso, come la ricevuta o il motivo."
+            },
+            {
+              "type": "code",
+              "title": "Quattro rami, senza ramo di riserva",
+              "runtime": "dart",
+              "code": "sealed class Pagamento {}\n\nfinal class InAttesa extends Pagamento {}\n\nfinal class Riuscito extends Pagamento {\n  Riuscito(this.ricevuta);\n\n  final String ricevuta;\n}\n\nfinal class Fallito extends Pagamento {\n  Fallito(this.motivo, {this.riprovabile = false});\n\n  final String motivo;\n  final bool riprovabile;\n}\n\nString messaggio(Pagamento pagamento) => switch (pagamento) {\n  InAttesa() => 'Attendi la conferma',\n  Riuscito(:final ricevuta) => 'Ricevuta $ricevuta',\n  Fallito(riprovabile: true) => 'Riprova tra poco',\n  Fallito(:final motivo) => 'Rifiutato: $motivo',\n};\n\nvoid main() {\n  final stati = [\n    InAttesa(),\n    Riuscito('A-120'),\n    Fallito('rete assente', riprovabile: true),\n    Fallito('carta scaduta'),\n  ];\n  for (final stato in stati) {\n    print(messaggio(stato));\n  }\n}\n",
+              "focus": "String messaggio(Pagamento pagamento) => switch (pagamento) {\n  InAttesa() => 'Attendi la conferma',\n  Riuscito(:final ricevuta) => 'Ricevuta $ricevuta',\n  Fallito(riprovabile: true) => 'Riprova tra poco',\n  Fallito(:final motivo) => 'Rifiutato: $motivo',\n};"
+            }
+          ],
+          "question": {
+            "question": "Vuoi leggere il motivo. Che cosa va nel buco?",
+            "options": [
+              "`motivo`",
+              "`final motivo`",
+              "`:final motivo`"
+            ],
+            "answer": 2,
+            "explanation": "`:final motivo` è la forma breve di `motivo: final motivo`, che legge il getter e crea la variabile. Senza i due punti il compilatore non sa quale getter leggere.",
+            "code": "sealed class Pagamento {}\n\nfinal class Riuscito extends Pagamento {}\n\nfinal class Fallito extends Pagamento {\n  Fallito(this.motivo);\n  final String motivo;\n}\n\nString messaggio(Pagamento pagamento) => switch (pagamento) {\n  Riuscito() => 'Fatto',\n  Fallito(___) => 'Rifiutato: $motivo',\n};\n"
+          }
+        },
+        {
+          "title": "Il compilatore segnala dove manca un caso",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Se in futuro aggiungi `Rimborsato`, **ogni `switch` che non lo gestisce smette di compilare**. In questo modo gli errori ti indicano tutti i punti da aggiornare.\n\nCon un ramo `_` questi errori non ci sarebbero, perciò conviene evitarlo su un tipo `sealed`."
+            }
+          ],
+          "question": {
+            "question": "`Rotto` è stato aggiunto dopo, e nessuno ha toccato lo `switch`. Che cosa stampa?",
+            "options": [
+              "`attendi`",
+              "Non compila: manca il caso `Rotto`",
+              "Lancia un errore a runtime"
+            ],
+            "answer": 0,
+            "explanation": "Il ramo `_` corrisponde anche al caso nuovo, quindi non c'è nessun errore e l'utente aspetta qualcosa che è rotto. Senza `_` il codice non avrebbe compilato.",
+            "code": "sealed class Stato {}\n\nfinal class Pronto extends Stato {}\n\nfinal class Rotto extends Stato {}\n\nString testo(Stato stato) => switch (stato) {\n  Pronto() => 'pronto',\n  _ => 'attendi',\n};\n\nvoid main() => print(testo(Rotto()));\n"
+          }
+        },
+        {
+          "title": "sealed descrive lo stato di una schermata",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Una schermata può essere in caricamento, mostrare i dati o mostrare un errore, e ogni caso ha i propri dati. In Flutter di solito conviene descrivere questi stati con `sealed`.\n\nIn un enum i valori sono fissi, mentre qui due `Pronto` possono avere voci diverse."
+            },
+            {
+              "type": "code",
+              "title": "Un widget per ogni stato",
+              "runtime": "flutter",
+              "code": "import 'package:material_ui/material_ui.dart';\n\nsealed class Stato {}\n\nfinal class Caricamento extends Stato {}\n\nfinal class Pronto extends Stato {\n  Pronto(this.voci);\n\n  final List<String> voci;\n}\n\nfinal class Errore extends Stato {\n  Errore(this.motivo);\n\n  final String motivo;\n}\n\nvoid main() => runApp(const MaterialApp(home: Schermata()));\n\nclass Schermata extends StatefulWidget {\n  const Schermata({super.key});\n\n  @override\n  State<Schermata> createState() => _SchermataState();\n}\n\nclass _SchermataState extends State<Schermata> {\n  final _stati = [\n    Caricamento(),\n    Pronto(['Pane', 'Latte']),\n    Pronto([]),\n    Errore('Rete assente'),\n  ];\n  var _indice = 0;\n\n  @override\n  Widget build(BuildContext context) => Scaffold(\n    body: Center(\n      child: switch (_stati[_indice]) {\n        Caricamento() => const Text('Un attimo...'),\n        Pronto(voci: []) => const Text('Lista vuota'),\n        Pronto(:final voci) => Text(voci.join(', ')),\n        Errore(:final motivo) => Text('Errore: $motivo'),\n      },\n    ),\n    floatingActionButton: FloatingActionButton(\n      onPressed: () => setState(\n        () => _indice = (_indice + 1) % _stati.length,\n      ),\n      child: const Icon(Icons.skip_next),\n    ),\n  );\n}\n",
+              "focus": "  Widget build(BuildContext context) => Scaffold(\n    body: Center(\n      child: switch (_stati[_indice]) {\n        Caricamento() => const Text('Un attimo...'),\n        Pronto(voci: []) => const Text('Lista vuota'),\n        Pronto(:final voci) => Text(voci.join(', ')),\n        Errore(:final motivo) => Text('Errore: $motivo'),\n      },\n    ),"
+            },
+            {
+              "type": "note",
+              "text": "Premi **Prova** e tocca il pulsante. A ogni tocco si passa allo stato successivo."
+            }
+          ],
+          "question": {
+            "question": "Un semaforo è rosso, giallo o verde, e non ha altri dati. Che cosa scegli?",
+            "options": [
+              "Una classe `sealed` con tre sottotipi",
+              "Un enum",
+              "Tre costanti `String`"
+            ],
+            "answer": 1,
+            "explanation": "I valori sono fissi e senza dati propri, quindi basta un enum, e anche in quel caso lo `switch` è esaustivo. `sealed` serve quando ogni caso ha dati diversi."
+          }
+        },
+        {
+          "title": "Un ramo con when non copre il caso",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Il compilatore non può sapere se la condizione sarà vera, quindi un ramo con `when` **non copre** il caso.\n\nRicorda anche `null`: se il tipo è nullable, come `bool?` o `Pagamento?`, devi coprire anche quel valore."
+            },
+            {
+              "type": "code",
+              "title": "Quando servono null e _",
+              "runtime": "dart",
+              "code": "String risposta(bool? consenso) => switch (consenso) {\n  true => 'accettato',\n  false => 'rifiutato',\n  null => 'da chiedere', // senza questo non compila\n};\n\nString segno(num n) => switch (n) {\n  > 0 => 'positivo',\n  < 0 => 'negativo',\n  _ => 'zero', // sui confronti numerici '_' serve sempre\n};\n\nvoid main() {\n  print(risposta(null));\n  print(segno(-2));\n\n  // Un'istruzione su int può non coprire tutto.\n  switch (42) {\n    case 0:\n      print('zero');\n    case 1:\n      print('uno');\n  }\n  print('fine');\n}\n",
+              "focus": "String risposta(bool? consenso) => switch (consenso) {\n  true => 'accettato',\n  false => 'rifiutato',\n  null => 'da chiedere', // senza questo non compila\n};\n\nString segno(num n) => switch (n) {\n  > 0 => 'positivo',\n  < 0 => 'negativo',\n  _ => 'zero', // sui confronti numerici '_' serve sempre\n};"
+            },
+            {
+              "type": "details",
+              "title": "E se la condizione è dentro il pattern?",
+              "text": "In quel caso il compilatore ne tiene conto. `Fallito(riprovabile: true)` insieme a `Fallito(riprovabile: false)` copre ogni `Fallito`.\n\nNon succede lo stesso con i confronti sui numeri, perché dopo `> 0` e `< 0` serve comunque `_`."
+            }
+          ],
+          "question": {
+            "question": "Compila?",
+            "options": [
+              "Non compila: il ramo con `when` non copre `false`",
+              "Sì: `true` e `false` ci sono entrambi",
+              "Sì, ma se nessun ramo va bene dà `null`"
+            ],
+            "answer": 0,
+            "explanation": "Se `urgente` è falso, per `false` non c'è un risultato. Bisogna aggiungere un altro ramo `false`, senza `when`.",
+            "code": "String testo(bool pronto, bool urgente) => switch (pronto) {\n  true => 'vai',\n  false when urgente => 'corri',\n};\n"
+          }
+        },
+        {
+          "title": "Quando uno switch deve coprire tutto",
+          "blocks": [
+            {
+              "type": "table",
+              "headers": [
+                "`switch`",
+                "Su che cosa",
+                "Deve coprire tutto?"
+              ],
+              "rows": [
+                [
+                  "espressione",
+                  "qualunque tipo",
+                  "sì: serve comunque un valore"
+                ],
+                [
+                  "istruzione",
+                  "`bool`, enum, `sealed`, le loro versioni nullable, i record che ne sono composti",
+                  "sì: l'elenco è chiuso"
+                ],
+                [
+                  "istruzione",
+                  "`int`, `String`, classi aperte",
+                  "no: se nessun caso va bene non fa nulla"
+                ]
+              ]
+            }
+          ],
+          "question": {
+            "question": "Che cosa stampa?",
+            "options": [
+              "`fine`",
+              "Non compila: manca `default`",
+              "Lancia uno `StateError`"
+            ],
+            "answer": 0,
+            "explanation": "È un'istruzione su un `int`, quindi può lasciare casi scoperti. Nessuno corrisponde e il programma continua dopo lo `switch`.",
+            "code": "void main() {\n  final n = 5;\n  switch (n) {\n    case 1:\n      print('uno');\n  }\n  print('fine');\n}\n"
+          }
+        },
+        {
+          "title": "Aggiungere un caso a sealed rompe gli switch",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Se in un package aggiungi un sottotipo a una classe `sealed` già pubblicata, gli `switch` di chi la usa smettono di compilare.\n\nSe vuoi poterne aggiungere altri, dichiara il supertipo `final`. In questo modo chi scrive uno `switch` deve prevedere un ramo `_`."
+            },
+            {
+              "type": "details",
+              "title": "sealed vale anche per i sottotipi indiretti?",
+              "text": "No, solo per quelli diretti. Se `Riuscito` non fosse `final`, un altro file potrebbe estenderla. Lo `switch` resterebbe corretto, perché un sottotipo di `Riuscito` è comunque un `Riuscito`."
+            }
+          ],
+          "question": {
+            "question": "Nella prossima versione vuoi aggiungere dei casi senza un breaking change. Quale supertipo scegli?",
+            "options": [
+              "`sealed class Evento`",
+              "`enum Evento`",
+              "`final class Evento`"
+            ],
+            "answer": 2,
+            "explanation": "Con `final` chi usa il package ha già un ramo di riserva, che gestisce anche i casi nuovi. Con `sealed` o un enum ogni aggiunta rompe il suo codice."
+          }
+        }
+      ],
+      "takeaways": [
+        "Una classe `sealed` è astratta e ammette sottotipi diretti solo nella sua libreria.",
+        "Il compilatore conosce l'elenco dei casi, quindi non serve `_` e un caso nuovo dà errore dove manca.",
+        "Un ramo con `when` non copre il caso. Su un tipo nullable devi coprire anche `null`."
+      ],
+      "updates": [
+        {
+          "kind": "changed",
+          "since": "Dart 3.0",
+          "text": "Il libro dice che anche ogni istruzione `switch` deve essere esaustiva. La specifica lo richiede solo per i tipi con un elenco chiuso, come `bool`, enum e `sealed`; per le espressioni vale sempre.",
+          "url": "https://github.com/dart-lang/language/blob/main/accepted/3.0/patterns/feature-specification.md"
+        },
+        {
+          "kind": "added",
+          "since": "Dart 3.13",
+          "text": "Con i costruttori primari una gerarchia `sealed` sta in poche righe: `final class Riuscito(final String ricevuta) extends Pagamento;` dichiara insieme il campo e il costruttore. I pattern non cambiano: `Riuscito(:final ricevuta)`.",
+          "url": "https://dart.dev/language/primary-constructors"
+        }
+      ],
+      "exercise": {
+        "prompt": "Scriviamo una piccola calcolatrice. Un'espressione è un numero, una somma o un prodotto, e gli ultimi due contengono altre espressioni. Completa `valuta` con uno `switch` esaustivo, senza `_`.\n\nIl controllo calcola 2 + 3 * (4 + 1), che deve dare 17.",
+        "runtime": "dart",
+        "starter": "sealed class Espressione {}\n\nfinal class Numero extends Espressione {\n  Numero(this.valore);\n\n  final int valore;\n}\n\nfinal class Somma extends Espressione {\n  Somma(this.sinistra, this.destra);\n\n  final Espressione sinistra;\n  final Espressione destra;\n}\n\nfinal class Prodotto extends Espressione {\n  Prodotto(this.sinistra, this.destra);\n\n  final Espressione sinistra;\n  final Espressione destra;\n}\n\nint valuta(Espressione e) => throw UnimplementedError();\n\nvoid main() {\n  // 2 + 3 * (4 + 1)\n  final risultato = valuta(\n    Somma(\n      Numero(2),\n      Prodotto(Numero(3), Somma(Numero(4), Numero(1))),\n    ),\n  );\n  if (risultato != 17) {\n    throw StateError('Ho ottenuto $risultato invece di 17');\n  }\n  print('✅ 2 + 3 * (4 + 1) = $risultato');\n}\n",
+        "solution": "sealed class Espressione {}\n\nfinal class Numero extends Espressione {\n  Numero(this.valore);\n\n  final int valore;\n}\n\nfinal class Somma extends Espressione {\n  Somma(this.sinistra, this.destra);\n\n  final Espressione sinistra;\n  final Espressione destra;\n}\n\nfinal class Prodotto extends Espressione {\n  Prodotto(this.sinistra, this.destra);\n\n  final Espressione sinistra;\n  final Espressione destra;\n}\n\nint valuta(Espressione e) => switch (e) {\n  Numero(:final valore) => valore,\n  Somma(:final sinistra, :final destra) =>\n    valuta(sinistra) + valuta(destra),\n  Prodotto(:final sinistra, :final destra) =>\n    valuta(sinistra) * valuta(destra),\n};\n\nvoid main() {\n  // 2 + 3 * (4 + 1)\n  final risultato = valuta(\n    Somma(\n      Numero(2),\n      Prodotto(Numero(3), Somma(Numero(4), Numero(1))),\n    ),\n  );\n  if (risultato != 17) {\n    throw StateError('Ho ottenuto $risultato invece di 17');\n  }\n  print('✅ 2 + 3 * (4 + 1) = $risultato');\n}\n"
+      }
+    }
+  ]
+}

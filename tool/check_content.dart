@@ -22,11 +22,18 @@ import 'package:flutter_study/models/quiz_question/quiz_question.dart';
 ///   compiles with it in the gap, or it does not compile at all.
 Future<void> main(List<String> arguments) async {
   final root = Directory.fromUri(Platform.script.resolve('snippets/'));
+  // shortcut: a book in one language, check them all when a second one comes.
   final content = Directory.fromUri(
-    Platform.script.resolve('../assets/content/'),
-  );
+    Platform.script.resolve('../lib/l10n/'),
+  ).listSync().whereType<Directory>().single;
+  final book =
+      jsonDecode(File('${content.path}/book.json').readAsStringSync())
+          as Map<String, dynamic>;
   final chapters = arguments.isEmpty
-      ? [for (var number = 1; number <= 24; number++) number]
+      ? [
+          for (final part in book['parts'] as List)
+            ...((part as Map<String, dynamic>)['chapters'] as List).cast<int>(),
+        ]
       : arguments.map(int.parse).toList();
 
   if (!File('${root.path}.dart_tool/package_config.json').existsSync()) {
@@ -66,7 +73,7 @@ Future<List<String>> _check(
   String id,
 ) async {
   final chapter =
-      jsonDecode(File('${content.path}chapter_$id.json').readAsStringSync())
+      jsonDecode(File('${content.path}/chapter_$id.json').readAsStringSync())
           as Map<String, dynamic>;
   final snippets = _snippetsOf(chapter);
   final broken = _brokenQuestionsOf(chapter);

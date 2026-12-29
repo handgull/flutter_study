@@ -1,7 +1,7 @@
 import 'package:auto_route/auto_route.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_study/cubits/progress/progress_cubit.dart';
-import 'package:flutter_study/extensions/chapters_extensions.dart';
+import 'package:flutter_study/extensions/book_extensions.dart';
 import 'package:flutter_study/extensions/context_utils.dart';
 import 'package:flutter_study/extensions/text_style_utils.dart';
 import 'package:flutter_study/misc/constants.dart';
@@ -32,10 +32,9 @@ class ChapterCard extends StatelessWidget {
           spacing: K.contentPadding,
           children: [
             Text(
-              chapter.number == K.appendixNumber
-                  ? context.t?.appendix ?? 'APPENDIX'
-                  : context.t?.chapterNumber(chapter.number) ??
-                        'CHAPTER_NUMBER',
+              chapter.label ??
+                  context.t?.chapterNumber(chapter.number) ??
+                  'CHAPTER_NUMBER',
               style: context.theme.textTheme.bodySmall?.copyWith(
                 color: context.mutedTextColor,
               ),
@@ -50,7 +49,7 @@ class ChapterCard extends StatelessWidget {
             ),
             BlocBuilder<ProgressCubit, StudyProgress>(
               builder: (context, progress) {
-                final done = chapter.completedIn(progress);
+                final done = chapter.lessons.completedIn(progress);
                 final total = chapter.lessons.length;
                 return Row(
                   spacing: K.pagesPadding,

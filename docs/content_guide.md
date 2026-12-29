@@ -1,9 +1,15 @@
 # Writing the lessons
 
-The lessons live in `assets/content/chapter_NN.json`, one file per chapter of
+The lessons live in `lib/l10n/it/chapter_NN.json`, one file per chapter of
 *Flutter Complete Reference 2.0* (01-23, the appendix is 24). They teach the
 same concepts as the book, brought up to date: the book stops at Flutter 3.10
 and Dart 3.0, the app teaches the Flutter pinned in `mise.toml`.
+
+`lib/l10n/it/book.json` has the title, the introduction and the parts, each
+with the numbers of its chapters: a new chapter is a file and its number there.
+
+Code and texts stay together on purpose: the names, the comments and the
+output of the examples are in the language of the lesson too.
 
 One command checks a chapter, structure and code. It is the definition of done:
 
@@ -19,7 +25,6 @@ dart run tool/check_content.dart 2
 {
   "number": 2,
   "title": "Variabili e tipi",
-  "part": "dart",
   "summary": "Una o due frasi: cosa copre il capitolo e perché serve.",
   "lessons": [
     {
@@ -62,7 +67,7 @@ dart run tool/check_content.dart 2
 }
 ```
 
-- `part`: `dart` (chapters 1-9), `flutter` (10-19), `ecosystem` (20-24).
+- `label`, in a chapter, takes the place of "Capitolo 24": `"Appendice"`.
 - `bookSections`: the keys of `test/fixtures/data/book_index.json`. Every entry
   of the chapter belongs to a lesson; group the ones that teach one concept.
 - Texts accept `` `code` `` and `**bold**`, nothing else of Markdown: no
@@ -81,9 +86,14 @@ have the reader use it, go on. Lesson `10-04` is the model.
 - **3 to 8 steps, one idea each.** A step fits a screen: at most 65 words of
   `text` and `note`, one code or one table. The title says the idea ("Dopo un
   await, controlla mounted"), not the topic ("mounted").
-- **Plain words.** Short sentences, one fact each. First what goes wrong or
-  what you want to do, then the rule, then its name. A concrete example beats a
-  definition; a term nobody has met yet is explained where it appears.
+- **Plain words, whole sentences.** The voice is the one of the book: calm,
+  neutral, "noi" on the example and "tu" for the advice. Say how two facts are
+  linked ("quindi", "perché", "se") instead of lining up fragments. No slogans,
+  no personified compiler, no closing line that repeats the point. The
+  `humanizer` skill lists what to avoid.
+- First what goes wrong or what you want to do, then the rule, then its name. A
+  concrete example beats a definition; a term nobody has met yet is explained
+  where it appears.
 - **Nothing is lost.** What is true but can wait (exceptions, internals, the
   other way to do it) goes in a `details` block, closed until the reader opens
   it: 110 words at most, titled with the question it answers. What the

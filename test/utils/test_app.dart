@@ -1,9 +1,9 @@
 import 'package:auto_route/auto_route.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:flutter_study/cubits/chapters/chapters_cubit.dart';
+import 'package:flutter_study/cubits/book/book_cubit.dart';
 import 'package:flutter_study/cubits/progress/progress_cubit.dart';
 import 'package:flutter_study/l10n/app_localizations.dart';
-import 'package:flutter_study/models/chapter/chapter.dart';
+import 'package:flutter_study/models/book/book.dart';
 import 'package:flutter_study/models/study_progress/study_progress.dart';
 import 'package:flutter_study/routers/app_router.dart';
 import 'package:flutter_study/theme/theme.dart';
@@ -20,28 +20,28 @@ void resizeTestView(WidgetTester tester, Size size) {
   addTearDown(tester.view.reset);
 }
 
-/// Pumps the app at [route], over [chapters] and what was studied so far.
+/// Pumps the app at [route], over [book] and what was studied so far.
 Future<ProgressCubit> pumpApp(
   WidgetTester tester, {
   required PageRouteInfo<dynamic> route,
-  required List<Chapter> chapters,
+  required Book book,
   StudyProgress progress = const StudyProgress(),
 }) async {
   registerFallbackValue(const StudyProgress());
   final contentRepository = MockContentRepository();
-  when(contentRepository.fetchAll).thenAnswer((_) async => chapters);
+  when(contentRepository.fetchBook).thenAnswer((_) async => book);
   final progressRepository = MockProgressRepository();
   when(() => progressRepository.progress).thenReturn(progress);
   when(() => progressRepository.save(any())).thenAnswer((_) async {});
 
-  final chaptersCubit = ChaptersCubit(contentRepository: contentRepository);
+  final bookCubit = BookCubit(contentRepository: contentRepository);
   final progressCubit = ProgressCubit(progressRepository: progressRepository);
   final router = AppRouter();
-  await chaptersCubit.load();
+  await bookCubit.load();
   await tester.pumpWidget(
     MultiBlocProvider(
       providers: [
-        BlocProvider.value(value: chaptersCubit),
+        BlocProvider.value(value: bookCubit),
         BlocProvider.value(value: progressCubit),
       ],
       child: MaterialApp.router(

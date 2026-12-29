@@ -1,16 +1,14 @@
 import 'package:auto_route/auto_route.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_study/cubits/playground/playground_cubit.dart';
-import 'package:flutter_study/extensions/chapters_extensions.dart';
+import 'package:flutter_study/extensions/book_extensions.dart';
 import 'package:flutter_study/extensions/context_utils.dart';
-import 'package:flutter_study/mixins/resolution_mixin.dart';
 import 'package:flutter_study/pages/lesson/widgets/lesson_content.dart';
 import 'package:flutter_study/pages/lesson/widgets/playground_panel.dart';
 import 'package:flutter_study/routers/app_router.gr.dart';
 import 'package:flutter_study/widgets/app_back_button.dart';
-import 'package:flutter_study/widgets/chapters_builder.dart';
-import 'package:flutter_study/widgets/empty_state.dart';
-import 'package:flutter_study/widgets/main_app_bar.dart';
+import 'package:flutter_study/widgets/book_builder.dart';
+import 'package:flutter_study/widgets/card_page.dart';
 import 'package:material_ui/material_ui.dart';
 
 @RoutePage()
@@ -20,41 +18,30 @@ class LessonPage extends StatelessWidget {
   final String id;
 
   @override
-  Widget build(BuildContext context) => ChaptersBuilder(
-    builder: (context, chapters) {
-      final chapter = chapters.chapterOf(id);
+  Widget build(BuildContext context) => BookBuilder(
+    builder: (context, book) {
+      final chapter = book.chapterOf(id);
       final lesson = chapter?.lessons.firstWhere((lesson) => lesson.id == id);
       return BlocProvider<PlaygroundCubit>(
         // The router reuses the page for another lesson: nothing of this one,
         // answers included, may survive in it.
         key: ValueKey(id),
         create: (_) => PlaygroundCubit(),
-        child: Scaffold(
-          appBar: MainAppBar(
-            leading: AppBackButton(
-              fallback: chapter == null
-                  ? const HomeRoute()
-                  : ChapterRoute(number: chapter.number),
-            ),
-            title: chapter?.title ?? '',
+        child: CardPage(
+          leading: AppBackButton(
+            fallback: chapter == null
+                ? const HomeRoute()
+                : ChapterRoute(number: chapter.number),
           ),
-          body: Card(
-            margin: EdgeInsets.zero,
-            child: SafeArea(
-              top: false,
-              child: lesson == null
-                  ? EmptyState(
-                      icon: Icons.search_off,
-                      text: context.t?.notFound ?? 'NOT_FOUND',
-                    )
-                  : _LessonWithPlayground(
-                      content: LessonContent(
-                        lesson: lesson,
-                        next: chapters.lessonAfter(id),
-                      ),
-                    ),
-            ),
-          ),
+          title: chapter?.title ?? '',
+          child: lesson == null
+              ? null
+              : _LessonWithPlayground(
+                  content: LessonContent(
+                    lesson: lesson,
+                    next: book.lessonAfter(id),
+                  ),
+                ),
         ),
       );
     },
@@ -73,7 +60,7 @@ class _LessonWithPlayground extends StatelessWidget {
       BlocBuilder<PlaygroundCubit, PlaygroundState>(
         builder: (context, state) {
           final open = state is OpenPlaygroundState;
-          final compact = ResolutionMixin.isCompactGlobal(context);
+          final compact = context.isCompact;
           // Back uncovers the lesson before leaving it.
           return PopScope(
             canPop: !(open && compact),
